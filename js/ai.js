@@ -85,14 +85,20 @@
     return maxSuit * 10 + doubles * 8 + totalPips * 0.5;
   }
 
+  function chooseTeamStarter(hands, teamKey) {
+    const seats = teamKey === 'a' ? [0, 2] : [1, 3];
+    const scoreFirst = scoreStarterHand(hands[seats[0]]);
+    const scoreSecond = scoreStarterHand(hands[seats[1]]);
+    return scoreFirst >= scoreSecond ? seats[0] : seats[1];
+  }
+
   function chooseTeamBStarter(hands) {
-    const scoreSeat1 = scoreStarterHand(hands[1]);
-    const scoreSeat3 = scoreStarterHand(hands[3]);
-    return scoreSeat1 >= scoreSeat3 ? 1 : 3;
+    return chooseTeamStarter(hands, 'b');
   }
 
   const AI = {
     chooseMove,
+    chooseTeamStarter,
     chooseTeamBStarter,
   };
 

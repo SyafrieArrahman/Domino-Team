@@ -1,10 +1,29 @@
 # Domino Team — 2 vs 2
 
-Game kartu **Domino Team 2 vs 2** interaktif lengkap dengan papan skor meja felt emerald & emas. Buka `index.html` langsung di browser atau jalankan lewat server statis.
+Game kartu **Domino Team 2 vs 2** interaktif bergaya meja felt emerald & emas — mendukung **Mode Solo (vs Bot AI)** dan **Mabar Online (2–4 Pemain + Auto Bot AI)** lewat server WebSocket VPS.
+
+## Cara Menjalankan
+
+### 1. Mode Solo (Offline / GitHub Pages)
+Buka [index.html](index.html) langsung di browser.
+
+### 2. Mode Mabar Online (Server VPS)
+Server backend berada di [server/](server/) (1 port untuk static web + WebSocket `/ws`):
+
+```bash
+cd server
+npm install
+PORT=3001 npm start
+```
+
+Lalu buka `http://localhost:3001` (atau domain VPS setelah dipasang reverse proxy HTTPS seperti di [server/DEPLOY.md](server/DEPLOY.md)).
+- Masuk tab **Mabar Online**, isi nama pemain, lalu klik **Buat Room Mabar**.
+- Bagikan **Kode Room** (6 karakter) atau klik **Salin Link Invite** agar teman langsung gabung.
+- Pilih kursi **Tim A** atau **Tim B** di lobby. Kursi kosong otomatis dijalankan **Bot AI**.
 
 ## Aturan Permainan
 
-- **4 Kursi (2 vs 2):** Kamu (Selatan) berpasangan dengan Partner AI (Utara) melawan 2 Pemain AI Tim B (Barat & Timur).
+- **4 Kursi (2 vs 2):** Pasangan satu tim duduk berhadapan (Selatan-Utara melawan Barat-Timur).
 - **Siklus Balak Pembuka Set:**
   - Ronde 1 **Set 1** wajib dibuka dengan **Balak 6 (`6|6`)**.
   - Set berikutnya turun berurutan ke **Balak 5**, **4**, **3**, **2**, **1**, **0**, lalu kembali lagi ke **Balak 6** di Set 8.
@@ -15,5 +34,5 @@ Game kartu **Domino Team 2 vs 2** interaktif lengkap dengan papan skor meja felt
   - `+2` **Menang Kandang (Buntu):** Saat pemain membuat meja kandang/buntu, pemain tersebut adu jumlah biji terkecil melawan lawan di sebelah kirinya (`1 vs 1`); yang lebih kecil mendapat `+2` poin (jika seri, pembuat kandang kalah dan lawan mendapat `+2` poin).
   - `+3` **Menang Polo:** Kartu terakhir balak cocok dengan kedua ujung meja yang bernilai kembar.
 - **Target Set & Antrean Tim:**
-  - Default target poin per set **10** (dapat diubah di Setup atau Pengaturan).
+  - Default target poin per set **10** (dapat diubah di Setup, Lobby, atau Pengaturan).
   - Opsional **Target Match Point:** saat tercapai, tim yang kalah masuk ke akhir antrean dan digantikan tim pertama di daftar antrean.

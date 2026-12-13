@@ -1,0 +1,247 @@
+(function (root) {
+  'use strict';
+
+  const TOKEN_KEY = 'domino-player-token';
+  const NAME_KEY = 'domino-player-name';
+  const WS_URL_KEY = 'domino-ws-url';
+
+  let socket = null;
+  let currentUrl = '';
+  let currentHandlers = {};
+  let intentionalClose = false;
+  let reconnectAttempts = 0;
+  let reconnectTimer = null;
+  let keepaliveTimer = null;
+  let pendingQueue = [];
+
+  function randomToken() {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID();
+    }
+    return `tok-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  }
+
+  function getPlayerToken() {
+    try {
+      let token = sessionStorage.getItem(TOKEN_KEY);
+      if (!token) {
+        token = randomToken();
+        sessionStorage.setItem(TOKEN_KEY, token);
+      }
+      return token;
+    } catch {
+      return randomToken();
+    }
+  }
+
+  function getSavedName() {
+    try {
+      return localStorage.getItem(NAME_KEY) || '';
+    } catch {
+      return '';
+    }
+  }
+
+  function saveName(name) {
+    try {
+      localStorage.setItem(NAME_KEY, String(name || '').trim().slice(0, 16));
+    } catch {
+      // Ignore storage errors.
+    }
+  }
+
+  function normalizeWsUrl(raw) {
+    const trimmed = String(raw || '').trim();
+    if (!trimmed) return '';
+    if (trimmed.startsWith('ws://') || trimmed.startsWith('wss://')) return trimmed;
+    if (trimmed.startsWith('http://')) return `ws://${trimmed.slice(7)}`;
+    if (trimmed.startsWith('https://')) return `wss://${trimmed.slice(8)}`;
+    return `wss://${trimmed}`;
+  }
+
+  function getDefaultWsUrl() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const fromQuery = params.get('server');
+      if (fromQuery) {
+        const normalized = normalizeWsUrl(fromQuery);
+        saveWsUrl(normalized);
+        return normalized;
+      }
+      const saved = localStorage.getItem(WS_URL_KEY);
+      if (saved) return saved;
+    } catch {
+      // Ignore storage/URL errors.
+    }
+    if (typeof window.DOMINO_WS_URL === 'string' && window.DOMINO_WS_URL) {
+      return normalizeWsUrl(window.DOMINO_WS_URL);
+    }
+    const { protocol, host, hostname } = window.location;
+    if ((protocol === 'http:' || protocol === 'https:') && !hostname.endsWith('github.io')) {
+      const wsProto = protocol === 'https:' ? 'wss:' : 'ws:';
+      return `${wsProto}//${host}/ws`;
+    }
+    return '';
+  }
+
+  function saveWsUrl(url) {
+    try {
+      const normalized = normalizeWsUrl(url);
+      if (normalized) localStorage.setItem(WS_URL_KEY, normalized);
+      else localStorage.removeItem(WS_URL_KEY);
+    } catch {
+      // Ignore storage errors.
+    }
+  }
+
+  function buildInviteUrl(code, wsUrl) {
+    const url = new URL(window.location.href.split('?')[0]);
+    url.searchParams.set('room', String(code || '').toUpperCase());
+    const originWs =
+      window.location.protocol === 'http:' || window.location.protocol === 'https:'
+        ? `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/ws`
+        : '';
+    if (wsUrl && wsUrl !== originWs) {
+      url.searchParams.set('server', wsUrl);
+    }
+    return url.toString();
+  }
+
+  function clearTimers() {
+    if (reconnectTimer) {
+      window.clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+    }
+    if (keepaliveTimer) {
+      window.clearInterval(keepaliveTimer);
+      keepaliveTimer = null;
+    }
+  }
+
+  function flushQueue() {
+    while (pendingQueue.length > 0 && socket && socket.readyState === WebSocket.OPEN) {
+      socket.send(JSON.stringify(pendingQueue.shift()));
+    }
+  }
+
+  function openSocket(wsUrl, handlers, isReconnect) {
+    clearTimers();
+    intentionalClose = false;
+    currentUrl = normalizeWsUrl(wsUrl);
+    currentHandlers = handlers || {};
+
+    if (!currentUrl) {
+      if (typeof currentHandlers.onError === 'function') {
+        currentHandlers.onError('Alamat Server VPS WebSocket belum diisi.');
+      }
+      return;
+    }
+
+    try {
+      socket = new WebSocket(currentUrl);
+    } catch {
+      if (typeof currentHandlers.onError === 'function') {
+        currentHandlers.onError('Alamat WebSocket tidak valid.');
+      }
+      return;
+    }
+
+    socket.addEventListener('open', () => {
+      reconnectAttempts = 0;
+      flushQueue();
+      keepaliveTimer = window.setInterval(() => {
+        if (socket && socket.readyState === WebSocket.OPEN) {
+          socket.send(JSON.stringify({ type: 'ping' }));
+        }
+      }, 20000);
+      if (typeof currentHandlers.onOpen === 'function') {
+        currentHandlers.onOpen(isReconnect);
+      }
+    });
+
+    socket.addEventListener('message', (event) => {
+      let msg;
+      try {
+        msg = JSON.parse(event.data);
+      } catch {
+        return;
+      }
+      if (typeof currentHandlers.onMessage === 'function') {
+        currentHandlers.onMessage(msg);
+      }
+    });
+
+    socket.addEventListener('close', () => {
+      clearTimers();
+      socket = null;
+      if (typeof currentHandlers.onClose === 'function') {
+        currentHandlers.onClose(intentionalClose);
+      }
+      if (!intentionalClose && currentHandlers.shouldReconnect && currentHandlers.shouldReconnect()) {
+        const delays = [1000, 2000, 4000];
+        const waitMs = delays[Math.min(reconnectAttempts, delays.length - 1)];
+        reconnectAttempts += 1;
+        reconnectTimer = window.setTimeout(() => {
+          openSocket(currentUrl, currentHandlers, true);
+        }, waitMs);
+      }
+    });
+  }
+
+  function connect(wsUrl, handlers) {
+    if (socket) {
+      intentionalClose = true;
+      try {
+        socket.close();
+      } catch {
+        // Ignore close error.
+      }
+      socket = null;
+    }
+    pendingQueue = [];
+    reconnectAttempts = 0;
+    openSocket(wsUrl, handlers, false);
+  }
+
+  function send(msg) {
+    if (socket && socket.readyState === WebSocket.OPEN) {
+      socket.send(JSON.stringify(msg));
+      return true;
+    }
+    pendingQueue.push(msg);
+    return false;
+  }
+
+  function disconnect() {
+    intentionalClose = true;
+    pendingQueue = [];
+    clearTimers();
+    if (socket) {
+      try {
+        socket.close();
+      } catch {
+        // Ignore close error.
+      }
+      socket = null;
+    }
+  }
+
+  function isConnected() {
+    return Boolean(socket && socket.readyState === WebSocket.OPEN);
+  }
+
+  root.DominoApp = root.DominoApp || {};
+  root.DominoApp.Multiplayer = {
+    getPlayerToken,
+    getSavedName,
+    saveName,
+    getDefaultWsUrl,
+    saveWsUrl,
+    normalizeWsUrl,
+    buildInviteUrl,
+    connect,
+    send,
+    disconnect,
+    isConnected,
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
