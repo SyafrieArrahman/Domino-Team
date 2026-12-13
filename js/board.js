@@ -306,11 +306,11 @@
   let lastRenderArgs = null;
 
   function applyScale(arenaEl, stageEl, bounds) {
-    const topInset = 42;
-    const bottomInset = 16;
-    const sideInset = 14;
+    const topInset = 32;
+    const bottomInset = 10;
+    const sideInset = 12;
     const availW = Math.max(180, arenaEl.clientWidth - sideInset * 2);
-    const availH = Math.max(90, arenaEl.clientHeight - topInset - bottomInset);
+    const availH = Math.max(84, arenaEl.clientHeight - topInset - bottomInset);
     const boxW = Math.max(140, bounds.maxX - bounds.minX);
     const boxH = Math.max(80, bounds.maxY - bounds.minY);
     const scale = Math.min(1.06, availW / boxW, availH / boxH);

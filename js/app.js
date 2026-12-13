@@ -690,7 +690,6 @@
   function renderSeats() {
     const active = getActiveState();
     const isPlaying = active.round.phase === 'playing';
-    const mySeat = mode === 'online' ? onlineMeta.mySeat : 0;
 
     [0, 1, 2, 3].forEach((visualSeat) => {
       const canonicalSeat = visualToCanonical(visualSeat);
@@ -705,37 +704,24 @@
         : active.round.hands[canonicalSeat].length;
 
       seatEl.classList.toggle('active-turn', isPlaying && active.round.currentTurn === canonicalSeat);
+      seatEl.classList.toggle('seat-team-a', teamKey === 'a');
+      seatEl.classList.toggle('seat-team-b', teamKey === 'b');
       $(`#seat${visualSeat}Avatar`).textContent = team.avatar;
       $(`#seat${visualSeat}Name`).textContent = team.players[playerIdx];
-      $(`#seat${visualSeat}Count`).textContent = `${count} kartu`;
+      $(`#seat${visualSeat}Count`).textContent = String(count);
 
-      if (visualSeat === 0) {
-        $(`#seat0Role`).textContent =
-          isPlaying && active.round.currentTurn === mySeat
-            ? `${team.name} · Giliranmu!`
-            : `${team.name} · Kamu`;
-      } else {
-        let roleSuffix = visualSeat === 2 ? 'Partner AI' : 'Lawan AI';
+      const statusEl = $(`#seat${visualSeat}Status`);
+      if (statusEl) {
         if (mode === 'online') {
           const occ = onlineMeta.seats[canonicalSeat];
-          if (!occ || !occ.occupied) {
-            roleSuffix = visualSeat === 2 ? 'Partner · Bot AI' : 'Bot AI';
-          } else if (!occ.connected) {
-            roleSuffix = `Offline${occ.botControl ? ' (Bot)' : ''}`;
+          if (occ && occ.occupied && !occ.connected) {
+            statusEl.textContent = occ.botControl ? 'BOT' : 'OFF';
+            statusEl.hidden = false;
           } else {
-            roleSuffix = visualSeat === 2 ? 'Partner' : 'Lawan';
+            statusEl.hidden = true;
           }
-        }
-        $(`#seat${visualSeat}Role`).textContent = `${team.name} · ${roleSuffix}`;
-
-        const backsEl = $(`#seat${visualSeat}Backs`);
-        if (backsEl) {
-          backsEl.replaceChildren();
-          for (let i = 0; i < count; i += 1) {
-            const back = document.createElement('span');
-            back.className = 'card-back-mini';
-            backsEl.appendChild(back);
-          }
+        } else {
+          statusEl.hidden = true;
         }
       }
 
@@ -883,19 +869,36 @@
     const active = getActiveState();
     const { a, b } = active.teams;
     const target = active.setTarget;
+    const pctA = `${Math.min(100, (a.score / target) * 100)}%`;
+    const pctB = `${Math.min(100, (b.score / target) * 100)}%`;
 
+    // Slim Topbar Score Pill
+    $('#miniAvatarA').textContent = a.avatar;
+    $('#miniScoreA').textContent = a.score;
+    $('#miniScoreA').classList.toggle('leading', a.score > b.score);
+    $('#miniProgA').style.width = pctA;
+
+    $('#miniAvatarB').textContent = b.avatar;
+    $('#miniScoreB').textContent = b.score;
+    $('#miniScoreB').classList.toggle('leading', b.score > a.score);
+    $('#miniProgB').style.width = pctB;
+
+    $('#miniSetScore').textContent = `${a.matches}–${b.matches}`;
+    $('#miniSetMeta').textContent = `S${active.setNumber}·R${active.roundNumber}`;
+
+    // Full Drawer Scoreboard
     $('#hudAvatarA').textContent = a.avatar;
     $('#hudNameA').textContent = a.name;
     $('#scoreA').textContent = a.score;
     $('#scoreA').classList.toggle('leading', a.score > b.score);
-    $('#progressA').style.width = `${Math.min(100, (a.score / target) * 100)}%`;
+    $('#progressA').style.width = pctA;
     $('#setPointA').hidden = a.score < target;
 
     $('#hudAvatarB').textContent = b.avatar;
     $('#hudNameB').textContent = b.name;
     $('#scoreB').textContent = b.score;
     $('#scoreB').classList.toggle('leading', b.score > a.score);
-    $('#progressB').style.width = `${Math.min(100, (b.score / target) * 100)}%`;
+    $('#progressB').style.width = pctB;
     $('#setPointB').hidden = b.score < target;
 
     $('#setLabel').textContent = `SET ${active.setNumber}`;
@@ -905,16 +908,27 @@
 
     const balak = Rules.getMandatoryBalak(active.setNumber);
     $('#balakMini').textContent = `${balak}|${balak}`;
-    $('#queueCount').textContent = active.waitingTeams.length;
+    const balakDetail = $('#balakDetail');
+    if (balakDetail) balakDetail.textContent = `${balak}|${balak}`;
 
-    const roomPill = $('#onlineRoomPill');
+    const qCount = active.waitingTeams.length;
+    $('#queueCount').textContent = qCount;
+    const menuBadge = $('#menuBadge');
+    if (menuBadge) {
+      menuBadge.textContent = qCount;
+      menuBadge.hidden = qCount === 0;
+    }
+
+    const isOnline = mode === 'online';
     const emoteBtn = $('#emoteBtn');
-    if (roomPill && emoteBtn) {
-      const isOnline = mode === 'online';
-      roomPill.hidden = !isOnline;
-      emoteBtn.hidden = !isOnline;
+    const drawerOnlineBox = $('#drawerOnlineBox');
+    const menuOnlineDot = $('#menuOnlineDot');
+    if (emoteBtn) emoteBtn.hidden = !isOnline;
+    if (drawerOnlineBox) {
+      drawerOnlineBox.hidden = !isOnline;
       if (isOnline) $('#onlineRoomCode').textContent = onlineMeta.code || '------';
     }
+    if (menuOnlineDot) menuOnlineDot.hidden = !isOnline || qCount > 0;
 
     updateClockUI();
   }
@@ -1448,15 +1462,17 @@
     // Drawer controls
     function openDrawer(tab) {
       $('#drawerBackdrop').hidden = false;
-      const isQueue = tab === 'queue';
-      $('#queuePane').hidden = !isQueue;
-      $('#historyPane').hidden = isQueue;
-      $('#tabQueueBtn').classList.toggle('active', isQueue);
-      $('#tabHistoryBtn').classList.toggle('active', !isQueue);
+      $('#infoPane').hidden = tab !== 'info';
+      $('#queuePane').hidden = tab !== 'queue';
+      $('#historyPane').hidden = tab !== 'history';
+      $('#tabInfoBtn').classList.toggle('active', tab === 'info');
+      $('#tabQueueBtn').classList.toggle('active', tab === 'queue');
+      $('#tabHistoryBtn').classList.toggle('active', tab === 'history');
     }
 
-    $('#queueBtn').addEventListener('click', () => openDrawer('queue'));
-    $('#historyBtn').addEventListener('click', () => openDrawer('history'));
+    $('#menuBtn').addEventListener('click', () => openDrawer('info'));
+    $('#scorePillBtn').addEventListener('click', () => openDrawer('info'));
+    $('#tabInfoBtn').addEventListener('click', () => openDrawer('info'));
     $('#tabQueueBtn').addEventListener('click', () => openDrawer('queue'));
     $('#tabHistoryBtn').addEventListener('click', () => openDrawer('history'));
     $('#closeDrawerBtn').addEventListener('click', () => {
@@ -1501,6 +1517,7 @@
 
     // Settings Modal
     $('#settingsBtn').addEventListener('click', () => {
+      $('#drawerBackdrop').hidden = true;
       const active = getActiveState();
       const form = $('#settingsForm');
       const isOnline = mode === 'online';
@@ -1630,6 +1647,7 @@
 
     // Rules & Fullscreen
     $('#rulesBtn').addEventListener('click', () => {
+      $('#drawerBackdrop').hidden = true;
       $('#rulesBackdrop').hidden = false;
     });
     $('#closeRulesBtn').addEventListener('click', () => {

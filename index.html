@@ -225,73 +225,40 @@
 
     <!-- Main Game Shell -->
     <main class="app-shell" id="appShell" hidden>
-      <!-- Top Scoreboard & Controls -->
+      <!-- Ultra-Clean Slim Topbar -->
       <header class="topbar">
-        <div class="topbar-brand">
-          <div class="brand-lockup">
-            <span class="domino-emblem" aria-hidden="true"><i></i><b></b></span>
-            <span class="brand-title">DOMINO</span>
-          </div>
+        <div class="hud-left">
+          <span class="domino-emblem sm" aria-hidden="true"><i></i><b></b></span>
           <div class="balak-pill" id="balakBadge" title="Balak wajib pembuka set">
-            <span class="balak-label">PEMBUKA</span>
             <span class="balak-mini" id="balakMini">6|6</span>
           </div>
-          <button class="room-pill" id="onlineRoomPill" type="button" hidden title="Klik untuk salin link invite">
-            <span class="room-dot"></span>
-            <span id="onlineRoomCode">------</span>
-          </button>
         </div>
 
-        <section class="scoreboard-strip" aria-label="Papan skor">
-          <div class="team-hud team-a">
-            <div class="team-hud-top">
-              <span class="team-avatar" id="hudAvatarA">🐻</span>
-              <strong id="hudNameA">Tim A</strong>
-              <span class="set-point-pill" id="setPointA" hidden>SET POINT</span>
-            </div>
-            <div class="team-hud-score">
-              <strong id="scoreA" class="giant-score">0</strong>
-              <div class="progress-track"><div class="progress-fill" id="progressA"></div></div>
-            </div>
+        <button class="score-pill" id="scorePillBtn" type="button" aria-label="Buka ringkasan skor & menu">
+          <div class="score-mini-team side-a">
+            <span class="score-mini-av" id="miniAvatarA">🐻</span>
+            <strong class="score-mini-num" id="miniScoreA">0</strong>
+            <span class="score-mini-bar"><i id="miniProgA"></i></span>
           </div>
-
-          <div class="match-center">
-            <div class="match-meta">
-              <span id="setLabel">SET 1</span>
-              <span aria-hidden="true">·</span>
-              <span id="roundLabel">ROUND 01</span>
-              <span aria-hidden="true">·</span>
-              <span id="targetLabel">TARGET 10</span>
-            </div>
-            <div class="set-score" id="setScore" aria-label="Poin set">0–0</div>
-            <div class="clock-row">
-              <time id="gameClock">00:00</time>
-              <button class="icon-mini" id="timerToggle" type="button" aria-label="Start atau jeda timer">▶</button>
-            </div>
+          <div class="score-mini-mid">
+            <b id="miniSetScore">0–0</b>
+            <small id="miniSetMeta">S1·R1</small>
           </div>
-
-          <div class="team-hud team-b">
-            <div class="team-hud-top">
-              <span class="set-point-pill" id="setPointB" hidden>SET POINT</span>
-              <strong id="hudNameB">Tim B</strong>
-              <span class="team-avatar" id="hudAvatarB">🐸</span>
-            </div>
-            <div class="team-hud-score">
-              <strong id="scoreB" class="giant-score">0</strong>
-              <div class="progress-track"><div class="progress-fill" id="progressB"></div></div>
-            </div>
+          <div class="score-mini-team side-b">
+            <strong class="score-mini-num" id="miniScoreB">0</strong>
+            <span class="score-mini-av" id="miniAvatarB">🐸</span>
+            <span class="score-mini-bar"><i id="miniProgB"></i></span>
           </div>
-        </section>
+        </button>
 
-        <div class="topbar-actions">
-          <button class="btn-outline" id="emoteBtn" type="button" hidden aria-label="Quick Emote">💬</button>
-          <button class="btn-outline" id="queueBtn" type="button">
-            Antrean <b id="queueCount">0</b>
-          </button>
-          <button class="btn-outline" id="historyBtn" type="button">Riwayat</button>
-          <button class="btn-outline" id="rulesBtn" type="button">Aturan</button>
-          <button class="btn-icon" id="settingsBtn" type="button" aria-label="Pengaturan">⚙</button>
+        <div class="hud-right">
+          <button class="btn-icon" id="emoteBtn" type="button" hidden aria-label="Quick Emote">💬</button>
           <button class="btn-icon" id="fullscreenBtn" type="button" aria-label="Layar penuh">⛶</button>
+          <button class="btn-icon menu-btn" id="menuBtn" type="button" aria-label="Menu &amp; Skor">
+            ☰
+            <span class="menu-dot" id="menuOnlineDot" hidden></span>
+            <b class="menu-badge" id="menuBadge" hidden>0</b>
+          </button>
         </div>
       </header>
 
@@ -311,35 +278,27 @@
         </form>
       </div>
 
-      <!-- 4-Seat Tabletop -->
+      <!-- Continuous Felt 4-Seat Tabletop -->
       <section class="tabletop" aria-label="Meja domino 4 pemain">
-        <!-- North: Partner AI (Seat 2) -->
+        <!-- North: Partner (Seat 2) -->
         <article class="seat seat-north" id="seat2">
           <div class="seat-bubble" id="seat2Bubble" hidden></div>
-          <div class="seat-header">
-            <span class="seat-avatar" id="seat2Avatar">🐻</span>
-            <div class="seat-meta">
-              <strong id="seat2Name">Partner</strong>
-              <small id="seat2Role">Tim A · Partner AI</small>
-            </div>
-            <span class="card-count-badge" id="seat2Count">7 kartu</span>
-          </div>
-          <div class="card-backs" id="seat2Backs" aria-hidden="true"></div>
+          <span class="seat-avatar" id="seat2Avatar">🐻</span>
+          <strong class="seat-name" id="seat2Name">Partner</strong>
+          <span class="card-count-badge" id="seat2Count">7</span>
+          <span class="seat-status" id="seat2Status" hidden></span>
           <span class="pass-tag" id="seat2Pass" hidden>LEWAT</span>
         </article>
 
-        <!-- West: Opponent 1 AI (Seat 1) -->
+        <!-- West: Opponent 1 (Seat 1) -->
         <article class="seat seat-west" id="seat1">
           <div class="seat-bubble" id="seat1Bubble" hidden></div>
-          <div class="seat-header">
+          <div class="seat-avatar-wrap">
             <span class="seat-avatar" id="seat1Avatar">🐸</span>
-            <div class="seat-meta">
-              <strong id="seat1Name">Lawan 1</strong>
-              <small id="seat1Role">Tim B · AI</small>
-            </div>
-            <span class="card-count-badge" id="seat1Count">7 kartu</span>
+            <span class="card-count-badge" id="seat1Count">7</span>
           </div>
-          <div class="card-backs" id="seat1Backs" aria-hidden="true"></div>
+          <strong class="seat-name" id="seat1Name">Lawan 1</strong>
+          <span class="seat-status" id="seat1Status" hidden></span>
           <span class="pass-tag" id="seat1Pass" hidden>LEWAT</span>
         </article>
 
@@ -355,18 +314,15 @@
           </div>
         </section>
 
-        <!-- East: Opponent 2 AI (Seat 3) -->
+        <!-- East: Opponent 2 (Seat 3) -->
         <article class="seat seat-east" id="seat3">
           <div class="seat-bubble" id="seat3Bubble" hidden></div>
-          <div class="seat-header">
+          <div class="seat-avatar-wrap">
             <span class="seat-avatar" id="seat3Avatar">🐸</span>
-            <div class="seat-meta">
-              <strong id="seat3Name">Lawan 2</strong>
-              <small id="seat3Role">Tim B · AI</small>
-            </div>
-            <span class="card-count-badge" id="seat3Count">7 kartu</span>
+            <span class="card-count-badge" id="seat3Count">7</span>
           </div>
-          <div class="card-backs" id="seat3Backs" aria-hidden="true"></div>
+          <strong class="seat-name" id="seat3Name">Lawan 2</strong>
+          <span class="seat-status" id="seat3Status" hidden></span>
           <span class="pass-tag" id="seat3Pass" hidden>LEWAT</span>
         </article>
 
@@ -376,16 +332,13 @@
           <div class="south-bar">
             <div class="seat-identity">
               <span class="seat-avatar" id="seat0Avatar">🐻</span>
-              <div>
-                <strong id="seat0Name">Kamu</strong>
-                <small id="seat0Role">Tim A · Giliranmu</small>
-              </div>
-              <span class="card-count-badge" id="seat0Count">7 kartu</span>
+              <strong class="seat-name" id="seat0Name">Kamu</strong>
+              <span class="card-count-badge" id="seat0Count">7</span>
             </div>
 
             <div class="south-hints">
               <span class="open-ends-pill" id="openEndsPill">Ujung: —</span>
-              <button class="btn-pass" id="passBtn" type="button" hidden>Lewat (Tidak Ada Kartu)</button>
+              <button class="btn-pass" id="passBtn" type="button" hidden>Lewat</button>
             </div>
           </div>
 
@@ -394,20 +347,82 @@
       </section>
     </main>
 
-    <!-- Slide-over Drawer: Antrean & Riwayat -->
+    <!-- Unified Slide-over Drawer: Skor, Antrean & Riwayat -->
     <aside class="drawer-backdrop" id="drawerBackdrop" hidden>
-      <section class="side-drawer" role="dialog" aria-modal="true" aria-label="Antrean dan Riwayat">
+      <section class="side-drawer" role="dialog" aria-modal="true" aria-label="Menu Pertandingan">
         <div class="drawer-head">
           <div class="drawer-tabs">
-            <button class="tab-btn active" id="tabQueueBtn" type="button">Antrean Tim</button>
+            <button class="tab-btn active" id="tabInfoBtn" type="button">Skor</button>
+            <button class="tab-btn" id="tabQueueBtn" type="button">Antrean <b id="queueCount">0</b></button>
             <button class="tab-btn" id="tabHistoryBtn" type="button">Riwayat</button>
           </div>
           <button class="btn-icon" id="closeDrawerBtn" type="button" aria-label="Tutup panel">×</button>
         </div>
 
-        <div class="drawer-body" id="queuePane">
+        <div class="drawer-body" id="infoPane">
+          <section class="scoreboard-strip in-drawer" aria-label="Papan skor lengkap">
+            <div class="team-hud team-a">
+              <div class="team-hud-top">
+                <span class="team-avatar" id="hudAvatarA">🐻</span>
+                <strong id="hudNameA">Tim A</strong>
+                <span class="set-point-pill" id="setPointA" hidden>SET POINT</span>
+              </div>
+              <div class="team-hud-score">
+                <strong id="scoreA" class="giant-score">0</strong>
+                <div class="progress-track"><div class="progress-fill" id="progressA"></div></div>
+              </div>
+            </div>
+
+            <div class="match-center">
+              <div class="match-meta">
+                <span id="setLabel">SET 1</span>
+                <span aria-hidden="true">·</span>
+                <span id="roundLabel">ROUND 01</span>
+                <span aria-hidden="true">·</span>
+                <span id="targetLabel">TARGET 10</span>
+              </div>
+              <div class="set-score" id="setScore" aria-label="Poin set">0–0</div>
+              <div class="clock-row">
+                <time id="gameClock">00:00</time>
+                <button class="icon-mini" id="timerToggle" type="button" aria-label="Start atau jeda timer">▶</button>
+              </div>
+            </div>
+
+            <div class="team-hud team-b">
+              <div class="team-hud-top">
+                <span class="set-point-pill" id="setPointB" hidden>SET POINT</span>
+                <strong id="hudNameB">Tim B</strong>
+                <span class="team-avatar" id="hudAvatarB">🐸</span>
+              </div>
+              <div class="team-hud-score">
+                <strong id="scoreB" class="giant-score">0</strong>
+                <div class="progress-track"><div class="progress-fill" id="progressB"></div></div>
+              </div>
+            </div>
+          </section>
+
+          <div class="drawer-balak-row">
+            <span>Balak Wajib Pembuka Set</span>
+            <strong id="balakDetail">6|6</strong>
+          </div>
+
+          <div class="drawer-online-box" id="drawerOnlineBox" hidden>
+            <div>
+              <small>KODE ROOM MABAR</small>
+              <strong id="onlineRoomCode">------</strong>
+            </div>
+            <button class="btn-gold-sm" id="onlineRoomPill" type="button">Salin Link Invite</button>
+          </div>
+
+          <div class="drawer-actions-row">
+            <button class="btn-outline" id="rulesBtn" type="button">▤ Aturan Main</button>
+            <button class="btn-gold" id="settingsBtn" type="button">⚙ Pengaturan</button>
+          </div>
+        </div>
+
+        <div class="drawer-body" id="queuePane" hidden>
           <p class="drawer-note" id="queueRuleNote">
-            Target match point tanpa batas. Tambahkan target match point di Pengaturan jika ingin rotasi tim otomatis.
+            Target match point tanpa batas. Tambahkan target match point di Pengaturan untuk mengaktifkan rotasi tim otomatis.
           </p>
           <div class="roster-box">
             <h4>Pemain Saat Ini</h4>
