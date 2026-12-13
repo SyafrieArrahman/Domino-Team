@@ -2,110 +2,464 @@
 <html lang="id">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#102b25" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0c3b2a" />
     <title>Domino Team — 2 vs 2</title>
+    <link rel="manifest" href="manifest.webmanifest" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
+    <canvas id="fx" aria-hidden="true"></canvas>
+    <div id="flash" aria-hidden="true"></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <!-- Setup Screen -->
     <section class="setup-screen" id="setupScreen" hidden>
       <form class="setup-panel" id="setupForm">
-        <span class="setup-emblem" aria-hidden="true">✣</span>
-        <p class="eyebrow">SIAPKAN MEJA</p>
-        <h1>Siapa yang main?</h1>
-        <p class="setup-copy">Masukkan dua tim yang akan mulai bermain. Tim berikutnya bisa ditambahkan ke antrean setelah meja dibuka.</p>
+        <div class="setup-brand">
+          <span class="domino-emblem" aria-hidden="true"><i></i><b></b></span>
+          <div>
+            <p class="eyebrow">MEJA DOMINO 2 VS 2</p>
+            <h1>Siapkan Pertandingan</h1>
+          </div>
+        </div>
+        <p class="setup-copy">
+          Set 1 dimulai dari <strong>Balak 6</strong>, lalu set berikutnya turun ke Balak 5, 4, ..., 0 dan kembali ke 6.
+          Ronde berikutnya dalam satu set, tim pemenang memilih siapa yang turun duluan.
+        </p>
+
         <div class="setup-teams">
-          <fieldset class="setup-team setup-team-a">
-            <legend>Tim A</legend>
-            <label>Nama tim<input name="teamA" type="text" maxlength="24" placeholder="Contoh: Tim A" required /></label>
-            <div class="setup-players"><label>Pemain 1<input name="aPlayer1" type="text" maxlength="24" placeholder="Nama pemain" required /></label><label>Pemain 2<input name="aPlayer2" type="text" maxlength="24" placeholder="Nama pemain" required /></label></div>
-            <label class="character-choice">Karakter tim<select name="teamAAvatar"><option value="🐻">🐻 Beruang</option><option value="🦊">🦊 Rubah</option><option value="🐼">🐼 Panda</option><option value="🐯">🐯 Harimau</option><option value="🐸">🐸 Katak</option><option value="🐰">🐰 Kelinci</option><option value="🐱">🐱 Kucing</option><option value="🐶">🐶 Anjing</option></select></label>
+          <fieldset class="setup-team">
+            <legend>Tim A (Tim Kamu)</legend>
+            <label>
+              Nama Tim
+              <input name="teamA" type="text" maxlength="18" value="Tim A" required />
+            </label>
+            <div class="setup-players">
+              <label>
+                Pemain 1 (Kamu)
+                <input name="aPlayer1" type="text" maxlength="16" value="Kamu" required />
+              </label>
+              <label>
+                Pemain 2 (Partner AI)
+                <input name="aPlayer2" type="text" maxlength="16" value="Partner" required />
+              </label>
+            </div>
+            <label>
+              Karakter Tim
+              <select name="teamAAvatar">
+                <option value="🐻" selected>🐻 Beruang</option>
+                <option value="🦊">🦊 Rubah</option>
+                <option value="🐼">🐼 Panda</option>
+                <option value="🐯">🐯 Harimau</option>
+                <option value="🐸">🐸 Katak</option>
+                <option value="🐰">🐰 Kelinci</option>
+                <option value="🐱">🐱 Kucing</option>
+                <option value="🐶">🐶 Anjing</option>
+              </select>
+            </label>
           </fieldset>
-          <fieldset class="setup-team setup-team-b">
-            <legend>Tim B</legend>
-            <label>Nama tim<input name="teamB" type="text" maxlength="24" placeholder="Contoh: Tim B" required /></label>
-            <div class="setup-players"><label>Pemain 1<input name="bPlayer1" type="text" maxlength="24" placeholder="Nama pemain" required /></label><label>Pemain 2<input name="bPlayer2" type="text" maxlength="24" placeholder="Nama pemain" required /></label></div>
-            <label class="character-choice">Karakter tim<select name="teamBAvatar"><option value="🐸">🐸 Katak</option><option value="🐻">🐻 Beruang</option><option value="🦊">🦊 Rubah</option><option value="🐼">🐼 Panda</option><option value="🐯">🐯 Harimau</option><option value="🐰">🐰 Kelinci</option><option value="🐱">🐱 Kucing</option><option value="🐶">🐶 Anjing</option></select></label>
+
+          <fieldset class="setup-team">
+            <legend>Tim B (Lawan AI)</legend>
+            <label>
+              Nama Tim
+              <input name="teamB" type="text" maxlength="18" value="Tim B" required />
+            </label>
+            <div class="setup-players">
+              <label>
+                Pemain 1 (AI)
+                <input name="bPlayer1" type="text" maxlength="16" value="Lawan 1" required />
+              </label>
+              <label>
+                Pemain 2 (AI)
+                <input name="bPlayer2" type="text" maxlength="16" value="Lawan 2" required />
+              </label>
+            </div>
+            <label>
+              Karakter Tim
+              <select name="teamBAvatar">
+                <option value="🐸" selected>🐸 Katak</option>
+                <option value="🐻">🐻 Beruang</option>
+                <option value="🦊">🦊 Rubah</option>
+                <option value="🐼">🐼 Panda</option>
+                <option value="🐯">🐯 Harimau</option>
+                <option value="🐰">🐰 Kelinci</option>
+                <option value="🐱">🐱 Kucing</option>
+                <option value="🐶">🐶 Anjing</option>
+              </select>
+            </label>
           </fieldset>
         </div>
-        <label class="match-target-field">Target match point <span>Opsional · kosongkan untuk tanpa batas</span><input name="matchPointTarget" type="number" min="1" max="99" inputmode="numeric" placeholder="Tanpa batas" /></label>
-        <button class="setup-submit" type="submit">Buka meja domino <span>↗</span></button>
+
+        <div class="setup-rules-row">
+          <label>
+            Target poin per set
+            <input name="setTarget" type="number" min="1" max="999" value="10" inputmode="numeric" required />
+          </label>
+          <label>
+            Target match point (rotasi antrean)
+            <input name="matchPointTarget" type="number" min="1" max="99" placeholder="Tanpa batas" inputmode="numeric" />
+          </label>
+        </div>
+
+        <button class="btn-gold setup-submit" type="submit">Buka Meja Domino <span>↗</span></button>
       </form>
     </section>
-    <main class="app-shell">
+
+    <!-- Main Game Shell -->
+    <main class="app-shell" id="appShell" hidden>
+      <!-- Top Scoreboard & Controls -->
       <header class="topbar">
-        <button class="queue-toggle" id="queueToggle" type="button"><span aria-hidden="true">👥</span> Antrean Tim <b id="queueCount">0</b></button>
-        <section class="matchbar" aria-label="Skor match">
-          <div class="match-team-summary summary-a"><strong id="headerTeamAName">Tim A</strong><span id="aWins">0 match point</span></div>
-          <div class="matchbar-center"><span class="mode-dot"></span><strong id="modeLabel">PERTANDINGAN</strong><time class="game-timer" id="gameTimer" aria-label="Waktu pertandingan">00:00</time><span id="targetLabel">10 poin → 1 match point</span></div>
-          <div class="match-team-summary summary-b"><strong id="headerTeamBName">Tim B</strong><span id="bWins">0 match point</span></div>
+        <div class="topbar-brand">
+          <div class="brand-lockup">
+            <span class="domino-emblem" aria-hidden="true"><i></i><b></b></span>
+            <span class="brand-title">DOMINO</span>
+          </div>
+          <div class="balak-pill" id="balakBadge" title="Balak wajib pembuka set">
+            <span class="balak-label">PEMBUKA</span>
+            <span class="balak-mini" id="balakMini">6|6</span>
+          </div>
+        </div>
+
+        <section class="scoreboard-strip" aria-label="Papan skor">
+          <div class="team-hud team-a">
+            <div class="team-hud-top">
+              <span class="team-avatar" id="hudAvatarA">🐻</span>
+              <strong id="hudNameA">Tim A</strong>
+              <span class="set-point-pill" id="setPointA" hidden>SET POINT</span>
+            </div>
+            <div class="team-hud-score">
+              <strong id="scoreA" class="giant-score">0</strong>
+              <div class="progress-track"><div class="progress-fill" id="progressA"></div></div>
+            </div>
+          </div>
+
+          <div class="match-center">
+            <div class="match-meta">
+              <span id="setLabel">SET 1</span>
+              <span aria-hidden="true">·</span>
+              <span id="roundLabel">ROUND 01</span>
+              <span aria-hidden="true">·</span>
+              <span id="targetLabel">TARGET 10</span>
+            </div>
+            <div class="set-score" id="setScore" aria-label="Poin set">0–0</div>
+            <div class="clock-row">
+              <time id="gameClock">00:00</time>
+              <button class="icon-mini" id="timerToggle" type="button" aria-label="Start atau jeda timer">▶</button>
+            </div>
+          </div>
+
+          <div class="team-hud team-b">
+            <div class="team-hud-top">
+              <span class="set-point-pill" id="setPointB" hidden>SET POINT</span>
+              <strong id="hudNameB">Tim B</strong>
+              <span class="team-avatar" id="hudAvatarB">🐸</span>
+            </div>
+            <div class="team-hud-score">
+              <strong id="scoreB" class="giant-score">0</strong>
+              <div class="progress-track"><div class="progress-fill" id="progressB"></div></div>
+            </div>
+          </div>
         </section>
-        <div class="topbar-right">
-          <button class="rules-button" id="rulesButton" type="button"><span>▤</span> Aturan Main</button>
-          <button class="reset-total" id="resetButton" type="button"><span>⏻</span> Reset Total</button>
+
+        <div class="topbar-actions">
+          <button class="btn-outline" id="queueBtn" type="button">
+            Antrean <b id="queueCount">0</b>
+          </button>
+          <button class="btn-outline" id="historyBtn" type="button">Riwayat</button>
+          <button class="btn-outline" id="rulesBtn" type="button">Aturan</button>
+          <button class="btn-icon" id="settingsBtn" type="button" aria-label="Pengaturan">⚙</button>
+          <button class="btn-icon" id="fullscreenBtn" type="button" aria-label="Layar penuh">⛶</button>
         </div>
       </header>
 
-      <section class="scoreboard tabletop" aria-label="Meja domino empat pemain">
-        <article class="player-seat seat-a-top"><span class="seat-position" id="aSeatTeamTop">Tim A</span><div class="seat-identity"><span class="player-avatar avatar-a" data-team-avatar="a" aria-hidden="true">🐻</span><strong id="aPlayer1">Pemain 1</strong></div></article>
-        <article class="player-seat seat-b-left"><span class="seat-position" id="bSeatTeamLeft">Tim B</span><div class="seat-identity"><span class="player-avatar avatar-b" data-team-avatar="b" aria-hidden="true">🐸</span><strong id="bPlayer1">Pemain 3</strong></div></article>
-        <section class="table-center" aria-label="Skor meja">
-          <div class="table-center-heading"><span class="domino-stamp" aria-hidden="true"><i></i><i></i><b></b><i></i><i></i></span><div><p>INPUT POIN PUTARAN</p><span>Tim yang menang mendapat poin, skor lawan tetap.</span></div></div>
-          <article class="team-score-panel panel-a">
-            <div class="score-panel-heading"><span class="team-icon">A</span><div><strong id="teamAName">Tim A</strong><button class="edit-name" data-team="a" aria-label="Ubah nama Tim A">✎</button></div></div>
-            <div class="panel-score-line"><span>Poin</span><strong id="aScore">0</strong></div>
-            <div class="card-score-actions" aria-label="Tambah poin Tim A"><button data-winner="a" data-points="1">+1</button><button data-winner="a" data-points="2">+2</button><button data-winner="a" data-points="3">+3</button><button data-winner="a" data-points="4">+4</button></div>
-          </article>
-          <div class="table-divider"><span>VS</span></div>
-          <article class="team-score-panel panel-b">
-            <div class="score-panel-heading"><span class="team-icon">B</span><div><strong id="teamBName">Tim B</strong><button class="edit-name" data-team="b" aria-label="Ubah nama Tim B">✎</button></div></div>
-            <div class="panel-score-line"><span>Poin</span><strong id="bScore">0</strong></div>
-            <div class="card-score-actions" aria-label="Tambah poin Tim B"><button data-winner="b" data-points="1">+1</button><button data-winner="b" data-points="2">+2</button><button data-winner="b" data-points="3">+3</button><button data-winner="b" data-points="4">+4</button></div>
-          </article>
-        </section>
-        <article class="player-seat seat-b-right"><span class="seat-position" id="bSeatTeamRight">Tim B</span><div class="seat-identity"><span class="player-avatar avatar-b" data-team-avatar="b" aria-hidden="true">🐸</span><strong id="bPlayer2">Pemain 4</strong></div></article>
-        <article class="player-seat seat-a-bottom"><span class="seat-position" id="aSeatTeamBottom">Tim A</span><div class="seat-identity"><span class="player-avatar avatar-a" data-team-avatar="a" aria-hidden="true">🐻</span><strong id="aPlayer2">Pemain 2</strong></div></article>
-      </section>
+      <!-- 4-Seat Tabletop -->
+      <section class="tabletop" aria-label="Meja domino 4 pemain">
+        <!-- North: Partner AI (Seat 2) -->
+        <article class="seat seat-north" id="seat2">
+          <div class="seat-header">
+            <span class="seat-avatar" id="seat2Avatar">🐻</span>
+            <div class="seat-meta">
+              <strong id="seat2Name">Partner</strong>
+              <small id="seat2Role">Tim A · Partner AI</small>
+            </div>
+            <span class="card-count-badge" id="seat2Count">7 kartu</span>
+          </div>
+          <div class="card-backs" id="seat2Backs" aria-hidden="true"></div>
+          <span class="pass-tag" id="seat2Pass" hidden>LEWAT</span>
+        </article>
 
-      <section class="bottom-grid">
-        <article class="queue-card">
-          <div class="section-heading compact"><div><p class="eyebrow">PEMAIN BERIKUTNYA</p><h2>Antrean Tim</h2></div><span class="queue-state" id="queueState">Kosong</span><button class="drawer-close" id="queueClose" type="button" aria-label="Tutup antrean">×</button></div>
-          <p class="card-description" id="queueDescription">Tim antrean berikutnya akan menggantikan tim yang kalah setelah target match point tercapai.</p>
-          <div class="roster-block">
-            <p class="list-label">DAFTAR PEMAIN</p>
+        <!-- West: Opponent 1 AI (Seat 1) -->
+        <article class="seat seat-west" id="seat1">
+          <div class="seat-header">
+            <span class="seat-avatar" id="seat1Avatar">🐸</span>
+            <div class="seat-meta">
+              <strong id="seat1Name">Lawan 1</strong>
+              <small id="seat1Role">Tim B · AI</small>
+            </div>
+            <span class="card-count-badge" id="seat1Count">7 kartu</span>
+          </div>
+          <div class="card-backs" id="seat1Backs" aria-hidden="true"></div>
+          <span class="pass-tag" id="seat1Pass" hidden>LEWAT</span>
+        </article>
+
+        <!-- Center Domino Board -->
+        <section class="board-arena" id="boardArena" aria-label="Arena kartu domino">
+          <div class="turn-banner" id="turnBanner">Menyiapkan meja...</div>
+          <div class="board-stage"></div>
+          <div class="side-picker" id="sidePicker" hidden>
+            <span id="sidePickerLabel">Pilih sisi kartu:</span>
+            <button class="btn-gold-sm" id="pickLeftBtn" type="button">Kiri</button>
+            <button class="btn-gold-sm" id="pickRightBtn" type="button">Kanan</button>
+            <button class="btn-ghost-sm" id="cancelPickBtn" type="button">Batal</button>
+          </div>
+        </section>
+
+        <!-- East: Opponent 2 AI (Seat 3) -->
+        <article class="seat seat-east" id="seat3">
+          <div class="seat-header">
+            <span class="seat-avatar" id="seat3Avatar">🐸</span>
+            <div class="seat-meta">
+              <strong id="seat3Name">Lawan 2</strong>
+              <small id="seat3Role">Tim B · AI</small>
+            </div>
+            <span class="card-count-badge" id="seat3Count">7 kartu</span>
+          </div>
+          <div class="card-backs" id="seat3Backs" aria-hidden="true"></div>
+          <span class="pass-tag" id="seat3Pass" hidden>LEWAT</span>
+        </article>
+
+        <!-- South: Human Player (Seat 0) -->
+        <article class="seat seat-south" id="seat0">
+          <div class="south-bar">
+            <div class="seat-identity">
+              <span class="seat-avatar" id="seat0Avatar">🐻</span>
+              <div>
+                <strong id="seat0Name">Kamu</strong>
+                <small id="seat0Role">Tim A · Giliranmu</small>
+              </div>
+              <span class="card-count-badge" id="seat0Count">7 kartu</span>
+            </div>
+
+            <div class="south-hints">
+              <span class="open-ends-pill" id="openEndsPill">Ujung: —</span>
+              <button class="btn-pass" id="passBtn" type="button" hidden>Lewat (Tidak Ada Kartu)</button>
+            </div>
+          </div>
+
+          <div class="human-hand" id="humanHand" aria-label="Kartu di tanganmu"></div>
+        </article>
+      </section>
+    </main>
+
+    <!-- Slide-over Drawer: Antrean & Riwayat -->
+    <aside class="drawer-backdrop" id="drawerBackdrop" hidden>
+      <section class="side-drawer" role="dialog" aria-modal="true" aria-label="Antrean dan Riwayat">
+        <div class="drawer-head">
+          <div class="drawer-tabs">
+            <button class="tab-btn active" id="tabQueueBtn" type="button">Antrean Tim</button>
+            <button class="tab-btn" id="tabHistoryBtn" type="button">Riwayat</button>
+          </div>
+          <button class="btn-icon" id="closeDrawerBtn" type="button" aria-label="Tutup panel">×</button>
+        </div>
+
+        <div class="drawer-body" id="queuePane">
+          <p class="drawer-note" id="queueRuleNote">
+            Target match point tanpa batas. Tambahkan target match point di Pengaturan jika ingin rotasi tim otomatis.
+          </p>
+          <div class="roster-box">
+            <h4>Pemain Saat Ini</h4>
             <ul id="rosterList" class="roster-list"></ul>
           </div>
           <form id="queueForm" class="queue-form">
-            <input id="queueTeamName" type="text" maxlength="24" placeholder="Nama tim (contoh: Tim C)" aria-label="Nama tim antrean" required />
-            <div class="queue-player-fields">
-              <input id="queuePlayer1" type="text" maxlength="24" placeholder="Pemain 1" aria-label="Nama pemain pertama" required />
-              <input id="queuePlayer2" type="text" maxlength="24" placeholder="Pemain 2" aria-label="Nama pemain kedua" required />
+            <h4>Tambah Tim Antrean</h4>
+            <input id="queueTeamName" type="text" maxlength="18" placeholder="Nama tim (contoh: Tim C)" required />
+            <div class="queue-row-2">
+              <input id="queuePlayer1" type="text" maxlength="16" placeholder="Pemain 1" required />
+              <input id="queuePlayer2" type="text" maxlength="16" placeholder="Pemain 2" required />
             </div>
-            <label class="queue-avatar-choice">Karakter tim<select id="queueTeamAvatar"><option value="🦊">🦊 Rubah</option><option value="🐻">🐻 Beruang</option><option value="🐼">🐼 Panda</option><option value="🐯">🐯 Harimau</option><option value="🐸">🐸 Katak</option><option value="🐰">🐰 Kelinci</option><option value="🐱">🐱 Kucing</option><option value="🐶">🐶 Anjing</option></select></label>
-            <button type="submit" aria-label="Tambah tim antrean">Tambah tim</button>
+            <div class="queue-row-2">
+              <select id="queueTeamAvatar" aria-label="Karakter tim">
+                <option value="🦊">🦊 Rubah</option>
+                <option value="🐻">🐻 Beruang</option>
+                <option value="🐼">🐼 Panda</option>
+                <option value="🐯">🐯 Harimau</option>
+                <option value="🐸">🐸 Katak</option>
+                <option value="🐰">🐰 Kelinci</option>
+                <option value="🐱">🐱 Kucing</option>
+                <option value="🐶">🐶 Anjing</option>
+              </select>
+              <button class="btn-gold" type="submit">+ Antrean</button>
+            </div>
           </form>
-          <p class="list-label queue-list-label">DAFTAR ANTREAN</p>
+          <h4 class="queue-heading">Daftar Antrean (<span id="drawerQueueCount">0</span>)</h4>
           <ol id="queueList" class="queue-list"></ol>
-          <div class="empty-queue" id="emptyQueue">Tambahkan tim untuk mengisi antrean.</div>
-        </article>
-        <article class="history-card">
-          <div class="section-heading compact"><div><p class="eyebrow">AKTIVITAS MEJA</p><h2>Riwayat</h2></div><span class="history-mark">↗</span></div>
-          <ol id="historyList" class="history-list"><li class="history-empty">Belum ada hasil ronde.</li></ol>
-        </article>
+          <p id="emptyQueueMsg" class="empty-msg">Belum ada tim di antrean.</p>
+        </div>
+
+        <div class="drawer-body" id="historyPane" hidden>
+          <ol id="historyList" class="history-list"></ol>
+          <p id="emptyHistoryMsg" class="empty-msg">Belum ada catatan ronde.</p>
+        </div>
       </section>
-      <footer><span>DOMINO TEAM</span><span>Permainan lebih seru kalau semua kebagian giliran.</span></footer>
-    </main>
-    <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <div class="modal-backdrop" id="modalBackdrop" hidden>
-      <section class="app-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-        <span class="modal-mark" aria-hidden="true">✣</span>
-        <h2 id="modalTitle">Konfirmasi</h2>
-        <p id="modalMessage"></p>
-        <input id="modalInput" type="text" maxlength="24" hidden />
-        <select id="modalSelect" hidden></select>
-        <div class="modal-actions"><button id="modalCancel" type="button">Batal</button><button id="modalConfirm" type="button">Lanjut</button></div>
+    </aside>
+
+    <!-- Round / Set Result Modal -->
+    <div class="modal-backdrop" id="resultBackdrop" hidden>
+      <section class="modal-card result-modal" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+        <span class="result-badge" id="resultBadge">+1 BIASA</span>
+        <h2 id="resultTitle">Tim A Menang Ronde!</h2>
+        <p class="result-subtitle" id="resultSubtitle"></p>
+
+        <div class="result-scoreboard">
+          <div class="result-team">
+            <strong id="resNameA">Tim A</strong>
+            <span class="res-score" id="resScoreA">0</span>
+            <small id="resMatchesA">0 set</small>
+          </div>
+          <div class="result-vs">VS</div>
+          <div class="result-team">
+            <strong id="resNameB">Tim B</strong>
+            <span class="res-score" id="resScoreB">0</span>
+            <small id="resMatchesB">0 set</small>
+          </div>
+        </div>
+
+        <div class="deadlock-breakdown" id="deadlockBreakdown" hidden></div>
+
+        <!-- Winner Starter Picker (Team A) -->
+        <div class="starter-picker" id="starterPicker" hidden>
+          <p class="starter-prompt">Tim kamu menang! Pilih pemain yang turun duluan di ronde berikutnya:</p>
+          <div class="starter-options">
+            <button class="starter-card selected" id="pickSeat0Btn" type="button" data-seat="0">
+              <span id="pickSeat0Avatar">🐻</span>
+              <strong id="pickSeat0Name">Kamu</strong>
+              <small>Pemain 1 (Kamu)</small>
+            </button>
+            <button class="starter-card" id="pickSeat2Btn" type="button" data-seat="2">
+              <span id="pickSeat2Avatar">🐻</span>
+              <strong id="pickSeat2Name">Partner</strong>
+              <small>Pemain 2 (Partner AI)</small>
+            </button>
+          </div>
+        </div>
+
+        <p class="starter-ai-note" id="starterAiNote" hidden></p>
+
+        <div class="modal-actions" id="resultActions">
+          <button class="btn-outline" id="resultOpenQueueBtn" type="button" hidden>Tambah Antrean</button>
+          <button class="btn-gold" id="resultNextBtn" type="button">Ronde Berikutnya</button>
+        </div>
       </section>
     </div>
-    <script src="app.js"></script>
+
+    <!-- Settings Modal -->
+    <div class="modal-backdrop" id="settingsBackdrop" hidden>
+      <form class="modal-card settings-modal" id="settingsForm" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+        <h2 id="settingsTitle">Pengaturan Meja</h2>
+
+        <div class="settings-grid">
+          <fieldset>
+            <legend>Tim A (Tim Kamu)</legend>
+            <label>Nama Tim<input name="teamA" type="text" maxlength="18" required /></label>
+            <label>Pemain 1 (Kamu)<input name="aPlayer1" type="text" maxlength="16" required /></label>
+            <label>Pemain 2 (Partner)<input name="aPlayer2" type="text" maxlength="16" required /></label>
+            <label>Karakter
+              <select name="teamAAvatar">
+                <option value="🐻">🐻 Beruang</option>
+                <option value="🦊">🦊 Rubah</option>
+                <option value="🐼">🐼 Panda</option>
+                <option value="🐯">🐯 Harimau</option>
+                <option value="🐸">🐸 Katak</option>
+                <option value="🐰">🐰 Kelinci</option>
+                <option value="🐱">🐱 Kucing</option>
+                <option value="🐶">🐶 Anjing</option>
+              </select>
+            </label>
+          </fieldset>
+
+          <fieldset>
+            <legend>Tim B (Lawan)</legend>
+            <label>Nama Tim<input name="teamB" type="text" maxlength="18" required /></label>
+            <label>Pemain 1<input name="bPlayer1" type="text" maxlength="16" required /></label>
+            <label>Pemain 2<input name="bPlayer2" type="text" maxlength="16" required /></label>
+            <label>Karakter
+              <select name="teamBAvatar">
+                <option value="🐸">🐸 Katak</option>
+                <option value="🐻">🐻 Beruang</option>
+                <option value="🦊">🦊 Rubah</option>
+                <option value="🐼">🐼 Panda</option>
+                <option value="🐯">🐯 Harimau</option>
+                <option value="🐰">🐰 Kelinci</option>
+                <option value="🐱">🐱 Kucing</option>
+                <option value="🐶">🐶 Anjing</option>
+              </select>
+            </label>
+          </fieldset>
+        </div>
+
+        <div class="settings-numbers">
+          <label>Target poin per set<input name="setTarget" type="number" min="1" max="999" required /></label>
+          <label>Target match point<input name="matchPointTarget" type="number" min="1" max="99" placeholder="Tanpa batas" /></label>
+          <label>Kecepatan AI
+            <select name="aiSpeed">
+              <option value="fast">Cepat (0.35s)</option>
+              <option value="normal">Normal (0.75s)</option>
+              <option value="slow">Santai (1.2s)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="settings-footer">
+          <div class="settings-danger-group">
+            <button class="btn-outline" id="resetTimerBtn" type="button">Reset Timer</button>
+            <button class="btn-danger" id="resetMatchBtn" type="button">Reset Pertandingan</button>
+          </div>
+          <div class="settings-save-group">
+            <button class="btn-outline" id="closeSettingsBtn" type="button">Batal</button>
+            <button class="btn-gold" type="submit">Simpan</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- Rules Modal -->
+    <div class="modal-backdrop" id="rulesBackdrop" hidden>
+      <section class="modal-card rules-modal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+        <h2 id="rulesTitle">Aturan Main Domino Team 2 vs 2</h2>
+        <ul class="rules-list">
+          <li><strong>Balak Pembuka Set:</strong> Ronde 1 Set 1 wajib turun <b>Balak 6 (6|6)</b>. Set 2 wajib Balak 5, Set 3 Balak 4, dan seterusnya hingga Balak 0 lalu kembali ke Balak 6.</li>
+          <li><strong>Pilih Pemain Turun Duluan:</strong> Mulai ronde 2 dalam satu set, tim yang menang ronde sebelumnya berhak memilih salah satu dari 2 pemainnya untuk turun duluan dengan kartu bebas.</li>
+          <li><strong>+1 Menang Biasa:</strong> Kartu habis di satu ujung meja.</li>
+          <li><strong>+2 Menang Ceki:</strong> Kartu terakhir bukan balak yang cocok untuk menutup kedua ujung meja sekaligus.</li>
+          <li><strong>+2 Menang Kandang (Buntu):</strong> Saat meja dikandang/buntu oleh seorang pemain, pemain tersebut adu jumlah biji terkecil melawan lawan di sebelah kirinya; yang lebih kecil mendapat <b>+2 poin</b> (jika seri, pembuat kandang kalah).</li>
+          <li><strong>+3 Menang Polo:</strong> Kartu terakhir berupa balak yang cocok untuk kedua ujung meja yang nilainya kembar.</li>
+          <li><strong>Target Set &amp; Antrean:</strong> Tim yang mencapai target poin set mendapat +1 set. Jika target match point diisi, tim yang kalah masuk ke akhir antrean dan digantikan tim antrean pertama.</li>
+        </ul>
+        <div class="modal-actions">
+          <button class="btn-gold" id="closeRulesBtn" type="button">Mengerti</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Confirm Modal -->
+    <div class="modal-backdrop" id="confirmBackdrop" hidden>
+      <section class="modal-card confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+        <h2 id="confirmTitle">Konfirmasi</h2>
+        <p id="confirmMessage"></p>
+        <div class="modal-actions">
+          <button class="btn-outline" id="confirmCancelBtn" type="button">Batal</button>
+          <button class="btn-danger" id="confirmOkBtn" type="button">Lanjut</button>
+        </div>
+      </section>
+    </div>
+
+    <script src="js/storage.js" defer></script>
+    <script src="js/rules.js" defer></script>
+    <script src="js/ai.js" defer></script>
+    <script src="js/fx.js" defer></script>
+    <script src="js/board.js" defer></script>
+    <script src="js/app.js" defer></script>
   </body>
 </html>

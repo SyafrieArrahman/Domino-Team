@@ -1,0 +1,9 @@
+{
+  "name": "Domino Team 2v2",
+  "short_name": "Domino Team",
+  "description": "Game Domino Team 2 vs 2 dengan aturan Balak 6-0, skor Biasa/Ceki/Polo, dan antrean tim.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#072217",
+  "theme_color": "#0c3b2a"
+}

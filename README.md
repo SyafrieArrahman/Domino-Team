@@ -1,21 +1,19 @@
-<<<<<<< HEAD
-# Domino Team
+# Domino Team — 2 vs 2
 
-Website pencatat skor domino 2 vs 2. Jalankan dengan membuka `index.html` di browser.
+Game kartu **Domino Team 2 vs 2** interaktif lengkap dengan papan skor meja felt emerald & emas. Buka `index.html` langsung di browser atau jalankan lewat server statis.
 
-## Fitur awal
+## Aturan Permainan
 
-- Isi nama Tim A, Tim B, dan dua pemain di setiap tim sebelum mulai bermain.
-- Catat kemenangan Tim A atau Tim B dengan +1, +2, +3, atau +4 poin.
-- Tim yang mencapai 10 poin lebih dulu mendapat 1 match point; poin kedua tim lalu direset.
-- Saat setup, isi target match point untuk menentukan batas kemenangan. Jika dikosongkan, match point tidak terbatas dan tidak ada rotasi tim otomatis.
-- Tambahkan tim antrean dengan nama tim dan dua nama pemain.
-- Jika tim antrean tersedia, tim yang mencapai target match point menang. Tim antrean berikutnya menggantikan tim yang kalah, lalu tim yang kalah kembali ke belakang antrean. Match point kedua tim direset saat pergantian.
-- Nama tim dan pemain, skor, antrean, dan riwayat disimpan pada browser yang digunakan.
-
-## Catatan aturan
-
-Jika match point sudah mencapai target saat antrean kosong, skor menunggu sampai satu tim ditambahkan. Tim tersebut langsung menggantikan tim yang kalah, dan tim yang kalah masuk ke akhir antrean.
-=======
-# Domino-Team
->>>>>>> c24945771007171ce112f971811680353e860cd3
+- **4 Kursi (2 vs 2):** Kamu (Selatan) berpasangan dengan Partner AI (Utara) melawan 2 Pemain AI Tim B (Barat & Timur).
+- **Siklus Balak Pembuka Set:**
+  - Ronde 1 **Set 1** wajib dibuka dengan **Balak 6 (`6|6`)**.
+  - Set berikutnya turun berurutan ke **Balak 5**, **4**, **3**, **2**, **1**, **0**, lalu kembali lagi ke **Balak 6** di Set 8.
+- **Pilih Pemain Turun Duluan:** Mulai Ronde 2 dalam set yang sama, tidak ada balak wajib. Tim yang memenangkan ronde sebelumnya berhak memilih salah satu dari 2 pemainnya untuk turun duluan dengan kartu bebas.
+- **Perhitungan Skor Otomatis:**
+  - `+1` **Menang Biasa:** Kartu habis di satu ujung meja.
+  - `+2` **Menang Ceki:** Kartu terakhir bukan balak cocok dengan kedua ujung meja sekaligus.
+  - `+2` **Menang Kandang (Buntu):** Saat pemain membuat meja kandang/buntu, pemain tersebut adu jumlah biji terkecil melawan lawan di sebelah kirinya (`1 vs 1`); yang lebih kecil mendapat `+2` poin (jika seri, pembuat kandang kalah dan lawan mendapat `+2` poin).
+  - `+3` **Menang Polo:** Kartu terakhir balak cocok dengan kedua ujung meja yang bernilai kembar.
+- **Target Set & Antrean Tim:**
+  - Default target poin per set **10** (dapat diubah di Setup atau Pengaturan).
+  - Opsional **Target Match Point:** saat tercapai, tim yang kalah masuk ke akhir antrean dan digantikan tim pertama di daftar antrean.
