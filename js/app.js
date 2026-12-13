@@ -168,7 +168,9 @@
     if (!matchedMove) return;
 
     const isWinningTile = hand.length === 1;
-    const finishBonus = isWinningTile ? Rules.evaluateFinishBonus(tile, state.round.chain) : null;
+    const finishBonus = isWinningTile
+      ? Rules.evaluateFinishBonus(tile, state.round.chain, state.round.hands, seat)
+      : null;
 
     const placed = Rules.placeTileOnChain(
       state.round.chain,
@@ -234,6 +236,7 @@
       winner: winnerTeam,
       points: bonus.points,
       type: bonus.type,
+      cekiLocked: typeof bonus.cekiLocked === 'boolean' ? bonus.cekiLocked : null,
       label: bonus.label,
       finisherName: playerName,
       deadlock: null,
@@ -720,9 +723,15 @@
     $('#resultTitle').textContent = res.winner
       ? `${state.teams[res.winner].name} Menang Ronde ${state.roundNumber}!`
       : `Ronde ${state.roundNumber} Seri Kandang`;
-    $('#resultSubtitle').textContent = res.finisherName
+    let subtitle = res.finisherName
       ? `${res.finisherName} menutup dengan ${res.label} (+${res.points} poin).`
       : res.label;
+    if (res.type === 'ceki' && res.cekiLocked === false) {
+      subtitle = `${res.finisherName} menutup dengan Menang Ceki Biasa (+1 poin — pemain lain masih memiliki kartu cocok).`;
+    } else if (res.type === 'ceki' && res.cekiLocked === true) {
+      subtitle = `${res.finisherName} menutup dengan Menang Ceki (+2 poin — tidak ada kartu cocok tersisa di pemain lain).`;
+    }
+    $('#resultSubtitle').textContent = subtitle;
 
     if (res.starterTeam === 'a') {
       picker.hidden = false;

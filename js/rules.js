@@ -93,7 +93,7 @@
     return moves;
   }
 
-  function evaluateFinishBonus(tile, chainBeforePlay) {
+  function evaluateFinishBonus(tile, chainBeforePlay, allHands = null, finishingSeat = null) {
     if (!chainBeforePlay || chainBeforePlay.length === 0) {
       return { type: 'biasa', label: 'Menang Biasa', points: 1 };
     }
@@ -106,7 +106,23 @@
       !isDouble &&
       ((tile.a === left && tile.b === right) || (tile.a === right && tile.b === left))
     ) {
-      return { type: 'ceki', label: 'Menang Ceki', points: 2 };
+      let hasFollowUp = false;
+      if (Array.isArray(allHands)) {
+        hasFollowUp = allHands.some((otherHand, seatIdx) => {
+          if (seatIdx === finishingSeat || !Array.isArray(otherHand)) return false;
+          return otherHand.some(
+            (other) =>
+              other.a === tile.a ||
+              other.b === tile.a ||
+              other.a === tile.b ||
+              other.b === tile.b
+          );
+        });
+      }
+      if (hasFollowUp) {
+        return { type: 'ceki', cekiLocked: false, label: 'Menang Ceki Biasa', points: 1 };
+      }
+      return { type: 'ceki', cekiLocked: true, label: 'Menang Ceki', points: 2 };
     }
     return { type: 'biasa', label: 'Menang Biasa', points: 1 };
   }

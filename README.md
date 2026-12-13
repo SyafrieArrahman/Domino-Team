@@ -11,7 +11,7 @@ Game kartu **Domino Team 2 vs 2** interaktif lengkap dengan papan skor meja felt
 - **Pilih Pemain Turun Duluan:** Mulai Ronde 2 dalam set yang sama, tidak ada balak wajib. Tim yang memenangkan ronde sebelumnya berhak memilih salah satu dari 2 pemainnya untuk turun duluan dengan kartu bebas.
 - **Perhitungan Skor Otomatis:**
   - `+1` **Menang Biasa:** Kartu habis di satu ujung meja.
-  - `+2` **Menang Ceki:** Kartu terakhir bukan balak cocok dengan kedua ujung meja sekaligus.
+  - `+1 / +2` **Menang Ceki:** Kartu terakhir bukan balak cocok menutup kedua ujung meja sekaligus. Jika pemain lain masih punya angka salah satu ujung tersebut, nilainya `+1` poin (Ceki Biasa); jika pemain lain sudah tidak punya lagi, nilainya `+2` poin.
   - `+2` **Menang Kandang (Buntu):** Saat pemain membuat meja kandang/buntu, pemain tersebut adu jumlah biji terkecil melawan lawan di sebelah kirinya (`1 vs 1`); yang lebih kecil mendapat `+2` poin (jika seri, pembuat kandang kalah dan lawan mendapat `+2` poin).
   - `+3` **Menang Polo:** Kartu terakhir balak cocok dengan kedua ujung meja yang bernilai kembar.
 - **Target Set & Antrean Tim:**
