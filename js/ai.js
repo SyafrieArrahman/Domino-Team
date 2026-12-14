@@ -20,9 +20,9 @@
     return { endA: newRight, endB: null };
   }
 
-  function chooseMove(seat, hand, chain, mandatoryBalak, passedNumbers) {
+  function chooseMove(seat, hand, chain, mandatoryBalak, passedNumbers, mandatoryAnyBalak = false) {
     const Rules = getRules();
-    const moves = Rules.getLegalMoves(hand, chain, mandatoryBalak);
+    const moves = Rules.getLegalMoves(hand, chain, mandatoryBalak, mandatoryAnyBalak);
     if (moves.length === 0) return null;
     if (moves.length === 1) return moves[0];
 

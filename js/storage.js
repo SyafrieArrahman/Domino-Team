@@ -14,6 +14,7 @@
       currentTurn: 0,
       starterSeat: 0,
       mandatoryBalak,
+      mandatoryAnyBalak: false,
       consecutivePasses: 0,
       passedNumbers: [[], [], [], []],
       lastPlayedSeat: null,
@@ -148,6 +149,7 @@
       currentTurn: Number.isInteger(Number(rawRound.currentTurn)) ? Number(rawRound.currentTurn) % 4 : 0,
       starterSeat: Number.isInteger(Number(rawRound.starterSeat)) ? Number(rawRound.starterSeat) % 4 : 0,
       mandatoryBalak,
+      mandatoryAnyBalak: chain.length === 0 && Boolean(rawRound.mandatoryAnyBalak),
       consecutivePasses: Math.max(0, Number(rawRound.consecutivePasses) || 0),
       passedNumbers: [0, 1, 2, 3].map((i) =>
         Array.isArray(rawRound.passedNumbers && rawRound.passedNumbers[i])

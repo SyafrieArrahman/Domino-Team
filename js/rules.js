@@ -62,6 +62,37 @@
     return 0;
   }
 
+  function hasAnyDouble(hand) {
+    return Array.isArray(hand) && hand.some((tile) => tile.a === tile.b);
+  }
+
+  function resolveNextRoundStarter(hands, chosenStarterSeat) {
+    const chosen = ((Number(chosenStarterSeat) || 0) % 4 + 4) % 4;
+    const partner = (chosen + 2) % 4;
+    if (hasAnyDouble(hands[chosen])) {
+      return {
+        starterSeat: chosen,
+        mandatoryAnyBalak: true,
+        shiftedFromSeat: null,
+        teamHadNoDouble: false,
+      };
+    }
+    if (hasAnyDouble(hands[partner])) {
+      return {
+        starterSeat: partner,
+        mandatoryAnyBalak: true,
+        shiftedFromSeat: chosen,
+        teamHadNoDouble: false,
+      };
+    }
+    return {
+      starterSeat: chosen,
+      mandatoryAnyBalak: false,
+      shiftedFromSeat: null,
+      teamHadNoDouble: true,
+    };
+  }
+
   function getChainEnds(chain) {
     if (!chain || chain.length === 0) return null;
     return {
@@ -70,12 +101,18 @@
     };
   }
 
-  function getLegalMoves(hand, chain, mandatoryBalak) {
+  function getLegalMoves(hand, chain, mandatoryBalak, mandatoryAnyBalak = false) {
     if (!Array.isArray(hand) || hand.length === 0) return [];
     if (!chain || chain.length === 0) {
       if (mandatoryBalak !== null && mandatoryBalak !== undefined) {
         const required = hand.find((tile) => tile.a === mandatoryBalak && tile.b === mandatoryBalak);
         return required ? [{ tile: required, side: 'center' }] : [];
+      }
+      if (mandatoryAnyBalak) {
+        const doubles = hand.filter((tile) => tile.a === tile.b);
+        if (doubles.length > 0) {
+          return doubles.map((tile) => ({ tile, side: 'center' }));
+        }
       }
       return hand.map((tile) => ({ tile, side: 'center' }));
     }
@@ -253,6 +290,8 @@
     sortHand,
     dealHands,
     findTileHolder,
+    hasAnyDouble,
+    resolveNextRoundStarter,
     getChainEnds,
     getLegalMoves,
     evaluateFinishBonus,

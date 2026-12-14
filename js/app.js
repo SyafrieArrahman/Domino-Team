@@ -165,7 +165,8 @@
 
     const hand = mode === 'online' ? active.round.myHand || [] : active.round.hands[0];
     const mandatory = chain.length === 0 ? active.round.mandatoryBalak : null;
-    const legalMoves = Rules.getLegalMoves(hand, chain, mandatory);
+    const mandatoryAny = chain.length === 0 && Boolean(active.round.mandatoryAnyBalak);
+    const legalMoves = Rules.getLegalMoves(hand, chain, mandatory, mandatoryAny);
     if (legalMoves.length === 0) {
       sfx.playPassAlert();
     } else if (chain.length > 0) {
@@ -281,6 +282,7 @@
       currentTurn: starterSeat,
       starterSeat,
       mandatoryBalak,
+      mandatoryAnyBalak: false,
       consecutivePasses: 0,
       passedNumbers: [[], [], [], []],
       lastPlayedSeat: null,
@@ -302,15 +304,19 @@
     selectedTileId = null;
 
     const hands = Rules.dealHands();
+    const resolved = Rules.resolveNextRoundStarter(hands, chosenStarterSeat);
+    const actualStarter = resolved.starterSeat;
+
     state.roundNumber += 1;
     state.round = {
       phase: 'playing',
       hands,
       chain: [],
       anchorIndex: 0,
-      currentTurn: chosenStarterSeat,
-      starterSeat: chosenStarterSeat,
+      currentTurn: actualStarter,
+      starterSeat: actualStarter,
       mandatoryBalak: null,
+      mandatoryAnyBalak: resolved.mandatoryAnyBalak,
       consecutivePasses: 0,
       passedNumbers: [[], [], [], []],
       lastPlayedSeat: null,
@@ -320,9 +326,23 @@
 
     ensureTimerStarted();
     sfx.playTileShuffle();
-    addHistory(
-      `Set ${state.setNumber} Ronde ${state.roundNumber} · ${seatDisplayName(chosenStarterSeat, state)} turun duluan`
-    );
+    const actualName = seatDisplayName(actualStarter, state);
+    if (resolved.shiftedFromSeat !== null) {
+      const chosenName = seatDisplayName(resolved.shiftedFromSeat, state);
+      addHistory(
+        `Set ${state.setNumber} Ronde ${state.roundNumber} · ${chosenName} tanpa balak → pindah ke ${actualName} (wajib balak)`
+      );
+      showToast(`${chosenName} tidak punya balak → pindah ke ${actualName} (wajib balak)!`);
+    } else if (resolved.teamHadNoDouble) {
+      addHistory(
+        `Set ${state.setNumber} Ronde ${state.roundNumber} · Kedua partner tanpa balak, ${actualName} bebas turun kartu`
+      );
+      showToast(`Tim tidak punya balak → ${actualName} bebas turun kartu!`);
+    } else {
+      addHistory(
+        `Set ${state.setNumber} Ronde ${state.roundNumber} · ${actualName} turun duluan (wajib balak)`
+      );
+    }
     saveAndRender();
     scheduleTurnIfAI();
   }
@@ -342,8 +362,10 @@
   function runAITurn(seat) {
     if (mode !== 'solo' || state.round.phase !== 'playing' || state.round.currentTurn !== seat) return;
     const hand = state.round.hands[seat];
-    const mandatory = state.round.chain.length === 0 ? state.round.mandatoryBalak : null;
-    const move = AI.chooseMove(seat, hand, state.round.chain, mandatory, state.round.passedNumbers);
+    const isEmpty = state.round.chain.length === 0;
+    const mandatory = isEmpty ? state.round.mandatoryBalak : null;
+    const mandatoryAny = isEmpty && Boolean(state.round.mandatoryAnyBalak);
+    const move = AI.chooseMove(seat, hand, state.round.chain, mandatory, state.round.passedNumbers, mandatoryAny);
     if (!move) {
       executePass(seat);
       return;
@@ -365,8 +387,10 @@
     if (tileIndex === -1) return;
 
     const tile = hand[tileIndex];
-    const mandatory = state.round.chain.length === 0 ? state.round.mandatoryBalak : null;
-    const legalMoves = Rules.getLegalMoves(hand, state.round.chain, mandatory);
+    const isEmpty = state.round.chain.length === 0;
+    const mandatory = isEmpty ? state.round.mandatoryBalak : null;
+    const mandatoryAny = isEmpty && Boolean(state.round.mandatoryAnyBalak);
+    const legalMoves = Rules.getLegalMoves(hand, state.round.chain, mandatory, mandatoryAny);
     const matchedMove = legalMoves.find((m) => m.tile.id === tileId && m.side === side);
     if (!matchedMove) return;
 
@@ -390,6 +414,7 @@
     state.round.consecutivePasses = 0;
     state.round.lastPlayedSeat = seat;
     state.round.mandatoryBalak = null;
+    state.round.mandatoryAnyBalak = false;
     selectedTileId = null;
 
     sfx.playTilePlace({ isDouble: tile.a === tile.b, isOpening: wasEmpty });
@@ -809,8 +834,10 @@
     if (active.round.phase !== 'playing' || active.round.currentTurn !== mySeat) return;
 
     const hand = mode === 'online' ? active.round.myHand || [] : active.round.hands[0];
-    const mandatory = active.round.chain.length === 0 ? active.round.mandatoryBalak : null;
-    const legalMoves = Rules.getLegalMoves(hand, active.round.chain, mandatory).filter(
+    const isEmpty = active.round.chain.length === 0;
+    const mandatory = isEmpty ? active.round.mandatoryBalak : null;
+    const mandatoryAny = isEmpty && Boolean(active.round.mandatoryAnyBalak);
+    const legalMoves = Rules.getLegalMoves(hand, active.round.chain, mandatory, mandatoryAny).filter(
       (m) => m.tile.id === tile.id
     );
     if (legalMoves.length === 0) return;
@@ -1051,16 +1078,20 @@
     const mySeat = mode === 'online' ? onlineMeta.mySeat : 0;
     const hand = mode === 'online' ? active.round.myHand || [] : active.round.hands[0];
     const isHumanTurn = active.round.phase === 'playing' && active.round.currentTurn === mySeat;
-    const mandatory = active.round.chain.length === 0 ? active.round.mandatoryBalak : null;
+    const isEmpty = active.round.chain.length === 0;
+    const mandatory = isEmpty ? active.round.mandatoryBalak : null;
+    const mandatoryAny = isEmpty && Boolean(active.round.mandatoryAnyBalak);
     const legalMoves = isHumanTurn
-      ? Rules.getLegalMoves(hand, active.round.chain, mandatory)
+      ? Rules.getLegalMoves(hand, active.round.chain, mandatory, mandatoryAny)
       : [];
     const legalIds = new Set(legalMoves.map((m) => m.tile.id));
 
     hand.forEach((tile) => {
       const canPlay = legalIds.has(tile.id);
       const isMandatoryTile =
-        isHumanTurn && mandatory !== null && tile.a === mandatory && tile.b === mandatory;
+        isHumanTurn &&
+        ((mandatory !== null && tile.a === mandatory && tile.b === mandatory) ||
+          (mandatoryAny && tile.a === tile.b));
 
       const tileEl = Board.renderTileElement(tile.a, tile.b, {
         orientation: 'vertical',
@@ -1116,6 +1147,13 @@
         endsIndicator.classList.add('is-mandatory');
         endsIndicator.classList.remove('is-free');
         lastDisplayedEnds = { left: null, right: null };
+      } else if (mandatoryAny) {
+        endsLabel.textContent = 'Wajib';
+        endLeftBox.textContent = 'BALAK';
+        endRightBox.hidden = true;
+        endsIndicator.classList.add('is-mandatory');
+        endsIndicator.classList.remove('is-free');
+        lastDisplayedEnds = { left: null, right: null };
       } else {
         endsLabel.textContent = 'Bebas';
         endLeftBox.textContent = '★';
@@ -1137,8 +1175,10 @@
     const mySeat = mode === 'online' ? onlineMeta.mySeat : 0;
     const myHand = mode === 'online' ? active.round.myHand || [] : active.round.hands[0];
     const isHumanTurn = active.round.phase === 'playing' && active.round.currentTurn === mySeat;
-    const mandatory = chain.length === 0 ? active.round.mandatoryBalak : null;
-    const legalMoves = isHumanTurn ? Rules.getLegalMoves(myHand, chain, mandatory) : [];
+    const isEmpty = chain.length === 0;
+    const mandatory = isEmpty ? active.round.mandatoryBalak : null;
+    const mandatoryAny = isEmpty && Boolean(active.round.mandatoryAnyBalak);
+    const legalMoves = isHumanTurn ? Rules.getLegalMoves(myHand, chain, mandatory, mandatoryAny) : [];
 
     let showLeftDrop = false;
     let showRightDrop = false;
@@ -1154,7 +1194,9 @@
     const emptyLabel =
       mandatory !== null
         ? `Ronde Pembuka Set ${active.setNumber}: Wajib Balak ${mandatory}|${mandatory}`
-        : `Meja Kosong · ${seatDisplayName(active.round.starterSeat, active)} mulai duluan`;
+        : mandatoryAny
+          ? `Ronde ${active.roundNumber} · ${seatDisplayName(active.round.starterSeat, active)} wajib turun Balak`
+          : `Meja Kosong · ${seatDisplayName(active.round.starterSeat, active)} bebas turun kartu`;
 
     const lastIndex =
       chain.length > 0 && active.round.lastPlayedSeat !== null
@@ -1185,6 +1227,8 @@
             bannerEl.classList.add('banner-pass-alert');
           } else if (chain.length === 0 && mandatory !== null) {
             bannerEl.textContent = `Giliranmu! Turunkan Balak ${mandatory}|${mandatory}`;
+          } else if (chain.length === 0 && mandatoryAny) {
+            bannerEl.textContent = 'Giliranmu! Wajib turun Balak';
           } else if (selectedTileId) {
             bannerEl.textContent = 'Tap slot berkedip Kiri atau Kanan di meja';
           } else {

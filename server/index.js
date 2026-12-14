@@ -70,6 +70,7 @@ function createInitialRoomState() {
       currentTurn: 0,
       starterSeat: 0,
       mandatoryBalak: 6,
+      mandatoryAnyBalak: false,
       consecutivePasses: 0,
       passedNumbers: [[], [], [], []],
       lastPlayedSeat: null,
@@ -208,6 +209,7 @@ function buildClientState(room, seatIndex) {
       currentTurn: r.currentTurn,
       starterSeat: r.starterSeat,
       mandatoryBalak: r.mandatoryBalak,
+      mandatoryAnyBalak: Boolean(r.mandatoryAnyBalak),
       consecutivePasses: r.consecutivePasses,
       passedNumbers: r.passedNumbers.map((arr) => [...arr]),
       lastPlayedSeat: r.lastPlayedSeat,
@@ -295,6 +297,7 @@ function startNewSet(room, setNumber) {
     currentTurn: starterSeat,
     starterSeat,
     mandatoryBalak,
+    mandatoryAnyBalak: false,
     consecutivePasses: 0,
     passedNumbers: [[], [], [], []],
     lastPlayedSeat: null,
@@ -317,15 +320,19 @@ function startNextRound(room, chosenStarterSeat) {
   clearTurnTimers(room);
 
   const hands = Rules.dealHands();
+  const resolved = Rules.resolveNextRoundStarter(hands, chosenStarterSeat);
+  const actualStarter = resolved.starterSeat;
+
   room.state.roundNumber += 1;
   room.state.round = {
     phase: 'playing',
     hands,
     chain: [],
     anchorIndex: 0,
-    currentTurn: chosenStarterSeat,
-    starterSeat: chosenStarterSeat,
+    currentTurn: actualStarter,
+    starterSeat: actualStarter,
     mandatoryBalak: null,
+    mandatoryAnyBalak: resolved.mandatoryAnyBalak,
     consecutivePasses: 0,
     passedNumbers: [[], [], [], []],
     lastPlayedSeat: null,
@@ -335,10 +342,32 @@ function startNextRound(room, chosenStarterSeat) {
   };
 
   ensureTimerStarted(room);
-  addHistory(
-    room,
-    `Set ${room.state.setNumber} Ronde ${room.state.roundNumber} · ${seatDisplayName(room, chosenStarterSeat)} turun duluan`
-  );
+  const actualName = seatDisplayName(room, actualStarter);
+  if (resolved.shiftedFromSeat !== null) {
+    const chosenName = seatDisplayName(room, resolved.shiftedFromSeat);
+    addHistory(
+      room,
+      `Set ${room.state.setNumber} Ronde ${room.state.roundNumber} · ${chosenName} tanpa balak → pindah ke ${actualName} (wajib balak)`
+    );
+    broadcastEvent(room, {
+      type: 'toast',
+      message: `${chosenName} tidak punya balak → pindah ke ${actualName} (wajib balak)!`,
+    });
+  } else if (resolved.teamHadNoDouble) {
+    addHistory(
+      room,
+      `Set ${room.state.setNumber} Ronde ${room.state.roundNumber} · Kedua partner tanpa balak, ${actualName} bebas turun kartu`
+    );
+    broadcastEvent(room, {
+      type: 'toast',
+      message: `Tim tidak punya balak → ${actualName} bebas turun kartu!`,
+    });
+  } else {
+    addHistory(
+      room,
+      `Set ${room.state.setNumber} Ronde ${room.state.roundNumber} · ${actualName} turun duluan (wajib balak)`
+    );
+  }
   armTurnDeadline(room);
   broadcastState(room);
   scheduleTurnIfAI(room);
@@ -356,8 +385,10 @@ function scheduleTurnIfAI(room) {
       if (room.status !== 'playing' || room.state.round.phase !== 'playing') return;
       if (room.state.round.currentTurn !== seat || !isBotControlledSeat(room, seat)) return;
       const hand = room.state.round.hands[seat];
-      const mandatory = room.state.round.chain.length === 0 ? room.state.round.mandatoryBalak : null;
-      const move = AI.chooseMove(seat, hand, room.state.round.chain, mandatory, room.state.round.passedNumbers);
+      const isEmpty = room.state.round.chain.length === 0;
+      const mandatory = isEmpty ? room.state.round.mandatoryBalak : null;
+      const mandatoryAny = isEmpty && Boolean(room.state.round.mandatoryAnyBalak);
+      const move = AI.chooseMove(seat, hand, room.state.round.chain, mandatory, room.state.round.passedNumbers, mandatoryAny);
       if (!move) {
         executePass(room, seat);
       } else {
@@ -375,8 +406,10 @@ function scheduleTurnIfAI(room) {
       if (room.status !== 'playing' || room.state.round.phase !== 'playing') return;
       if (room.state.round.currentTurn !== seat) return;
       const hand = room.state.round.hands[seat];
-      const mandatory = room.state.round.chain.length === 0 ? room.state.round.mandatoryBalak : null;
-      const move = AI.chooseMove(seat, hand, room.state.round.chain, mandatory, room.state.round.passedNumbers);
+      const isEmpty = room.state.round.chain.length === 0;
+      const mandatory = isEmpty ? room.state.round.mandatoryBalak : null;
+      const mandatoryAny = isEmpty && Boolean(room.state.round.mandatoryAnyBalak);
+      const move = AI.chooseMove(seat, hand, room.state.round.chain, mandatory, room.state.round.passedNumbers, mandatoryAny);
       broadcastEvent(room, {
         type: 'toast',
         message: `⏱ Waktu ${seatDisplayName(room, seat)} habis — otomatis jalan!`,
@@ -399,8 +432,10 @@ function executePlay(room, seat, tileId, side) {
   if (tileIndex === -1) return false;
 
   const tile = hand[tileIndex];
-  const mandatory = round.chain.length === 0 ? round.mandatoryBalak : null;
-  const legalMoves = Rules.getLegalMoves(hand, round.chain, mandatory);
+  const isEmpty = round.chain.length === 0;
+  const mandatory = isEmpty ? round.mandatoryBalak : null;
+  const mandatoryAny = isEmpty && Boolean(round.mandatoryAnyBalak);
+  const legalMoves = Rules.getLegalMoves(hand, round.chain, mandatory, mandatoryAny);
   const matched = legalMoves.find((m) => m.tile.id === tileId && m.side === side);
   if (!matched) return false;
 
@@ -416,6 +451,7 @@ function executePlay(room, seat, tileId, side) {
   round.consecutivePasses = 0;
   round.lastPlayedSeat = seat;
   round.mandatoryBalak = null;
+  round.mandatoryAnyBalak = false;
 
   if (hand.length === 0 && finishBonus) {
     handleRoundWin(room, Rules.SEAT_TEAM[seat], finishBonus, seat);
