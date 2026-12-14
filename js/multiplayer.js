@@ -4,6 +4,8 @@
   const TOKEN_KEY = 'domino-player-token';
   const NAME_KEY = 'domino-player-name';
   const WS_URL_KEY = 'domino-ws-url';
+  const ACTIVE_ROOM_KEY = 'domino-active-room-v1';
+  const ACTIVE_ROOM_TTL_MS = 15 * 60 * 1000;
 
   let socket = null;
   let currentUrl = '';
@@ -89,6 +91,50 @@
       const normalized = normalizeWsUrl(url);
       if (normalized) localStorage.setItem(WS_URL_KEY, normalized);
       else localStorage.removeItem(WS_URL_KEY);
+    } catch {
+      // Ignore storage errors.
+    }
+  }
+
+  function saveActiveRoom(code, wsUrl) {
+    try {
+      const cleanCode = String(code || '').trim().toUpperCase();
+      if (!cleanCode) return;
+      sessionStorage.setItem(
+        ACTIVE_ROOM_KEY,
+        JSON.stringify({
+          code: cleanCode,
+          wsUrl: normalizeWsUrl(wsUrl),
+          savedAt: Date.now(),
+        })
+      );
+    } catch {
+      // Ignore storage errors.
+    }
+  }
+
+  function getActiveRoom() {
+    try {
+      const raw = sessionStorage.getItem(ACTIVE_ROOM_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !parsed.code) return null;
+      if (Date.now() - Number(parsed.savedAt || 0) > ACTIVE_ROOM_TTL_MS) {
+        sessionStorage.removeItem(ACTIVE_ROOM_KEY);
+        return null;
+      }
+      return {
+        code: String(parsed.code).toUpperCase(),
+        wsUrl: parsed.wsUrl || '',
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  function clearActiveRoom() {
+    try {
+      sessionStorage.removeItem(ACTIVE_ROOM_KEY);
     } catch {
       // Ignore storage errors.
     }
@@ -237,6 +283,9 @@
     saveName,
     getDefaultWsUrl,
     saveWsUrl,
+    saveActiveRoom,
+    getActiveRoom,
+    clearActiveRoom,
     normalizeWsUrl,
     buildInviteUrl,
     connect,

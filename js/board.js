@@ -47,6 +47,7 @@
       disabled = false,
       compact = false,
       isLast = false,
+      isLanding = false,
       isMandatory = false,
       interactive = false,
     } = options;
@@ -60,6 +61,7 @@
     if (disabled) classes.push('disabled');
     if (compact) classes.push('compact');
     if (isLast) classes.push('last-played');
+    if (isLanding) classes.push('tile-land');
     if (isMandatory) classes.push('mandatory-tile');
     el.className = classes.join(' ');
     el.setAttribute('aria-label', `Kartu ${a}-${b}`);
@@ -80,7 +82,61 @@
       : { w: LONG, h: SHORT };
   }
 
-  function placeChainNode(chain, anchorIndex) {
+  function computeGhostSlot(side, edgeX, centerY, heading, prevItem, pipVal, selectedTile) {
+    const isDouble = Boolean(selectedTile && selectedTile.a === selectedTile.b);
+    let orient = isDouble ? 'vertical' : 'horizontal';
+    let { w, h } = tileSize(orient);
+    let x;
+    let y;
+
+    if (side === 'left') {
+      if (heading === 'L') {
+        if (edgeX - GAP - w < -ARM_LIMIT) {
+          orient = 'vertical';
+          w = SHORT;
+          h = LONG;
+          x = prevItem.x;
+          y = prevItem.y - GAP - LONG;
+        } else {
+          x = edgeX - GAP - w;
+          y = centerY - h / 2;
+        }
+      } else if (edgeX + GAP + w > ARM_LIMIT) {
+        orient = 'vertical';
+        w = SHORT;
+        h = LONG;
+        x = prevItem.x + prevItem.w - SHORT;
+        y = prevItem.y - GAP - LONG;
+      } else {
+        x = edgeX + GAP;
+        y = centerY - h / 2;
+      }
+    } else if (heading === 'R') {
+      if (edgeX + GAP + w > ARM_LIMIT) {
+        orient = 'vertical';
+        w = SHORT;
+        h = LONG;
+        x = prevItem.x + prevItem.w - SHORT;
+        y = prevItem.y + prevItem.h + GAP;
+      } else {
+        x = edgeX + GAP;
+        y = centerY - h / 2;
+      }
+    } else if (edgeX - GAP - w < -ARM_LIMIT) {
+      orient = 'vertical';
+      w = SHORT;
+      h = LONG;
+      x = prevItem.x;
+      y = prevItem.y + prevItem.h + GAP;
+    } else {
+      x = edgeX - GAP - w;
+      y = centerY - h / 2;
+    }
+
+    return { x, y, w, h, orientation: orient, side, pip: pipVal };
+  }
+
+  function placeChainNode(chain, anchorIndex, selectedTile = null) {
     if (!chain || chain.length === 0) {
       return {
         items: [],
@@ -275,15 +331,25 @@
       lPrev = items[i];
     }
 
-    const leftDrop =
-      lHeading === 'L'
-        ? { x: lEdgeX - GAP - 46, y: lCenterY - 20, w: 46, h: 40, side: 'left', pip: chain[0].leftVal }
-        : { x: lEdgeX + GAP, y: lCenterY - 20, w: 46, h: 40, side: 'left', pip: chain[0].leftVal };
+    const leftDrop = computeGhostSlot(
+      'left',
+      lEdgeX,
+      lCenterY,
+      lHeading,
+      lPrev,
+      chain[0].leftVal,
+      selectedTile
+    );
 
-    const rightDrop =
-      rHeading === 'R'
-        ? { x: rEdgeX + GAP, y: rCenterY - 20, w: 46, h: 40, side: 'right', pip: chain[chain.length - 1].rightVal }
-        : { x: rEdgeX - GAP - 46, y: rCenterY - 20, w: 46, h: 40, side: 'right', pip: chain[chain.length - 1].rightVal };
+    const rightDrop = computeGhostSlot(
+      'right',
+      rEdgeX,
+      rCenterY,
+      rHeading,
+      rPrev,
+      chain[chain.length - 1].rightVal,
+      selectedTile
+    );
 
     let minX = Infinity;
     let maxX = -Infinity;
@@ -304,6 +370,129 @@
   }
 
   let lastRenderArgs = null;
+  let lastChainSignature = '';
+  let userZoom = 1;
+  let panX = 0;
+  let panY = 0;
+  let interactionsBound = false;
+
+  function clampZoom(z) {
+    return Math.min(1.85, Math.max(1, z));
+  }
+
+  function clampPan(arenaEl) {
+    if (!arenaEl || userZoom <= 1.01) {
+      panX = 0;
+      panY = 0;
+      return;
+    }
+    const maxX = Math.max(40, arenaEl.clientWidth * (userZoom - 1) * 0.55);
+    const maxY = Math.max(30, arenaEl.clientHeight * (userZoom - 1) * 0.55);
+    panX = Math.min(maxX, Math.max(-maxX, panX));
+    panY = Math.min(maxY, Math.max(-maxY, panY));
+  }
+
+  function updateZoomButton(arenaEl, chainLen) {
+    if (!arenaEl) return;
+    let btn = arenaEl.querySelector('.board-zoom-btn');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'board-zoom-btn';
+      btn.setAttribute('aria-label', 'Perbesar atau reset zoom papan');
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        userZoom = userZoom > 1.05 ? 1 : 1.45;
+        if (userZoom === 1) {
+          panX = 0;
+          panY = 0;
+        }
+        reapplyCurrentScale();
+      });
+      arenaEl.appendChild(btn);
+    }
+    const show = chainLen >= 6 || userZoom > 1.05;
+    btn.hidden = !show;
+    btn.classList.toggle('is-zoomed', userZoom > 1.05);
+    btn.textContent = userZoom > 1.05 ? `🔍 ${userZoom.toFixed(1)}×` : '🔍 Zoom';
+  }
+
+  function bindBoardInteractions(arenaEl) {
+    if (!arenaEl || interactionsBound) return;
+    interactionsBound = true;
+
+    let dragging = false;
+    let startX = 0;
+    let startY = 0;
+    let origPanX = 0;
+    let origPanY = 0;
+    let pinchStartDist = 0;
+    let pinchStartZoom = 1;
+    let lastTapAt = 0;
+
+    arenaEl.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button')) return;
+      if (userZoom > 1.05 && e.isPrimary) {
+        dragging = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        origPanX = panX;
+        origPanY = panY;
+        arenaEl.classList.add('is-panning');
+      }
+    });
+
+    arenaEl.addEventListener('pointermove', (e) => {
+      if (!dragging || !e.isPrimary) return;
+      panX = origPanX + (e.clientX - startX);
+      panY = origPanY + (e.clientY - startY);
+      reapplyCurrentScale();
+    });
+
+    const endDrag = () => {
+      if (!dragging) return;
+      dragging = false;
+      arenaEl.classList.remove('is-panning');
+    };
+    arenaEl.addEventListener('pointerup', endDrag);
+    arenaEl.addEventListener('pointercancel', endDrag);
+    arenaEl.addEventListener('pointerleave', endDrag);
+
+    // Double-tap on board felt toggles zoom cleanly
+    arenaEl.addEventListener('touchend', (e) => {
+      if (e.touches.length > 0 || e.target.closest('button')) return;
+      const now = Date.now();
+      if (now - lastTapAt < 280 && lastRenderArgs && lastRenderArgs.chain && lastRenderArgs.chain.length >= 4) {
+        userZoom = userZoom > 1.05 ? 1 : 1.45;
+        if (userZoom === 1) {
+          panX = 0;
+          panY = 0;
+        }
+        reapplyCurrentScale();
+        lastTapAt = 0;
+      } else {
+        lastTapAt = now;
+      }
+    }, { passive: true });
+
+    // Two-finger pinch zoom on mobile touchscreens
+    const touchDist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+    arenaEl.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) {
+        dragging = false;
+        pinchStartDist = touchDist(e.touches[0], e.touches[1]);
+        pinchStartZoom = userZoom;
+      }
+    }, { passive: true });
+
+    arenaEl.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 2 && pinchStartDist > 10) {
+        const ratio = touchDist(e.touches[0], e.touches[1]) / pinchStartDist;
+        userZoom = clampZoom(pinchStartZoom * ratio);
+        reapplyCurrentScale();
+      }
+    }, { passive: true });
+  }
 
   function applyScale(arenaEl, stageEl, bounds) {
     const topInset = 32;
@@ -313,20 +502,42 @@
     const availH = Math.max(84, arenaEl.clientHeight - topInset - bottomInset);
     const boxW = Math.max(140, bounds.maxX - bounds.minX);
     const boxH = Math.max(80, bounds.maxY - bounds.minY);
-    const scale = Math.min(1.06, availW / boxW, availH / boxH);
+    const fitScale = Math.min(1.06, availW / boxW, availH / boxH);
+    const scale = fitScale * userZoom;
+    clampPan(arenaEl);
     const cx = (bounds.minX + bounds.maxX) / 2;
     const cy = (bounds.minY + bounds.maxY) / 2;
-    stageEl.style.left = `${arenaEl.clientWidth / 2}px`;
-    stageEl.style.top = `${topInset + availH / 2}px`;
+    stageEl.style.left = `${arenaEl.clientWidth / 2 + panX}px`;
+    stageEl.style.top = `${topInset + availH / 2 + panY}px`;
     stageEl.style.transform = `translate(-50%, -50%) scale(${scale.toFixed(3)}) translate(${-cx}px, ${-cy}px)`;
+    updateZoomButton(arenaEl, lastRenderArgs && lastRenderArgs.chain ? lastRenderArgs.chain.length : 0);
+  }
+
+  function reapplyCurrentScale() {
+    if (!lastRenderArgs) return;
+    const { arenaEl, chain, anchorIndex, options } = lastRenderArgs;
+    const stageEl = arenaEl && arenaEl.querySelector('.board-stage');
+    if (stageEl && chain && chain.length > 0) {
+      const layout = placeChainNode(chain, anchorIndex, options && options.selectedTile);
+      applyScale(arenaEl, stageEl, layout.bounds);
+    }
+  }
+
+  function resetZoom() {
+    userZoom = 1;
+    panX = 0;
+    panY = 0;
+    reapplyCurrentScale();
   }
 
   function renderBoard(arenaEl, chain, anchorIndex, options = {}) {
     if (!arenaEl) return;
+    bindBoardInteractions(arenaEl);
     const {
       lastIndex = -1,
       showLeftDrop = false,
       showRightDrop = false,
+      selectedTile = null,
       onDropClick = null,
       emptyLabel = 'Belum ada kartu di meja',
     } = options;
@@ -342,6 +553,11 @@
 
     const existingEmpty = arenaEl.querySelector('.board-empty');
     if (!chain || chain.length === 0) {
+      lastChainSignature = '';
+      userZoom = 1;
+      panX = 0;
+      panY = 0;
+      updateZoomButton(arenaEl, 0);
       let empty = existingEmpty;
       if (!empty) {
         empty = document.createElement('div');
@@ -355,11 +571,17 @@
 
     if (existingEmpty) existingEmpty.remove();
 
-    const layout = placeChainNode(chain, anchorIndex);
+    const sig = chain.map((n) => n.id).join(',');
+    const shouldAnimateLand = sig !== lastChainSignature && chain.length > 0;
+    lastChainSignature = sig;
+
+    const layout = placeChainNode(chain, anchorIndex, selectedTile);
     for (const item of layout.items) {
+      const isLast = item.index === lastIndex;
       const tileEl = renderTileElement(item.first, item.second, {
         orientation: item.orientation,
-        isLast: item.index === lastIndex,
+        isLast,
+        isLanding: isLast && shouldAnimateLand,
       });
       tileEl.style.position = 'absolute';
       tileEl.style.left = `${item.x}px`;
@@ -368,21 +590,39 @@
     }
 
     const drops = [];
-    if (showLeftDrop && layout.leftDrop) drops.push({ ...layout.leftDrop, label: `Kiri (${layout.leftDrop.pip})` });
-    if (showRightDrop && layout.rightDrop) drops.push({ ...layout.rightDrop, label: `Kanan (${layout.rightDrop.pip})` });
+    if (showLeftDrop && layout.leftDrop) {
+      drops.push({ ...layout.leftDrop, sideLabel: 'Kiri', label: `Kiri (${layout.leftDrop.pip})` });
+    }
+    if (showRightDrop && layout.rightDrop) {
+      drops.push({ ...layout.rightDrop, sideLabel: 'Kanan', label: `Kanan (${layout.rightDrop.pip})` });
+    }
 
     for (const drop of drops) {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'drop-zone';
+      btn.className = `drop-zone ghost-slot ${drop.orientation}`;
       btn.style.left = `${drop.x}px`;
       btn.style.top = `${drop.y}px`;
       btn.style.width = `${drop.w}px`;
       btn.style.height = `${drop.h}px`;
-      btn.textContent = `+ ${drop.pip}`;
       btn.setAttribute('aria-label', `Taruh kartu di ${drop.label}`);
+
+      const inner = document.createElement('span');
+      inner.className = 'ghost-slot-inner';
+      const pipTag = document.createElement('b');
+      pipTag.className = 'ghost-slot-pip';
+      pipTag.textContent = String(drop.pip);
+      const sideTag = document.createElement('small');
+      sideTag.className = 'ghost-slot-side';
+      sideTag.textContent = drop.sideLabel;
+      inner.append(pipTag, sideTag);
+      btn.appendChild(inner);
+
       if (typeof onDropClick === 'function') {
-        btn.addEventListener('click', () => onDropClick(drop.side));
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          onDropClick(drop.side);
+        });
       }
       stageEl.appendChild(btn);
     }
@@ -392,13 +632,7 @@
 
   if (typeof window !== 'undefined') {
     window.addEventListener('resize', () => {
-      if (!lastRenderArgs) return;
-      const { arenaEl, chain, anchorIndex } = lastRenderArgs;
-      const stageEl = arenaEl && arenaEl.querySelector('.board-stage');
-      if (stageEl && chain && chain.length > 0) {
-        const layout = placeChainNode(chain, anchorIndex);
-        applyScale(arenaEl, stageEl, layout.bounds);
-      }
+      reapplyCurrentScale();
     });
   }
 
@@ -406,6 +640,7 @@
     renderTileElement,
     placeChainNode,
     renderBoard,
+    resetZoom,
   };
 
   root.DominoApp = root.DominoApp || {};

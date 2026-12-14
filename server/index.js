@@ -54,6 +54,7 @@ function createInitialRoomState() {
     setNumber: 1,
     roundNumber: 1,
     aiSpeed: 'normal',
+    turnTimeoutSec: 0,
     timer: { elapsedMs: 0, running: false, startedAt: null },
     teams: {
       a: { name: 'Tim A', players: ['Pemain 1', 'Bot Partner'], avatar: '🐻', score: 0, matches: 0 },
@@ -74,6 +75,7 @@ function createInitialRoomState() {
       lastPlayedSeat: null,
       lastResult: null,
       pendingStarterTeam: null,
+      turnDeadline: null,
     },
   };
 }
@@ -138,6 +140,10 @@ function clearRoomTimers(room) {
     clearTimeout(room.aiTimer);
     room.aiTimer = null;
   }
+  if (room.turnTimer) {
+    clearTimeout(room.turnTimer);
+    room.turnTimer = null;
+  }
   if (room.cleanupTimer) {
     clearTimeout(room.cleanupTimer);
     room.cleanupTimer = null;
@@ -176,12 +182,15 @@ function buildPublicSeats(room) {
 function buildClientState(room, seatIndex) {
   const s = room.state;
   const r = s.round;
+  const revealAll = r.phase === 'round_over' || r.phase === 'set_over' || r.phase === 'match_waiting_queue';
   return {
     setTarget: s.setTarget,
     matchPointTarget: s.matchPointTarget,
     setNumber: s.setNumber,
     roundNumber: s.roundNumber,
     aiSpeed: s.aiSpeed,
+    turnTimeoutSec: s.turnTimeoutSec || 0,
+    serverNow: Date.now(),
     timer: { ...s.timer },
     teams: {
       a: { ...s.teams.a, players: [...s.teams.a.players] },
@@ -193,6 +202,7 @@ function buildClientState(room, seatIndex) {
       phase: r.phase,
       myHand: seatIndex >= 0 && seatIndex < 4 ? r.hands[seatIndex].map((t) => ({ ...t })) : [],
       handCounts: r.hands.map((h) => h.length),
+      revealedHands: revealAll ? r.hands.map((h) => h.map((t) => ({ ...t }))) : null,
       chain: r.chain.map((node) => ({ ...node })),
       anchorIndex: r.anchorIndex,
       currentTurn: r.currentTurn,
@@ -203,6 +213,7 @@ function buildClientState(room, seatIndex) {
       lastPlayedSeat: r.lastPlayedSeat,
       lastResult: r.lastResult ? { ...r.lastResult } : null,
       pendingStarterTeam: r.pendingStarterTeam,
+      turnDeadline: r.turnDeadline || null,
     },
   };
 }
@@ -243,11 +254,29 @@ function isBotControlledSeat(room, seatIndex) {
   return false;
 }
 
-function startNewSet(room, setNumber) {
+function clearTurnTimers(room) {
   if (room.aiTimer) {
     clearTimeout(room.aiTimer);
     room.aiTimer = null;
   }
+  if (room.turnTimer) {
+    clearTimeout(room.turnTimer);
+    room.turnTimer = null;
+  }
+}
+
+function armTurnDeadline(room) {
+  const r = room.state.round;
+  const sec = Number(room.state.turnTimeoutSec) || 0;
+  if (room.status === 'playing' && r.phase === 'playing' && sec > 0 && !isBotControlledSeat(room, r.currentTurn)) {
+    r.turnDeadline = Date.now() + sec * 1000;
+  } else {
+    r.turnDeadline = null;
+  }
+}
+
+function startNewSet(room, setNumber) {
+  clearTurnTimers(room);
 
   const mandatoryBalak = Rules.getMandatoryBalak(setNumber);
   const hands = Rules.dealHands();
@@ -271,6 +300,7 @@ function startNewSet(room, setNumber) {
     lastPlayedSeat: null,
     lastResult: null,
     pendingStarterTeam: null,
+    turnDeadline: null,
   };
 
   ensureTimerStarted(room);
@@ -278,15 +308,13 @@ function startNewSet(room, setNumber) {
     room,
     `Set ${setNumber} dimulai · Pembuka wajib Balak ${mandatoryBalak}|${mandatoryBalak} (${seatDisplayName(room, starterSeat)})`
   );
+  armTurnDeadline(room);
   broadcastState(room);
   scheduleTurnIfAI(room);
 }
 
 function startNextRound(room, chosenStarterSeat) {
-  if (room.aiTimer) {
-    clearTimeout(room.aiTimer);
-    room.aiTimer = null;
-  }
+  clearTurnTimers(room);
 
   const hands = Rules.dealHands();
   room.state.roundNumber += 1;
@@ -303,6 +331,7 @@ function startNextRound(room, chosenStarterSeat) {
     lastPlayedSeat: null,
     lastResult: null,
     pendingStarterTeam: null,
+    turnDeadline: null,
   };
 
   ensureTimerStarted(room);
@@ -310,33 +339,55 @@ function startNextRound(room, chosenStarterSeat) {
     room,
     `Set ${room.state.setNumber} Ronde ${room.state.roundNumber} · ${seatDisplayName(room, chosenStarterSeat)} turun duluan`
   );
+  armTurnDeadline(room);
   broadcastState(room);
   scheduleTurnIfAI(room);
 }
 
 function scheduleTurnIfAI(room) {
-  if (room.aiTimer) {
-    clearTimeout(room.aiTimer);
-    room.aiTimer = null;
-  }
+  clearTurnTimers(room);
   if (room.status !== 'playing' || room.state.round.phase !== 'playing') return;
   const seat = room.state.round.currentTurn;
-  if (!isBotControlledSeat(room, seat)) return;
 
-  const delay = AI_DELAYS[room.state.aiSpeed] || 750;
-  room.aiTimer = setTimeout(() => {
-    room.aiTimer = null;
-    if (room.status !== 'playing' || room.state.round.phase !== 'playing') return;
-    if (room.state.round.currentTurn !== seat || !isBotControlledSeat(room, seat)) return;
-    const hand = room.state.round.hands[seat];
-    const mandatory = room.state.round.chain.length === 0 ? room.state.round.mandatoryBalak : null;
-    const move = AI.chooseMove(seat, hand, room.state.round.chain, mandatory, room.state.round.passedNumbers);
-    if (!move) {
-      executePass(room, seat);
-    } else {
-      executePlay(room, seat, move.tile.id, move.side);
-    }
-  }, delay);
+  if (isBotControlledSeat(room, seat)) {
+    const delay = AI_DELAYS[room.state.aiSpeed] || 750;
+    room.aiTimer = setTimeout(() => {
+      room.aiTimer = null;
+      if (room.status !== 'playing' || room.state.round.phase !== 'playing') return;
+      if (room.state.round.currentTurn !== seat || !isBotControlledSeat(room, seat)) return;
+      const hand = room.state.round.hands[seat];
+      const mandatory = room.state.round.chain.length === 0 ? room.state.round.mandatoryBalak : null;
+      const move = AI.chooseMove(seat, hand, room.state.round.chain, mandatory, room.state.round.passedNumbers);
+      if (!move) {
+        executePass(room, seat);
+      } else {
+        executePlay(room, seat, move.tile.id, move.side);
+      }
+    }, delay);
+    return;
+  }
+
+  const timeoutSec = Number(room.state.turnTimeoutSec) || 0;
+  if (timeoutSec > 0 && room.state.round.turnDeadline) {
+    const waitMs = Math.max(250, room.state.round.turnDeadline - Date.now());
+    room.turnTimer = setTimeout(() => {
+      room.turnTimer = null;
+      if (room.status !== 'playing' || room.state.round.phase !== 'playing') return;
+      if (room.state.round.currentTurn !== seat) return;
+      const hand = room.state.round.hands[seat];
+      const mandatory = room.state.round.chain.length === 0 ? room.state.round.mandatoryBalak : null;
+      const move = AI.chooseMove(seat, hand, room.state.round.chain, mandatory, room.state.round.passedNumbers);
+      broadcastEvent(room, {
+        type: 'toast',
+        message: `⏱ Waktu ${seatDisplayName(room, seat)} habis — otomatis jalan!`,
+      });
+      if (!move) {
+        executePass(room, seat);
+      } else {
+        executePlay(room, seat, move.tile.id, move.side);
+      }
+    }, waitMs);
+  }
 }
 
 function executePlay(room, seat, tileId, side) {
@@ -372,6 +423,7 @@ function executePlay(room, seat, tileId, side) {
   }
 
   round.currentTurn = (seat + 1) % 4;
+  armTurnDeadline(room);
   broadcastState(room);
   scheduleTurnIfAI(room);
   return true;
@@ -399,16 +451,15 @@ function executePass(room, seat) {
   }
 
   round.currentTurn = (seat + 1) % 4;
+  armTurnDeadline(room);
   broadcastState(room);
   scheduleTurnIfAI(room);
   return true;
 }
 
 function handleRoundWin(room, winnerTeam, bonus, finishingSeat) {
-  if (room.aiTimer) {
-    clearTimeout(room.aiTimer);
-    room.aiTimer = null;
-  }
+  clearTurnTimers(room);
+  room.state.round.turnDeadline = null;
   room.state.teams[winnerTeam].score += bonus.points;
   const playerName = seatDisplayName(room, finishingSeat);
   const teamName = room.state.teams[winnerTeam].name;
@@ -430,10 +481,8 @@ function handleRoundWin(room, winnerTeam, bonus, finishingSeat) {
 }
 
 function handleDeadlockResult(room, deadlock) {
-  if (room.aiTimer) {
-    clearTimeout(room.aiTimer);
-    room.aiTimer = null;
-  }
+  clearTurnTimers(room);
+  room.state.round.turnDeadline = null;
   const closerName = seatDisplayName(room, deadlock.closerSeat);
   const leftOppName = seatDisplayName(room, deadlock.leftOpponentSeat);
   const deadlockInfo = {
@@ -665,6 +714,7 @@ function handleMessage(ws, raw) {
       clients: new Set([ws]),
       state: createInitialRoomState(),
       aiTimer: null,
+      turnTimer: null,
       cleanupTimer: null,
     };
     syncTeamNamesFromSeats(room);
@@ -790,6 +840,14 @@ function handleMessage(ws, raw) {
       s.matchPointTarget = mpRaw ? Math.max(1, Math.min(99, Number.parseInt(mpRaw, 10) || 1)) : null;
     }
     if (['fast', 'normal', 'slow'].includes(msg.aiSpeed)) s.aiSpeed = msg.aiSpeed;
+    if (msg.turnTimeoutSec !== undefined) {
+      const parsedSec = Number.parseInt(msg.turnTimeoutSec, 10) || 0;
+      s.turnTimeoutSec = [0, 15, 30].includes(parsedSec) ? parsedSec : 0;
+      if (room.status === 'playing' && s.round.phase === 'playing') {
+        armTurnDeadline(room);
+        scheduleTurnIfAI(room);
+      }
+    }
     broadcastState(room);
     return;
   }
@@ -810,13 +868,11 @@ function handleMessage(ws, raw) {
 
   if (type === 'back_to_lobby') {
     if (!isHost) return;
-    if (room.aiTimer) {
-      clearTimeout(room.aiTimer);
-      room.aiTimer = null;
-    }
+    clearTurnTimers(room);
     pauseTimer(room);
     room.status = 'lobby';
     room.state.round.phase = 'idle';
+    room.state.round.turnDeadline = null;
     syncTeamNamesFromSeats(room);
     broadcastState(room);
     return;

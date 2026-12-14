@@ -17,10 +17,24 @@
     <section class="setup-screen" id="setupScreen" hidden>
       <div class="setup-panel">
         <div class="setup-brand">
-          <span class="domino-emblem" aria-hidden="true"><i></i><b></b></span>
-          <div>
-            <p class="eyebrow">MEJA DOMINO 2 VS 2</p>
-            <h1>Siapkan Pertandingan</h1>
+          <div class="setup-brand-left">
+            <span class="domino-emblem" aria-hidden="true"><i></i><b></b></span>
+            <div>
+              <p class="eyebrow">MEJA DOMINO 2 VS 2</p>
+              <h1>Siapkan Pertandingan</h1>
+            </div>
+          </div>
+          <button class="btn-icon sound-toggle-btn" id="setupSoundBtn" type="button" aria-label="Suara &amp; Backsound" title="Bisukan / Aktifkan Suara">🔊</button>
+        </div>
+
+        <div class="rejoin-banner" id="rejoinBanner" hidden>
+          <div class="rejoin-info">
+            <span class="rejoin-tag">⚡ SESI MABAR AKTIF</span>
+            <strong>Room <span id="rejoinCodeText">------</span></strong>
+          </div>
+          <div class="rejoin-actions">
+            <button class="btn-gold-sm" id="rejoinRoomBtn" type="button">Sambung Ulang ↗</button>
+            <button class="btn-ghost-sm" id="dismissRejoinBtn" type="button" aria-label="Tutup banner sambung ulang">×</button>
           </div>
         </div>
 
@@ -30,124 +44,134 @@
         </div>
 
         <form id="setupForm">
-          <p class="setup-copy">
-            Set 1 dimulai dari <strong>Balak 6</strong>, lalu set berikutnya turun ke Balak 5, 4, ..., 0 dan kembali ke 6.
-            Ronde berikutnya dalam satu set, tim pemenang memilih siapa yang turun duluan.
-          </p>
-
-          <div class="setup-teams">
-            <fieldset class="setup-team">
-              <legend>Tim A (Tim Kamu)</legend>
-              <label>
-                Nama Tim
-                <input name="teamA" type="text" maxlength="18" value="Tim A" required />
-              </label>
-              <div class="setup-players">
-                <label>
-                  Pemain 1 (Kamu)
-                  <input name="aPlayer1" type="text" maxlength="16" value="Kamu" required />
-                </label>
-                <label>
-                  Pemain 2 (Partner AI)
-                  <input name="aPlayer2" type="text" maxlength="16" value="Partner" required />
-                </label>
-              </div>
-              <label>
-                Karakter Tim
-                <select name="teamAAvatar">
-                  <option value="🐻" selected>🐻 Beruang</option>
-                  <option value="🦊">🦊 Rubah</option>
-                  <option value="🐼">🐼 Panda</option>
-                  <option value="🐯">🐯 Harimau</option>
-                  <option value="🐸">🐸 Katak</option>
-                  <option value="🐰">🐰 Kelinci</option>
-                  <option value="🐱">🐱 Kucing</option>
-                  <option value="🐶">🐶 Anjing</option>
-                </select>
-              </label>
-            </fieldset>
-
-            <fieldset class="setup-team">
-              <legend>Tim B (Lawan AI)</legend>
-              <label>
-                Nama Tim
-                <input name="teamB" type="text" maxlength="18" value="Tim B" required />
-              </label>
-              <div class="setup-players">
-                <label>
-                  Pemain 1 (AI)
-                  <input name="bPlayer1" type="text" maxlength="16" value="Lawan 1" required />
-                </label>
-                <label>
-                  Pemain 2 (AI)
-                  <input name="bPlayer2" type="text" maxlength="16" value="Lawan 2" required />
-                </label>
-              </div>
-              <label>
-                Karakter Tim
-                <select name="teamBAvatar">
-                  <option value="🐸" selected>🐸 Katak</option>
-                  <option value="🐻">🐻 Beruang</option>
-                  <option value="🦊">🦊 Rubah</option>
-                  <option value="🐼">🐼 Panda</option>
-                  <option value="🐯">🐯 Harimau</option>
-                  <option value="🐰">🐰 Kelinci</option>
-                  <option value="🐱">🐱 Kucing</option>
-                  <option value="🐶">🐶 Anjing</option>
-                </select>
-              </label>
-            </fieldset>
-          </div>
-
-          <div class="setup-rules-row">
-            <label>
-              Target poin per set
-              <input name="setTarget" type="number" min="1" max="999" value="10" inputmode="numeric" required />
+          <div class="setup-primary">
+            <label class="setup-main-field">
+              Nama Kamu
+              <input name="aPlayer1" id="soloPlayerName" type="text" maxlength="16" value="Kamu" placeholder="Masukkan namamu" required />
             </label>
-            <label>
-              Target match point (rotasi antrean)
-              <input name="matchPointTarget" type="number" min="1" max="99" placeholder="Tanpa batas" inputmode="numeric" />
-            </label>
+
+            <div class="setup-main-field">
+              <span class="field-label">Pilih Karakter</span>
+              <input type="hidden" name="teamAAvatar" id="soloAvatarInput" value="🐻" />
+              <div class="avatar-picker" id="soloAvatarPicker" role="radiogroup" aria-label="Pilih karakter kamu">
+                <button class="avatar-opt active" type="button" data-avatar="🐻" aria-label="Beruang" aria-checked="true" role="radio">🐻</button>
+                <button class="avatar-opt" type="button" data-avatar="🦊" aria-label="Rubah" aria-checked="false" role="radio">🦊</button>
+                <button class="avatar-opt" type="button" data-avatar="🐼" aria-label="Panda" aria-checked="false" role="radio">🐼</button>
+                <button class="avatar-opt" type="button" data-avatar="🐯" aria-label="Harimau" aria-checked="false" role="radio">🐯</button>
+                <button class="avatar-opt" type="button" data-avatar="🐸" aria-label="Katak" aria-checked="false" role="radio">🐸</button>
+                <button class="avatar-opt" type="button" data-avatar="🐰" aria-label="Kelinci" aria-checked="false" role="radio">🐰</button>
+                <button class="avatar-opt" type="button" data-avatar="🐱" aria-label="Kucing" aria-checked="false" role="radio">🐱</button>
+                <button class="avatar-opt" type="button" data-avatar="🐶" aria-label="Anjing" aria-checked="false" role="radio">🐶</button>
+              </div>
+            </div>
           </div>
 
           <button class="btn-gold setup-submit" type="submit">Buka Meja Domino <span>↗</span></button>
+
+          <details class="setup-advanced" id="setupAdvanced">
+            <summary>
+              <span class="adv-title">⚙ Pengaturan Lanjutan</span>
+              <span class="adv-sub">Tim, Partner/Lawan AI &amp; Target Poin</span>
+            </summary>
+            <div class="setup-advanced-body">
+              <div class="setup-teams">
+                <fieldset class="setup-team">
+                  <legend>Tim A (Tim Kamu)</legend>
+                  <label>
+                    Nama Tim A
+                    <input name="teamA" type="text" maxlength="18" value="Tim A" required />
+                  </label>
+                  <label>
+                    Nama Partner AI
+                    <input name="aPlayer2" type="text" maxlength="16" value="Partner" required />
+                  </label>
+                </fieldset>
+
+                <fieldset class="setup-team">
+                  <legend>Tim B (Lawan AI)</legend>
+                  <label>
+                    Nama Tim B
+                    <input name="teamB" type="text" maxlength="18" value="Tim B" required />
+                  </label>
+                  <div class="setup-players">
+                    <label>
+                      Lawan AI 1
+                      <input name="bPlayer1" type="text" maxlength="16" value="Lawan 1" required />
+                    </label>
+                    <label>
+                      Lawan AI 2
+                      <input name="bPlayer2" type="text" maxlength="16" value="Lawan 2" required />
+                    </label>
+                  </div>
+                  <label>
+                    Karakter Tim B
+                    <select name="teamBAvatar">
+                      <option value="🐸" selected>🐸 Katak</option>
+                      <option value="🐻">🐻 Beruang</option>
+                      <option value="🦊">🦊 Rubah</option>
+                      <option value="🐼">🐼 Panda</option>
+                      <option value="🐯">🐯 Harimau</option>
+                      <option value="🐰">🐰 Kelinci</option>
+                      <option value="🐱">🐱 Kucing</option>
+                      <option value="🐶">🐶 Anjing</option>
+                    </select>
+                  </label>
+                </fieldset>
+              </div>
+
+              <div class="setup-rules-row">
+                <label>
+                  Target poin per set
+                  <input name="setTarget" type="number" min="1" max="999" value="10" inputmode="numeric" required />
+                </label>
+                <label>
+                  Target match point (rotasi antrean)
+                  <input name="matchPointTarget" type="number" min="1" max="99" placeholder="Tanpa batas" inputmode="numeric" />
+                </label>
+              </div>
+
+              <p class="setup-copy setup-rule-hint">
+                Set 1 mulai dari <strong>Balak 6</strong> lalu turun 5 → 0. Ronde berikutnya tim pemenang bebas pilih pembuka.
+              </p>
+            </div>
+          </details>
         </form>
 
         <div class="online-panel" id="onlinePanel" hidden>
-          <p class="setup-copy">
-            Main bareng 2–4 teman lewat <strong>Server WebSocket VPS</strong>. Kursi yang kosong otomatis diisi <strong>Bot AI</strong>, dan kamu bisa pilih satu tim atau saling lawan.
-          </p>
+          <div class="online-panel-head">
+            <p class="setup-copy online-copy">
+              Main 2–4 teman secara real-time. Kursi kosong otomatis diisi <strong>Bot AI</strong>.
+            </p>
+            <button class="btn-server-gear" id="wsServerBtn" type="button" aria-label="Pengaturan Server WebSocket">
+              ⚙ Server
+            </button>
+          </div>
 
           <label class="online-field">
             Nama Pemain
             <input id="onlineName" type="text" maxlength="16" placeholder="Contoh: Syafrie" required />
           </label>
 
-          <div class="online-actions-grid">
-            <div class="online-card">
+          <div class="online-actions-grid" id="onlineActionsGrid">
+            <div class="online-card" id="onlineCreateCard">
               <h3>Buat Room Baru</h3>
-              <p>Kamu jadi Host meja, atur tim &amp; bagikan link atau kode ke teman.</p>
+              <p>Jadi Host meja, atur tim &amp; bagikan link invite ke teman.</p>
               <button class="btn-gold" id="onlineCreateBtn" type="button">Buat Room Mabar <span>↗</span></button>
             </div>
 
             <form class="online-card" id="joinRoomForm">
+              <div class="invite-banner" id="inviteBanner" hidden>
+                <span>🔗 Undangan room terdeteksi</span>
+                <button class="invite-reset-link" id="showCreateFromInviteBtn" type="button">Buat room baru?</button>
+              </div>
               <h3>Gabung Room</h3>
               <p>Masukkan 6 huruf/angka kode room dari temanmu.</p>
               <div class="join-row">
                 <input id="joinCodeInput" type="text" maxlength="8" placeholder="KODE6X" autocomplete="off" required />
-                <button class="btn-gold" type="submit">Gabung</button>
+                <button class="btn-gold" id="joinRoomSubmitBtn" type="submit">Gabung</button>
               </div>
             </form>
           </div>
-
-          <details class="ws-server-box" id="wsUrlDetails">
-            <summary>Pengaturan Server VPS WebSocket</summary>
-            <label class="online-field">
-              WebSocket URL (`ws://` atau `wss://`)
-              <input id="wsUrlInput" type="text" placeholder="wss://domino.domainkamu.com/ws" />
-            </label>
-            <small class="ws-hint">Otomatis terisi saat dibuka langsung dari server VPS. Isi manual jika membuka frontend dari GitHub Pages atau file lokal.</small>
-          </details>
         </div>
       </div>
     </section>
@@ -170,23 +194,27 @@
           </div>
         </div>
 
-        <p class="setup-copy">
-          Pilih kursi di <strong>Tim A</strong> atau <strong>Tim B</strong> (pasangan satu tim duduk berhadapan). Kursi kosong otomatis dijalankan <strong>Bot AI</strong>.
-        </p>
-
-        <div class="lobby-teams">
-          <div class="lobby-team-box">
-            <h3 id="lobbyTeamATitle">🐻 Tim A</h3>
-            <div class="lobby-seats" id="lobbySeatsA"></div>
+        <div class="lobby-table-wrap">
+          <div class="lobby-team-legend">
+            <span class="legend-pill team-a" id="lobbyTeamATitle">🐻 Tim A · Atas &amp; Bawah</span>
+            <span class="legend-pill team-b" id="lobbyTeamBTitle">🐸 Tim B · Kiri &amp; Kanan</span>
           </div>
-          <div class="lobby-team-box">
-            <h3 id="lobbyTeamBTitle">🐸 Tim B</h3>
-            <div class="lobby-seats" id="lobbySeatsB"></div>
+
+          <div class="lobby-mini-table" id="lobbyMiniTable" aria-label="Posisi 4 kursi meja domino">
+            <div class="mini-seat mini-seat-north" id="lobbySeat2"></div>
+            <div class="mini-seat mini-seat-west" id="lobbySeat1"></div>
+            <div class="mini-table-felt" aria-hidden="true">
+              <span class="mini-table-compass">↻</span>
+              <strong>MEJA 2 VS 2</strong>
+              <small>Partner berhadapan · Kandang adu kiri</small>
+            </div>
+            <div class="mini-seat mini-seat-east" id="lobbySeat3"></div>
+            <div class="mini-seat mini-seat-south" id="lobbySeat0"></div>
           </div>
         </div>
 
         <form class="lobby-settings" id="lobbySettingsForm">
-          <div class="lobby-settings-grid">
+          <div class="lobby-settings-grid" id="lobbyHostSettings">
             <label>Nama Tim A<input name="teamAName" type="text" maxlength="18" /></label>
             <label>Karakter Tim A
               <select name="teamAAvatar">
@@ -214,7 +242,26 @@
                 <option value="slow">Santai (1.2s)</option>
               </select>
             </label>
+            <label>Batas Giliran
+              <select name="turnTimeoutSec">
+                <option value="0">Bebas</option>
+                <option value="15">15 detik</option>
+                <option value="30">30 detik</option>
+              </select>
+            </label>
           </div>
+
+          <div class="lobby-guest-summary" id="lobbyGuestSummary" hidden aria-label="Ringkasan pengaturan room">
+            <div class="guest-badge-row">
+              <span class="guest-badge team-a" id="guestTeamABadge">🐻 Tim A</span>
+              <span class="guest-badge team-b" id="guestTeamBBadge">🐸 Tim B</span>
+              <span class="guest-badge" id="guestTargetBadge">Target Set: 10</span>
+              <span class="guest-badge" id="guestMatchPointBadge">Match Point: Tanpa batas</span>
+              <span class="guest-badge" id="guestAiSpeedBadge">Bot: Normal</span>
+              <span class="guest-badge" id="guestTurnTimerBadge">Giliran: Bebas</span>
+            </div>
+          </div>
+
           <div class="lobby-footer">
             <button class="btn-gold setup-submit" id="lobbyStartBtn" type="submit">Mulai Pertandingan</button>
             <p class="lobby-wait-msg" id="lobbyWaitMsg" hidden>Menunggu Host memulai pertandingan...</p>
@@ -253,6 +300,7 @@
 
         <div class="hud-right">
           <button class="btn-icon" id="emoteBtn" type="button" hidden aria-label="Quick Emote">💬</button>
+          <button class="btn-icon sound-toggle-btn" id="soundBtn" type="button" aria-label="Suara &amp; Backsound" title="Bisukan / Aktifkan Suara">🔊</button>
           <button class="btn-icon" id="fullscreenBtn" type="button" aria-label="Layar penuh">⛶</button>
           <button class="btn-icon menu-btn" id="menuBtn" type="button" aria-label="Menu &amp; Skor">
             ☰
@@ -286,6 +334,7 @@
           <span class="seat-avatar" id="seat2Avatar">🐻</span>
           <strong class="seat-name" id="seat2Name">Partner</strong>
           <span class="card-count-badge" id="seat2Count">7</span>
+          <span class="turn-timer-pill" id="seat2Timer" hidden>15s</span>
           <span class="seat-status" id="seat2Status" hidden></span>
           <span class="pass-tag" id="seat2Pass" hidden>LEWAT</span>
         </article>
@@ -298,6 +347,7 @@
             <span class="card-count-badge" id="seat1Count">7</span>
           </div>
           <strong class="seat-name" id="seat1Name">Lawan 1</strong>
+          <span class="turn-timer-pill" id="seat1Timer" hidden>15s</span>
           <span class="seat-status" id="seat1Status" hidden></span>
           <span class="pass-tag" id="seat1Pass" hidden>LEWAT</span>
         </article>
@@ -306,12 +356,6 @@
         <section class="board-arena" id="boardArena" aria-label="Arena kartu domino">
           <div class="turn-banner" id="turnBanner">Menyiapkan meja...</div>
           <div class="board-stage"></div>
-          <div class="side-picker" id="sidePicker" hidden>
-            <span id="sidePickerLabel">Pilih sisi kartu:</span>
-            <button class="btn-gold-sm" id="pickLeftBtn" type="button">Kiri</button>
-            <button class="btn-gold-sm" id="pickRightBtn" type="button">Kanan</button>
-            <button class="btn-ghost-sm" id="cancelPickBtn" type="button">Batal</button>
-          </div>
         </section>
 
         <!-- East: Opponent 2 (Seat 3) -->
@@ -322,6 +366,7 @@
             <span class="card-count-badge" id="seat3Count">7</span>
           </div>
           <strong class="seat-name" id="seat3Name">Lawan 2</strong>
+          <span class="turn-timer-pill" id="seat3Timer" hidden>15s</span>
           <span class="seat-status" id="seat3Status" hidden></span>
           <span class="pass-tag" id="seat3Pass" hidden>LEWAT</span>
         </article>
@@ -334,11 +379,18 @@
               <span class="seat-avatar" id="seat0Avatar">🐻</span>
               <strong class="seat-name" id="seat0Name">Kamu</strong>
               <span class="card-count-badge" id="seat0Count">7</span>
+              <span class="turn-timer-pill" id="seat0Timer" hidden>15s</span>
             </div>
 
             <div class="south-hints">
-              <span class="open-ends-pill" id="openEndsPill">Ujung: —</span>
-              <button class="btn-pass" id="passBtn" type="button" hidden>Lewat</button>
+              <div class="open-ends-indicator" id="openEndsIndicator" aria-label="Angka ujung papan aktif">
+                <span class="ends-label" id="openEndsLabel">Ujung</span>
+                <div class="ends-boxes" id="openEndsBoxes">
+                  <span class="end-box" id="endLeftBox">—</span>
+                  <span class="end-box" id="endRightBox">—</span>
+                </div>
+              </div>
+              <button class="btn-pass" id="passBtn" type="button" disabled>Lewat</button>
             </div>
           </div>
 
@@ -484,6 +536,8 @@
 
         <div class="deadlock-breakdown" id="deadlockBreakdown" hidden></div>
 
+        <div class="round-hands-reveal" id="roundHandsReveal" hidden aria-label="Sisa kartu semua pemain"></div>
+
         <!-- Winner Starter Picker -->
         <div class="starter-picker" id="starterPicker" hidden>
           <p class="starter-prompt" id="starterPrompt">Tim kamu menang! Pilih pemain yang turun duluan di ronde berikutnya:</p>
@@ -565,19 +619,73 @@
               <option value="slow">Santai (1.2s)</option>
             </select>
           </label>
+          <label id="settingsTurnTimerLabel" hidden>Batas Giliran
+            <select name="turnTimeoutSec">
+              <option value="0">Bebas</option>
+              <option value="15">15 detik</option>
+              <option value="30">30 detik</option>
+            </select>
+          </label>
         </div>
 
-        <div class="settings-footer">
-          <div class="settings-danger-group">
-            <button class="btn-outline" id="resetTimerBtn" type="button">Reset Timer</button>
-            <button class="btn-danger" id="resetMatchBtn" type="button">Reset Pertandingan</button>
-            <button class="btn-outline" id="onlineBackLobbyBtn" type="button" hidden>Kembali ke Lobby</button>
-            <button class="btn-danger" id="onlineLeaveRoomBtn" type="button" hidden>Keluar Room</button>
+        <fieldset class="settings-audio-box">
+          <legend>🔊 Audio &amp; Backsound (Perangkat Ini)</legend>
+          <div class="audio-controls-grid">
+            <div class="audio-row">
+              <label class="audio-check">
+                <input id="sfxEnabledInput" type="checkbox" checked />
+                <span>Efek Suara (SFX)</span>
+              </label>
+              <input id="sfxVolumeInput" class="audio-slider" type="range" min="0" max="100" value="85" aria-label="Volume Efek Suara" />
+            </div>
+            <div class="audio-row">
+              <label class="audio-check">
+                <input id="bgmEnabledInput" type="checkbox" checked />
+                <span>Backsound (BGM)</span>
+              </label>
+              <input id="bgmVolumeInput" class="audio-slider" type="range" min="0" max="100" value="36" aria-label="Volume Backsound" />
+            </div>
+            <label class="audio-style-field">
+              Suasana Backsound
+              <select id="bgmStyleInput">
+                <option value="lounge">🎷 Jazz Lounge Kasino</option>
+                <option value="warkop">🎸 Santai Akustik</option>
+              </select>
+            </label>
           </div>
+        </fieldset>
+
+        <div class="settings-footer">
           <div class="settings-save-group">
             <button class="btn-outline" id="closeSettingsBtn" type="button">Batal</button>
             <button class="btn-gold" id="settingsSaveBtn" type="submit">Simpan</button>
           </div>
+        </div>
+
+        <div class="settings-danger-zone" id="settingsDangerZone">
+          <p class="danger-zone-title">⚠ Zona Berbahaya</p>
+          <div class="settings-danger-group">
+            <button class="btn-danger-muted" id="resetTimerBtn" type="button">Reset Timer</button>
+            <button class="btn-danger" id="resetMatchBtn" type="button">Reset Pertandingan</button>
+            <button class="btn-danger-muted" id="onlineBackLobbyBtn" type="button" hidden>Kembali ke Lobby</button>
+            <button class="btn-danger" id="onlineLeaveRoomBtn" type="button" hidden>Keluar Room</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- WebSocket Server Modal (Mabar Online) -->
+    <div class="modal-backdrop" id="wsServerBackdrop" hidden>
+      <form class="modal-card ws-modal" id="wsServerForm" role="dialog" aria-modal="true" aria-labelledby="wsServerTitle">
+        <h2 id="wsServerTitle">⚙ Server WebSocket</h2>
+        <label class="online-field">
+          WebSocket URL (<code>ws://</code> atau <code>wss://</code>)
+          <input id="wsUrlInput" type="text" placeholder="wss://domino.domainkamu.com/ws" autocomplete="off" />
+        </label>
+        <small class="ws-hint">Otomatis terisi saat dibuka dari server VPS. Ubah manual hanya jika membuka dari GitHub Pages atau server lain.</small>
+        <div class="modal-actions">
+          <button class="btn-outline" id="closeWsServerBtn" type="button">Tutup</button>
+          <button class="btn-gold" id="saveWsServerBtn" type="submit">Simpan Server</button>
         </div>
       </form>
     </div>
@@ -617,6 +725,7 @@
     <script src="js/rules.js" defer></script>
     <script src="js/ai.js" defer></script>
     <script src="js/fx.js" defer></script>
+    <script src="js/sound.js" defer></script>
     <script src="js/board.js" defer></script>
     <script src="js/multiplayer.js" defer></script>
     <script src="js/app.js" defer></script>
