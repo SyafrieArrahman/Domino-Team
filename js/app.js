@@ -913,6 +913,9 @@
         }
       },
       onMessage: handleServerMessage,
+      onWaking: (attempt) => {
+        showToast(`⏳ Menyalakan server mabar (${attempt}/5), mohon tunggu...`);
+      },
       onClose: (intentional) => {
         onlineMeta.connected = false;
         if (!intentional && mode === 'online') {

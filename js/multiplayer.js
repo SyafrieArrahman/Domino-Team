@@ -6,12 +6,17 @@
   const WS_URL_KEY = 'domino-ws-url';
   const ACTIVE_ROOM_KEY = 'domino-active-room-v1';
   const ACTIVE_ROOM_TTL_MS = 15 * 60 * 1000;
+  // Isi URL permanen Render.com kamu di sini setelah deploy (mis. 'wss://domino-team-server.onrender.com/ws')
+  // supaya GitHub Pages otomatis terhubung tanpa perlu setting manual.
+  const DEFAULT_CLOUD_WS_URL = '';
 
   let socket = null;
   let currentUrl = '';
   let currentHandlers = {};
   let intentionalClose = false;
   let reconnectAttempts = 0;
+  let coldStartAttempts = 0;
+  let hasOpenedOnce = false;
   let reconnectTimer = null;
   let keepaliveTimer = null;
   let pendingQueue = [];
@@ -53,12 +58,32 @@
   }
 
   function normalizeWsUrl(raw) {
-    const trimmed = String(raw || '').trim();
+    let trimmed = String(raw || '').trim();
     if (!trimmed) return '';
-    if (trimmed.startsWith('ws://') || trimmed.startsWith('wss://')) return trimmed;
-    if (trimmed.startsWith('http://')) return `ws://${trimmed.slice(7)}`;
-    if (trimmed.startsWith('https://')) return `wss://${trimmed.slice(8)}`;
-    return `wss://${trimmed}`;
+    if (trimmed.startsWith('http://')) trimmed = `ws://${trimmed.slice(7)}`;
+    else if (trimmed.startsWith('https://')) trimmed = `wss://${trimmed.slice(8)}`;
+    else if (!trimmed.startsWith('ws://') && !trimmed.startsWith('wss://')) trimmed = `wss://${trimmed}`;
+    try {
+      const parsed = new URL(trimmed);
+      if (!parsed.pathname || parsed.pathname === '/') {
+        parsed.pathname = '/ws';
+      }
+      return parsed.toString();
+    } catch {
+      return trimmed;
+    }
+  }
+
+  function wsToHealthUrl(wsUrl) {
+    try {
+      const parsed = new URL(wsUrl);
+      parsed.protocol = parsed.protocol === 'wss:' ? 'https:' : 'http:';
+      parsed.pathname = '/health';
+      parsed.search = '';
+      return parsed.toString();
+    } catch {
+      return '';
+    }
   }
 
   function getDefaultWsUrl() {
@@ -77,6 +102,9 @@
     }
     if (typeof window.DOMINO_WS_URL === 'string' && window.DOMINO_WS_URL) {
       return normalizeWsUrl(window.DOMINO_WS_URL);
+    }
+    if (DEFAULT_CLOUD_WS_URL) {
+      return normalizeWsUrl(DEFAULT_CLOUD_WS_URL);
     }
     const { protocol, host, hostname } = window.location;
     if ((protocol === 'http:' || protocol === 'https:') && !hostname.endsWith('github.io')) {
@@ -193,7 +221,9 @@
     }
 
     socket.addEventListener('open', () => {
+      hasOpenedOnce = true;
       reconnectAttempts = 0;
+      coldStartAttempts = 0;
       flushQueue();
       keepaliveTimer = window.setInterval(() => {
         if (socket && socket.readyState === WebSocket.OPEN) {
@@ -220,6 +250,21 @@
     socket.addEventListener('close', () => {
       clearTimers();
       socket = null;
+      // Handle Render.com free-tier cold start (~20-40s wake-up) automatically before failing
+      if (!intentionalClose && !hasOpenedOnce && coldStartAttempts < 5) {
+        coldStartAttempts += 1;
+        const healthUrl = wsToHealthUrl(currentUrl);
+        if (healthUrl && typeof fetch === 'function') {
+          fetch(healthUrl, { mode: 'cors', cache: 'no-store' }).catch(() => {});
+        }
+        if (typeof currentHandlers.onWaking === 'function') {
+          currentHandlers.onWaking(coldStartAttempts);
+        }
+        reconnectTimer = window.setTimeout(() => {
+          openSocket(currentUrl, currentHandlers, false);
+        }, 4000);
+        return;
+      }
       if (typeof currentHandlers.onClose === 'function') {
         currentHandlers.onClose(intentionalClose);
       }
@@ -246,7 +291,14 @@
     }
     pendingQueue = [];
     reconnectAttempts = 0;
-    openSocket(wsUrl, handlers, false);
+    coldStartAttempts = 0;
+    hasOpenedOnce = false;
+    const normalized = normalizeWsUrl(wsUrl);
+    const healthUrl = wsToHealthUrl(normalized);
+    if (healthUrl && typeof fetch === 'function') {
+      fetch(healthUrl, { mode: 'cors', cache: 'no-store' }).catch(() => {});
+    }
+    openSocket(normalized, handlers, false);
   }
 
   function send(msg) {

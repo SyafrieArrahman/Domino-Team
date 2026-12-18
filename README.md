@@ -21,6 +21,13 @@ Lalu buka `http://localhost:3001` (atau domain VPS setelah dipasang reverse prox
 - Bagikan **Kode Room** (6 karakter) atau klik **Salin Link Invite** agar teman langsung gabung.
 - Pilih kursi **Tim A** atau **Tim B** di lobby. Kursi kosong otomatis dijalankan **Bot AI**.
 
+### 3. Deploy Server Mabar Gratis di Render.com (Tanpa VPS)
+Repo ini sudah menyertakan Blueprint [render.yaml](render.yaml) (region **Singapore**, plan **Free**):
+1. Login ke [render.com](https://render.com) menggunakan akun GitHub.
+2. Klik **New + → Blueprint**, lalu pilih repo `SyafrieArrahman/Domino-Team` dan klik **Apply**.
+3. Setelah deploy selesai (hijau / Live), salin URL Render kamu (contoh: `https://domino-team-server.onrender.com`).
+4. Buka game di GitHub Pages → tab **Mabar Online** → klik **⚙ Server** → tempel URL tersebut (otomatis diubah ke `wss://.../ws`), atau isi `DEFAULT_CLOUD_WS_URL` di `js/multiplayer.js` supaya permanen untuk semua pemain.
+
 ## Aturan Permainan
 
 - **4 Kursi (2 vs 2):** Pasangan satu tim duduk berhadapan (Selatan-Utara melawan Barat-Timur).
