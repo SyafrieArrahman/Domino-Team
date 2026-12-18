@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
 
-  const { Storage, Rules, AI, FX, Sound, Board, Multiplayer } = root.DominoApp;
+  const { Storage, Rules, AI, FX, Sound, Board, Anim, Multiplayer } = root.DominoApp;
   const $ = (selector) => document.querySelector(selector);
   const sfx = Sound || {
     unlock() {},
@@ -12,6 +12,8 @@
     playTilePlace() {},
     playTileSelect() {},
     playTileShuffle() {},
+    playCardDealTick() {},
+    playCardFlip() {},
     playTurnNotify() {},
     playPassAlert() {},
     playPassKnock() {},
@@ -22,7 +24,39 @@
     playScoreWin() {},
     playSetWin() {},
     playRoundLose() {},
+    playVoiceClip() {},
   };
+
+  const BG_THEME_KEY = 'domino_team_bg_theme_v1';
+  const VALID_BG_THEMES = new Set(['casino', 'mahogany', 'midnight', 'obsidian', 'velvet', 'royal']);
+
+  function applyBgTheme(theme, persist = true) {
+    const safe = VALID_BG_THEMES.has(theme) ? theme : 'casino';
+    if (safe === 'casino') {
+      document.body.removeAttribute('data-bg-theme');
+    } else {
+      document.body.dataset.bgTheme = safe;
+    }
+    document.querySelectorAll('#bgThemeGrid .bg-theme-chip').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.bgTheme === safe);
+    });
+    if (persist) {
+      try {
+        localStorage.setItem(BG_THEME_KEY, safe);
+      } catch {
+        // Ignore storage errors.
+      }
+    }
+  }
+
+  function loadSavedBgTheme() {
+    try {
+      const saved = localStorage.getItem(BG_THEME_KEY);
+      applyBgTheme(saved || 'casino', false);
+    } catch {
+      applyBgTheme('casino', false);
+    }
+  }
 
   let mode = 'solo'; // 'solo' | 'online'
   let setupTab = 'solo'; // 'solo' | 'online'
@@ -35,6 +69,8 @@
     code: null,
     mySeat: 0,
     isHost: false,
+    inJoinQueue: false,
+    queuePosition: 0,
     seats: [],
     status: 'lobby',
     connected: false,
@@ -53,6 +89,150 @@
   let serverClockOffsetMs = 0;
   let lastUrgentTickSec = -1;
   let lastDisplayedEnds = { left: null, right: null };
+  let customHandOrder = [];
+  let handSortMode = 'pips'; // 'pips' | 'suit'
+  let pendingPlayFlight = null;
+  let lastLocalPlayOrigin = null;
+  let suppressHandClickUntil = 0;
+  let draggingPlayTileId = null;
+
+  function ensureDragLayer() {
+    let layer = document.getElementById('dominoAnimLayer');
+    if (!layer) {
+      layer = document.createElement('div');
+      layer.id = 'dominoAnimLayer';
+      layer.className = 'domino-anim-layer';
+      layer.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(layer);
+    }
+    return layer;
+  }
+
+  function resetCustomHandOrder() {
+    customHandOrder = [];
+  }
+
+  function getOrderedHand(hand) {
+    if (!Array.isArray(hand) || hand.length === 0) return [];
+    const byId = new Map(hand.map((t) => [t.id, t]));
+    const nextOrder = [];
+    customHandOrder.forEach((id) => {
+      if (byId.has(id)) nextOrder.push(id);
+    });
+    hand.forEach((t) => {
+      if (!nextOrder.includes(t.id)) nextOrder.push(t.id);
+    });
+    customHandOrder = nextOrder;
+    return customHandOrder.map((id) => byId.get(id)).filter(Boolean);
+  }
+
+  function sortHumanHand(silent = false) {
+    if (Anim && Anim.isDealing()) return;
+    const active = getActiveState();
+    const hand = mode === 'online' ? active.round.myHand || [] : active.round.hands[0];
+    if (!hand || hand.length < 2) return;
+
+    const handEl = $('#humanHand');
+    const prevRects = Anim ? Anim.captureHandRects(handEl) : null;
+
+    const sorted = [...hand].sort((t1, t2) => {
+      const d1 = t1.a === t1.b ? 1 : 0;
+      const d2 = t2.a === t2.b ? 1 : 0;
+      const sum1 = t1.a + t1.b;
+      const sum2 = t2.a + t2.b;
+      const hi1 = Math.max(t1.a, t1.b);
+      const hi2 = Math.max(t2.a, t2.b);
+      const lo1 = Math.min(t1.a, t1.b);
+      const lo2 = Math.min(t2.a, t2.b);
+      if (handSortMode === 'pips') {
+        if (d2 !== d1) return d2 - d1;
+        if (sum2 !== sum1) return sum2 - sum1;
+        return hi2 - hi1;
+      }
+      if (hi2 !== hi1) return hi2 - hi1;
+      return lo2 - lo1;
+    });
+
+    customHandOrder = sorted.map((t) => t.id);
+    if (!silent) {
+      handSortMode = handSortMode === 'pips' ? 'suit' : 'pips';
+      sfx.playTileSelect();
+      showToast(handSortMode === 'suit' ? 'Kartu diurut: Balak & Biji' : 'Kartu diurut: Angka Tertinggi');
+    }
+
+    renderHumanHand();
+    if (Anim && prevRects) {
+      Anim.playHandFLIP(handEl, prevRects, 270);
+    }
+  }
+
+  function captureSeatOriginRect(canonicalSeat, tileId) {
+    const visualSeat = canonicalToVisual(canonicalSeat);
+    if (visualSeat === 0 && tileId) {
+      const wrap = document.querySelector(`#humanHand .hand-tile-wrap[data-tile-id="${tileId}"]`);
+      if (wrap) return wrap.getBoundingClientRect();
+    }
+    const seatEl = $(`#seat${visualSeat}`);
+    const av = seatEl && seatEl.querySelector('.seat-avatar');
+    const target = av || seatEl;
+    return target ? target.getBoundingClientRect() : null;
+  }
+
+  function triggerRoundDealAnimation(onDone) {
+    if (!Anim) {
+      sfx.playTileShuffle();
+      if (onDone) onDone();
+      return;
+    }
+    const arenaEl = $('#boardArena');
+    const handEl = $('#humanHand');
+    if (handEl) {
+      handEl.classList.add('is-dealing');
+      handEl.querySelectorAll('.hand-tile-wrap').forEach((w) => w.classList.add('is-face-down', 'is-hidden-slot'));
+    }
+    window.requestAnimationFrame(() => {
+      Anim.playDealSequence({
+        arenaEl,
+        handEl,
+        sfx,
+        onComplete: () => {
+          renderSeats();
+          if (onDone) onDone();
+        },
+      });
+    });
+  }
+
+  function runPendingPlayFlight(prevHandRects) {
+    const flight = pendingPlayFlight;
+    pendingPlayFlight = null;
+    if (Anim && prevHandRects && prevHandRects.size > 0) {
+      Anim.playHandFLIP($('#humanHand'), prevHandRects, 240);
+    }
+    if (!flight) return;
+
+    const targetEl = document.querySelector(`#boardArena .board-stage .domino-tile[data-tile-id="${flight.tileId}"]`);
+    if (Anim && targetEl && flight.fromRect) {
+      const aVal = Number(targetEl.dataset.firstVal);
+      const bVal = Number(targetEl.dataset.secondVal);
+      Anim.animateTilePlayFlight({
+        a: Number.isFinite(aVal) ? aVal : flight.a,
+        b: Number.isFinite(bVal) ? bVal : flight.b,
+        handA: flight.handA,
+        handB: flight.handB,
+        fromRect: flight.fromRect,
+        targetTileEl: targetEl,
+        targetOrientation: targetEl.dataset.orientation || 'horizontal',
+        isDouble: flight.isDouble,
+        fromHumanHand: Boolean(flight.fromHumanHand),
+        onImpact: () => {
+          sfx.playTilePlace({ isDouble: flight.isDouble, isOpening: flight.isOpening });
+        },
+      });
+    } else {
+      sfx.playTilePlace({ isDouble: flight.isDouble, isOpening: flight.isOpening });
+    }
+  }
 
   function renderRejoinBanner() {
     const banner = $('#rejoinBanner');
@@ -167,9 +347,7 @@
     const mandatory = chain.length === 0 ? active.round.mandatoryBalak : null;
     const mandatoryAny = chain.length === 0 && Boolean(active.round.mandatoryAnyBalak);
     const legalMoves = Rules.getLegalMoves(hand, chain, mandatory, mandatoryAny);
-    if (legalMoves.length === 0) {
-      sfx.playPassAlert();
-    } else if (chain.length > 0) {
+    if (legalMoves.length > 0 && chain.length > 0) {
       sfx.playTurnNotify();
     }
   }
@@ -180,12 +358,14 @@
 
   function canonicalToVisual(canonicalSeat) {
     if (mode !== 'online') return canonicalSeat;
-    return ((canonicalSeat - onlineMeta.mySeat) % 4 + 4) % 4;
+    const baseSeat = onlineMeta.mySeat >= 0 ? onlineMeta.mySeat : 0;
+    return ((canonicalSeat - baseSeat) % 4 + 4) % 4;
   }
 
   function visualToCanonical(visualSeat) {
     if (mode !== 'online') return visualSeat;
-    return (visualSeat + onlineMeta.mySeat) % 4;
+    const baseSeat = onlineMeta.mySeat >= 0 ? onlineMeta.mySeat : 0;
+    return (visualSeat + baseSeat) % 4;
   }
 
   function clearAITimer() {
@@ -265,6 +445,7 @@
   function startNewSet(setNumber) {
     clearAITimer();
     selectedTileId = null;
+    draggingPlayTileId = null;
 
     const mandatoryBalak = Rules.getMandatoryBalak(setNumber);
     const hands = Rules.dealHands();
@@ -283,6 +464,7 @@
       starterSeat,
       mandatoryBalak,
       mandatoryAnyBalak: false,
+      openingSwitchUsed: false,
       consecutivePasses: 0,
       passedNumbers: [[], [], [], []],
       lastPlayedSeat: null,
@@ -291,17 +473,22 @@
     };
 
     ensureTimerStarted();
-    sfx.playTileShuffle();
+    resetCustomHandOrder();
+    if (Anim) Anim.cancelDeal();
     addHistory(
       `Set ${setNumber} dimulai · Pembuka wajib Balak ${mandatoryBalak}|${mandatoryBalak} (${seatDisplayName(starterSeat, state)})`
     );
     saveAndRender();
-    scheduleTurnIfAI();
+    triggerRoundDealAnimation(() => {
+      maybeCueHumanTurn(state, 0);
+      scheduleTurnIfAI();
+    });
   }
 
   function startNextRound(chosenStarterSeat) {
     clearAITimer();
     selectedTileId = null;
+    draggingPlayTileId = null;
 
     const hands = Rules.dealHands();
     const resolved = Rules.resolveNextRoundStarter(hands, chosenStarterSeat);
@@ -317,6 +504,7 @@
       starterSeat: actualStarter,
       mandatoryBalak: null,
       mandatoryAnyBalak: resolved.mandatoryAnyBalak,
+      openingSwitchUsed: false,
       consecutivePasses: 0,
       passedNumbers: [[], [], [], []],
       lastPlayedSeat: null,
@@ -325,35 +513,77 @@
     };
 
     ensureTimerStarted();
-    sfx.playTileShuffle();
+    resetCustomHandOrder();
+    if (Anim) Anim.cancelDeal();
     const actualName = seatDisplayName(actualStarter, state);
-    if (resolved.shiftedFromSeat !== null) {
-      const chosenName = seatDisplayName(resolved.shiftedFromSeat, state);
-      addHistory(
-        `Set ${state.setNumber} Ronde ${state.roundNumber} · ${chosenName} tanpa balak → pindah ke ${actualName} (wajib balak)`
-      );
-      showToast(`${chosenName} tidak punya balak → pindah ke ${actualName} (wajib balak)!`);
-    } else if (resolved.teamHadNoDouble) {
-      addHistory(
-        `Set ${state.setNumber} Ronde ${state.roundNumber} · Kedua partner tanpa balak, ${actualName} bebas turun kartu`
-      );
-      showToast(`Tim tidak punya balak → ${actualName} bebas turun kartu!`);
-    } else {
-      addHistory(
-        `Set ${state.setNumber} Ronde ${state.roundNumber} · ${actualName} turun duluan (wajib balak)`
-      );
-    }
+    // Zero-leak: never announce balak-shift or no-balak to avoid leaking hand info
+    addHistory(
+      `Set ${state.setNumber} Ronde ${state.roundNumber} · ${actualName} turun duluan`
+    );
     saveAndRender();
-    scheduleTurnIfAI();
+    triggerRoundDealAnimation(() => {
+      maybeCueHumanTurn(state, 0);
+      scheduleTurnIfAI();
+    });
   }
 
-  function scheduleTurnIfAI() {
+  function switchOpeningToPartner() {
+    if (Anim && Anim.isDealing()) return;
+    if (mode === 'online') {
+      if (onlineMeta.inJoinQueue) return;
+      sfx.playSeatPick();
+      Multiplayer.send({ type: 'switch_starter' });
+      return;
+    }
+
+    if (
+      state.round.phase !== 'playing' ||
+      state.round.chain.length !== 0 ||
+      state.round.mandatoryBalak !== null ||
+      state.round.currentTurn !== 0 ||
+      state.round.openingSwitchUsed
+    ) {
+      return;
+    }
+
+    const partnerSeat = 2;
+    state.round.currentTurn = partnerSeat;
+    state.round.starterSeat = partnerSeat;
+    state.round.mandatoryAnyBalak = Rules.hasAnyDouble(state.round.hands[partnerSeat]);
+    state.round.openingSwitchUsed = true;
+    selectedTileId = null;
+
+    sfx.playSeatPick();
+    const myName = seatDisplayName(0, state);
+    const partnerName = seatDisplayName(partnerSeat, state);
+    addHistory(`${myName} oper giliran awal ke ${partnerName}`);
+    showToast(`Giliran awal dioper ke ${partnerName}`);
+    saveAndRender();
+    scheduleTurnIfAI(220);
+  }
+
+  function scheduleTurnIfAI(extraDelayMs = 0) {
     clearAITimer();
     if (mode !== 'solo' || !state.setupComplete || state.round.phase !== 'playing') return;
     const seat = state.round.currentTurn;
-    if (seat === 0) return;
+    if (seat === 0) {
+      // Auto-pass for human player in Solo mode when no playable cards exist
+      const hand = state.round.hands[0] || [];
+      const isEmpty = state.round.chain.length === 0;
+      const mandatory = isEmpty ? state.round.mandatoryBalak : null;
+      const mandatoryAny = isEmpty && Boolean(state.round.mandatoryAnyBalak);
+      const legalMoves = Rules.getLegalMoves(hand, state.round.chain, mandatory, mandatoryAny);
+      if (legalMoves.length === 0) {
+        aiTimer = window.setTimeout(() => {
+          aiTimer = null;
+          if (mode !== 'solo' || state.round.phase !== 'playing' || state.round.currentTurn !== 0) return;
+          executePass(0);
+        }, 620 + extraDelayMs);
+      }
+      return;
+    }
 
-    const delay = AI_DELAYS[state.aiSpeed] || 750;
+    const delay = (AI_DELAYS[state.aiSpeed] || 750) + extraDelayMs;
     aiTimer = window.setTimeout(() => {
       runAITurn(seat);
     }, delay);
@@ -373,8 +603,19 @@
     executePlay(seat, move.tile.id, move.side);
   }
 
-  function executePlay(seat, tileId, side) {
+  function executePlay(seat, tileId, side, overrideFromRect = null) {
+    draggingPlayTileId = null;
     if (mode === 'online') {
+      const myHand = (onlineMeta.serverState && onlineMeta.serverState.round && onlineMeta.serverState.round.myHand) || [];
+      const localTile = myHand.find((t) => t.id === tileId);
+      lastLocalPlayOrigin = {
+        tileId,
+        handA: localTile ? localTile.a : undefined,
+        handB: localTile ? localTile.b : undefined,
+        rect: overrideFromRect || captureSeatOriginRect(onlineMeta.mySeat, tileId),
+        handRects: Anim ? Anim.captureHandRects($('#humanHand')) : null,
+        at: Date.now(),
+      };
       Multiplayer.send({ type: 'play', tileId, side });
       selectedTileId = null;
       return;
@@ -393,6 +634,9 @@
     const legalMoves = Rules.getLegalMoves(hand, state.round.chain, mandatory, mandatoryAny);
     const matchedMove = legalMoves.find((m) => m.tile.id === tileId && m.side === side);
     if (!matchedMove) return;
+
+    const fromRect = overrideFromRect || captureSeatOriginRect(seat, tileId);
+    const prevHandRects = seat === 0 && Anim ? Anim.captureHandRects($('#humanHand')) : null;
 
     const isWinningTile = hand.length === 1;
     const finishBonus = isWinningTile
@@ -417,17 +661,29 @@
     state.round.mandatoryAnyBalak = false;
     selectedTileId = null;
 
-    sfx.playTilePlace({ isDouble: tile.a === tile.b, isOpening: wasEmpty });
+    pendingPlayFlight = {
+      tileId: tile.id,
+      a: tile.a,
+      b: tile.b,
+      handA: tile.a,
+      handB: tile.b,
+      fromRect,
+      isDouble: tile.a === tile.b,
+      isOpening: wasEmpty,
+      fromHumanHand: seat === 0,
+    };
 
     if (hand.length === 0 && finishBonus) {
       handleRoundWin(Rules.SEAT_TEAM[seat], finishBonus, seat);
+      runPendingPlayFlight(prevHandRects);
       return;
     }
 
     state.round.currentTurn = (seat + 1) % 4;
     saveAndRender();
+    runPendingPlayFlight(prevHandRects);
     maybeCueHumanTurn(state, 0);
-    scheduleTurnIfAI();
+    scheduleTurnIfAI(280);
   }
 
   function executePass(seat) {
@@ -448,14 +704,16 @@
     }
 
     state.round.consecutivePasses += 1;
-    sfx.playPassKnock();
-    showToast(`${seatDisplayName(seat, state)} lewat!`);
 
     if (state.round.consecutivePasses >= 4) {
+      // Skip final "Tuk Tuk" SFX on Kandang so it never collides with "Kandang!" SFX
       const deadlock = Rules.evaluateDeadlock(state.round.hands, state.round.lastPlayedSeat);
       handleDeadlockResult(deadlock);
       return;
     }
+
+    sfx.playPassKnock();
+    showToast(`${seatDisplayName(seat, state)} lewat!`);
 
     state.round.currentTurn = (seat + 1) % 4;
     saveAndRender();
@@ -470,10 +728,16 @@
     const playerName = seatDisplayName(finishingSeat, state);
     const teamName = state.teams[winnerTeam].name;
     addHistory(`${teamName} (${playerName}) ${bonus.label} +${bonus.points} poin`);
-    FX.triggerScoreFX(bonus.points, `+${bonus.points} ${bonus.type.toUpperCase()}!`);
+    const popupLabel =
+      bonus.type === 'ceki' && bonus.points >= 2
+        ? '+2 CEKI PALANG BENTOR!'
+        : `+${bonus.points} ${bonus.type.toUpperCase()}!`;
+    FX.triggerScoreFX(bonus.points, popupLabel);
     if (winnerTeam === 'a') {
       sfx.playScoreWin(bonus.type, bonus.points);
     } else {
+      if (bonus.type === 'polo' || bonus.points >= 3) sfx.playVoiceClip('polo', 0.04, 1.2);
+      else if (bonus.type === 'ceki' && bonus.points >= 2) sfx.playVoiceClip('ceki_palang_bentor', 0.04, 1.2);
       sfx.playRoundLose();
     }
 
@@ -514,6 +778,7 @@
       if (deadlockInfo.winner === 'a') {
         sfx.playScoreWin('kandang', 2);
       } else {
+        sfx.playVoiceClip('kandang', 0.05, 1.2);
         sfx.playRoundLose();
       }
     }
@@ -681,14 +946,19 @@
     }
 
     if (msg.type === 'fx') {
-      FX.triggerScoreFX(msg.points || 1, msg.label);
+      const pts = msg.points || 1;
+      const lbl = String(msg.label || '').toLowerCase();
+      const kind = lbl.includes('polo') ? 'polo' : lbl.includes('kandang') ? 'kandang' : lbl.includes('ceki') ? 'ceki' : 'biasa';
+      const displayLabel = kind === 'ceki' && pts >= 2 ? '+2 CEKI PALANG BENTOR!' : msg.label;
+      FX.triggerScoreFX(pts, displayLabel);
       if (msg.setWin) {
         FX.triggerSetWinFX();
+        if (kind === 'polo' || pts >= 3) sfx.playVoiceClip('polo', 0.04, 1.25);
+        else if (kind === 'kandang') sfx.playVoiceClip('kandang', 0.05, 1.25);
+        else if (kind === 'ceki' && pts >= 2) sfx.playVoiceClip('ceki_palang_bentor', 0.04, 1.25);
         sfx.playSetWin();
       } else {
-        const lbl = String(msg.label || '').toLowerCase();
-        const kind = lbl.includes('polo') ? 'polo' : lbl.includes('kandang') ? 'kandang' : lbl.includes('ceki') ? 'ceki' : 'biasa';
-        sfx.playScoreWin(kind, msg.points || 1);
+        sfx.playScoreWin(kind, pts);
       }
       return;
     }
@@ -702,16 +972,25 @@
     if (msg.type === 'room_joined') {
       clearAITimer();
       selectedTileId = null;
+      const wasQueued = Boolean(onlineMeta.inJoinQueue);
       prevOnlineSnapshot = null;
       mode = 'online';
       onlineMeta.code = msg.code;
       onlineMeta.mySeat = msg.mySeat;
+      onlineMeta.inJoinQueue = Boolean(msg.inJoinQueue);
+      onlineMeta.queuePosition = Number(msg.queuePosition || 0);
       onlineMeta.isHost = Boolean(msg.isHost);
       const activeWs = Multiplayer.normalizeWsUrl($('#wsUrlInput').value || Multiplayer.getDefaultWsUrl());
       Multiplayer.saveActiveRoom(msg.code, activeWs);
       Storage.requestWakeLock();
       sfx.playSeatPick();
-      showToast(`Masuk room ${msg.code}`);
+      if (onlineMeta.inJoinQueue) {
+        showToast(`Masuk antrean #${onlineMeta.queuePosition} — otomatis masuk setelah ronde ini!`);
+      } else if (wasQueued) {
+        showToast('Kamu otomatis masuk meja menggantikan Bot!');
+      } else {
+        showToast(`Masuk room ${msg.code}`);
+      }
       return;
     }
 
@@ -730,6 +1009,9 @@
         serverClockOffsetMs = Number(nextState.serverNow) - Date.now();
       }
 
+      let shouldDealAnim = false;
+      let onlinePrevHandRects = null;
+
       if (prevOnlineSnapshot && nextState && nextState.round) {
         const prev = prevOnlineSnapshot;
         const nextChain = nextState.round.chain || [];
@@ -739,8 +1021,11 @@
             (prev.setNumber !== nextState.setNumber || prev.roundNumber !== nextState.roundNumber));
 
         if (startedNewRound) {
-          sfx.playTileShuffle();
+          resetCustomHandOrder();
+          shouldDealAnim = nextChain.length === 0;
+          if (!shouldDealAnim) sfx.playTileShuffle();
         } else if (nextChain.length > prev.chainLen) {
+          if (Anim && Anim.isDealing()) Anim.cancelDeal();
           const isOpening = prev.chainLen === 0;
           const addedNode =
             nextChain.length === 1
@@ -748,11 +1033,35 @@
               : nextState.round.anchorIndex > prev.anchorIndex
                 ? nextChain[0]
                 : nextChain[nextChain.length - 1];
-          sfx.playTilePlace({
-            isDouble: Boolean(addedNode && addedNode.isDouble),
-            isOpening,
-          });
-        } else if (nextState.round.consecutivePasses > prev.consecutivePasses) {
+          if (addedNode) {
+            const matchedLocal =
+              lastLocalPlayOrigin &&
+              lastLocalPlayOrigin.tileId === addedNode.id &&
+              Date.now() - lastLocalPlayOrigin.at < 3500;
+            const fromRect = matchedLocal
+              ? lastLocalPlayOrigin.rect
+              : captureSeatOriginRect(addedNode.playedBy ?? nextState.round.lastPlayedSeat ?? 0, addedNode.id);
+            onlinePrevHandRects = matchedLocal ? lastLocalPlayOrigin.handRects : null;
+            pendingPlayFlight = {
+              tileId: addedNode.id,
+              a: addedNode.leftVal,
+              b: addedNode.rightVal,
+              handA: matchedLocal ? lastLocalPlayOrigin.handA : undefined,
+              handB: matchedLocal ? lastLocalPlayOrigin.handB : undefined,
+              fromRect,
+              isDouble: Boolean(addedNode.isDouble),
+              isOpening,
+              fromHumanHand: Boolean(matchedLocal),
+            };
+            lastLocalPlayOrigin = null;
+          } else {
+            sfx.playTilePlace({ isDouble: false, isOpening });
+          }
+        } else if (
+          nextState.round.consecutivePasses > prev.consecutivePasses &&
+          nextState.round.phase === 'playing' &&
+          nextState.round.consecutivePasses < 4
+        ) {
           sfx.playPassKnock();
         }
 
@@ -783,23 +1092,37 @@
       onlineMeta.code = msg.code;
       onlineMeta.status = nextStatus;
       onlineMeta.mySeat = nextMySeat;
+      onlineMeta.inJoinQueue = Boolean(msg.inJoinQueue);
+      onlineMeta.queuePosition = Number(msg.queuePosition || 0);
       onlineMeta.isHost = Boolean(msg.isHost);
       onlineMeta.seats = msg.seats || [];
       onlineMeta.serverState = nextState;
       render();
-      if (nextStatus === 'playing') {
-        maybeCueHumanTurn(nextState, nextMySeat);
+      if (shouldDealAnim && !onlineMeta.inJoinQueue) {
+        triggerRoundDealAnimation(() => {
+          if (nextStatus === 'playing') maybeCueHumanTurn(nextState, nextMySeat);
+        });
+      } else {
+        runPendingPlayFlight(onlinePrevHandRects);
+        if (nextStatus === 'playing' && !onlineMeta.inJoinQueue) {
+          maybeCueHumanTurn(nextState, nextMySeat);
+        }
       }
     }
   }
 
   function exitOnlineToSetup() {
+    if (Anim) Anim.cancelDeal();
+    draggingPlayTileId = null;
+    resetCustomHandOrder();
     Multiplayer.disconnect();
     mode = 'solo';
     onlineMeta = {
       code: null,
       mySeat: 0,
       isHost: false,
+      inJoinQueue: false,
+      queuePosition: 0,
       seats: [],
       status: 'lobby',
       connected: false,
@@ -818,6 +1141,8 @@
     const bubbleEl = $(`#seat${visualSeat}Bubble`);
     if (!bubbleEl) return;
     bubbleEl.textContent = text;
+    const isEmojiOnly = !/[a-zA-Z0-9]/.test(String(text || '')) && String(text || '').trim().length <= 6;
+    bubbleEl.classList.toggle('is-emoji-only', isEmojiOnly);
     bubbleEl.hidden = false;
     window.clearTimeout(bubbleTimers[visualSeat]);
     bubbleTimers[visualSeat] = window.setTimeout(() => {
@@ -829,6 +1154,8 @@
    * Shared Human Input & Rendering
    * ======================== */
   function handleHumanTileClick(tile) {
+    if (Date.now() < suppressHandClickUntil) return;
+    if (Anim && Anim.isDealing()) return;
     const active = getActiveState();
     const mySeat = mode === 'online' ? onlineMeta.mySeat : 0;
     if (active.round.phase !== 'playing' || active.round.currentTurn !== mySeat) return;
@@ -1069,14 +1396,305 @@
     });
   }
 
+  function bindHandTileDrag(wrap, tile, handEl, canPlay) {
+    let pointerId = null;
+    let startX = 0;
+    let startY = 0;
+    let dragMode = null; // null | 'reorder' | 'play'
+    let lastClientX = 0;
+    let lastClientY = 0;
+    let dragGhostEl = null;
+    let dragGhostW = 42;
+    let dragGhostH = 82;
+    let fingerLiftY = 14;
+    let hoveredSide = null;
+
+    const cleanupGhost = (animateBackToWrap = false) => {
+      const ghost = dragGhostEl;
+      dragGhostEl = null;
+      draggingPlayTileId = null;
+      hoveredSide = null;
+      wrap.classList.remove('is-dragging', 'is-drag-play', 'is-drag-source');
+      wrap.style.transform = '';
+      if (!ghost) return;
+      if (animateBackToWrap && typeof ghost.animate === 'function') {
+        const cur = ghost.getBoundingClientRect();
+        const home = wrap.getBoundingClientRect();
+        const backDx = home.left + home.width / 2 - (cur.left + cur.width / 2);
+        const backDy = home.top + home.height / 2 - (cur.top + cur.height / 2);
+        const anim = ghost.animate(
+          [
+            { transform: 'translate(0, 0) scale(1.06)', opacity: 1 },
+            { transform: `translate(${backDx}px, ${backDy}px) scale(1)`, opacity: 0.92 },
+          ],
+          { duration: 175, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
+        );
+        anim.onfinish = () => ghost.remove();
+        anim.oncancel = () => ghost.remove();
+      } else {
+        ghost.remove();
+      }
+    };
+
+    const updateBoardDragTarget = (ghostCx, ghostCy) => {
+      const handRect = handEl.getBoundingClientRect();
+      const overTable = ghostCy < handRect.top + 14;
+      const ghostSlots = Array.from(document.querySelectorAll('#boardArena .ghost-slot'));
+      const bannerEl = $('#turnBanner');
+
+      if (!overTable || ghostSlots.length === 0) {
+        ghostSlots.forEach((g) => g.classList.remove('drag-hover', 'drag-other'));
+        hoveredSide = null;
+        if (dragGhostEl) dragGhostEl.style.transform = 'scale(1.06) rotate(0deg)';
+        if (bannerEl) {
+          bannerEl.textContent = overTable
+            ? 'Lepas di meja untuk turunkan kartu'
+            : 'Geser ke atas meja untuk turun kartu (lepas di sini untuk batal)';
+        }
+        return;
+      }
+
+      // Lock onto closest valid ghost slot (Left, Right, or Center)
+      let bestSlot = ghostSlots[0];
+      let bestDist = Infinity;
+      ghostSlots.forEach((slotEl) => {
+        const sr = slotEl.getBoundingClientRect();
+        const scx = sr.left + sr.width / 2;
+        const scy = sr.top + sr.height / 2;
+        const d = Math.hypot(ghostCx - scx, ghostCy - scy);
+        if (d < bestDist) {
+          bestDist = d;
+          bestSlot = slotEl;
+        }
+      });
+
+      const nextSide = bestSlot.dataset.side || 'left';
+      if (nextSide !== hoveredSide) {
+        hoveredSide = nextSide;
+        sfx.playCardDealTick(nextSide === 'left' ? 1 : 4);
+      }
+
+      ghostSlots.forEach((slotEl) => {
+        const isBest = slotEl === bestSlot;
+        slotEl.classList.toggle('drag-hover', isBest);
+        slotEl.classList.toggle('drag-other', !isBest);
+      });
+
+      // Gently tilt floating card toward the chosen slot orientation
+      if (dragGhostEl) {
+        const targetOrient = bestSlot.dataset.orientation || 'horizontal';
+        const sr = bestSlot.getBoundingClientRect();
+        const tilt = targetOrient === 'horizontal'
+          ? (ghostCx < sr.left + sr.width / 2 ? 22 : -22)
+          : 0;
+        dragGhostEl.style.transform = `scale(1.09) rotate(${tilt}deg)`;
+      }
+
+      if (bannerEl) {
+        const pipTxt = bestSlot.querySelector('.ghost-slot-pip')?.textContent || '';
+        const isCenter = bestSlot.classList.contains('center-slot');
+        if (isCenter) {
+          bannerEl.textContent = `Lepas kartu untuk turun pembuka (${pipTxt})`;
+        } else {
+          const sideName = hoveredSide === 'left' ? 'KIRI' : 'KANAN';
+          bannerEl.textContent =
+            ghostSlots.length > 1
+              ? `Lepas untuk taruh di ${sideName} (${pipTxt}) · Geser untuk ganti sisi`
+              : `Lepas untuk taruh di ${sideName} (${pipTxt})`;
+        }
+      }
+    };
+
+    wrap.addEventListener('pointerdown', (e) => {
+      if (Anim && Anim.isDealing()) return;
+      if (e.button !== undefined && e.button !== 0) return;
+      pointerId = e.pointerId;
+      startX = e.clientX;
+      startY = e.clientY;
+      lastClientX = e.clientX;
+      lastClientY = e.clientY;
+      dragMode = null;
+      hoveredSide = null;
+      fingerLiftY = e.pointerType === 'touch' ? 36 : 10;
+    });
+
+    wrap.addEventListener('pointermove', (e) => {
+      if (pointerId !== e.pointerId) return;
+      lastClientX = e.clientX;
+      lastClientY = e.clientY;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+
+      if (!dragMode) {
+        const dist = Math.hypot(dx, dy);
+        if (dist < 10) return;
+
+        if (canPlay && dy < -10 && Math.abs(dy) > Math.abs(dx) * 0.85) {
+          // Upward drag on playable tile -> spawn free-floating card over entire table!
+          dragMode = 'play';
+          suppressHandClickUntil = Date.now() + 500;
+          wrap.setPointerCapture(e.pointerId);
+
+          const srcRect = wrap.getBoundingClientRect();
+          dragGhostW = srcRect.width;
+          dragGhostH = srcRect.height;
+
+          const layer = ensureDragLayer();
+          dragGhostEl = Board.renderTileElement(tile.a, tile.b, {
+            orientation: 'vertical',
+            playable: true,
+            selected: true,
+          });
+          dragGhostEl.classList.add('drag-play-ghost');
+          dragGhostEl.style.width = `${dragGhostW}px`;
+          dragGhostEl.style.height = `${dragGhostH}px`;
+          dragGhostEl.style.left = `${e.clientX - dragGhostW / 2}px`;
+          dragGhostEl.style.top = `${e.clientY - dragGhostH / 2 - fingerLiftY}px`;
+          layer.appendChild(dragGhostEl);
+
+          wrap.classList.add('is-drag-source');
+          draggingPlayTileId = tile.id;
+          sfx.playTileSelect();
+          renderBoardArea();
+        } else if (Math.abs(dx) >= 10) {
+          // Horizontal drag -> reorder cards in hand
+          dragMode = 'reorder';
+          suppressHandClickUntil = Date.now() + 500;
+          wrap.setPointerCapture(e.pointerId);
+          wrap.classList.add('is-dragging');
+          sfx.playCardDealTick(2);
+        } else {
+          return;
+        }
+      }
+
+      e.preventDefault();
+
+      if (dragMode === 'play' && dragGhostEl) {
+        const gx = e.clientX - dragGhostW / 2;
+        const gy = e.clientY - dragGhostH / 2 - fingerLiftY;
+        dragGhostEl.style.left = `${gx}px`;
+        dragGhostEl.style.top = `${gy}px`;
+        updateBoardDragTarget(gx + dragGhostW / 2, gy + dragGhostH / 2);
+        return;
+      }
+
+      // Reorder mode: follow finger horizontally + live FLIP neighbor swap
+      wrap.style.transform = `translate3d(${dx}px, -10px, 0) scale(1.07)`;
+
+      const siblings = Array.from(handEl.querySelectorAll('.hand-tile-wrap'));
+      const myIdx = siblings.indexOf(wrap);
+      if (myIdx === -1) return;
+
+      const dragCenterX = wrap.getBoundingClientRect().left + wrap.getBoundingClientRect().width / 2;
+      let swapIdx = -1;
+      for (let i = 0; i < siblings.length; i += 1) {
+        if (i === myIdx) continue;
+        const r = siblings[i].getBoundingClientRect();
+        const mid = r.left + r.width / 2;
+        if ((i < myIdx && dragCenterX < mid) || (i > myIdx && dragCenterX > mid)) {
+          swapIdx = i;
+          break;
+        }
+      }
+
+      if (swapIdx !== -1) {
+        const prevRects = Anim ? Anim.captureHandRects(handEl) : null;
+        if (prevRects) prevRects.delete(tile.id);
+
+        const targetSibling = siblings[swapIdx];
+        const beforeRect = wrap.getBoundingClientRect();
+        if (swapIdx < myIdx) {
+          handEl.insertBefore(wrap, targetSibling);
+        } else {
+          handEl.insertBefore(wrap, targetSibling.nextSibling);
+        }
+
+        const afterRect = wrap.getBoundingClientRect();
+        startX += afterRect.left - beforeRect.left;
+        const nextDx = e.clientX - startX;
+        wrap.style.transform = `translate3d(${nextDx}px, -10px, 0) scale(1.07)`;
+
+        customHandOrder = Array.from(handEl.querySelectorAll('.hand-tile-wrap')).map((el) => el.dataset.tileId);
+        if (Anim && prevRects) {
+          Anim.playHandFLIP(handEl, prevRects, 180);
+        }
+        sfx.playCardDealTick(swapIdx);
+      }
+    });
+
+    const finishDrag = (e) => {
+      if (pointerId !== e.pointerId) return;
+      pointerId = null;
+      if (!dragMode) return;
+
+      const endedMode = dragMode;
+      const chosenSide = hoveredSide;
+      const liftedRect = dragGhostEl ? dragGhostEl.getBoundingClientRect() : wrap.getBoundingClientRect();
+      dragMode = null;
+      suppressHandClickUntil = Date.now() + 260;
+
+      if (wrap.hasPointerCapture && wrap.hasPointerCapture(e.pointerId)) {
+        try {
+          wrap.releasePointerCapture(e.pointerId);
+        } catch {
+          // Ignore release errors.
+        }
+      }
+
+      if (endedMode === 'play') {
+        if (chosenSide && canPlay && e.type !== 'pointercancel') {
+          cleanupGhost(false);
+          const mySeat = mode === 'online' ? onlineMeta.mySeat : 0;
+          executePlay(mySeat, tile.id, chosenSide, liftedRect);
+          return;
+        }
+        cleanupGhost(true);
+        renderBoardArea();
+        sfx.playCardDealTick(0);
+        return;
+      }
+
+      wrap.classList.remove('is-dragging');
+      wrap.style.transform = '';
+      sfx.playCardDealTick(0);
+    };
+
+    wrap.addEventListener('pointerup', finishDrag);
+    wrap.addEventListener('pointercancel', finishDrag);
+  }
+
   function renderHumanHand() {
     const handEl = $('#humanHand');
     if (!handEl) return;
     handEl.replaceChildren();
 
     const active = getActiveState();
+    const isSpectatorQueue = mode === 'online' && Boolean(onlineMeta.inJoinQueue);
+    const queueBanner = $('#spectatorQueueBanner');
+    const switchBtn = $('#switchPartnerBtn');
+
+    if (isSpectatorQueue) {
+      if (queueBanner) {
+        queueBanner.hidden = false;
+        queueBanner.textContent = `⏳ Kamu di antrean #${onlineMeta.queuePosition || 1} — otomatis masuk menggantikan Bot setelah ronde ini selesai.`;
+      }
+      if (switchBtn) switchBtn.hidden = true;
+      const sortBtn = $('#sortHandBtn');
+      if (sortBtn) sortBtn.disabled = true;
+      const passBtn = $('#passBtn');
+      if (passBtn) {
+        passBtn.disabled = true;
+        passBtn.classList.remove('can-pass');
+      }
+      return;
+    }
+
+    if (queueBanner) queueBanner.hidden = true;
+
     const mySeat = mode === 'online' ? onlineMeta.mySeat : 0;
-    const hand = mode === 'online' ? active.round.myHand || [] : active.round.hands[0];
+    const rawHand = mode === 'online' ? active.round.myHand || [] : active.round.hands[0];
+    const hand = getOrderedHand(rawHand);
     const isHumanTurn = active.round.phase === 'playing' && active.round.currentTurn === mySeat;
     const isEmpty = active.round.chain.length === 0;
     const mandatory = isEmpty ? active.round.mandatoryBalak : null;
@@ -1086,12 +1704,28 @@
       : [];
     const legalIds = new Set(legalMoves.map((m) => m.tile.id));
 
+    if (switchBtn) {
+      const canSwitch =
+        isHumanTurn &&
+        isEmpty &&
+        mandatory === null &&
+        !active.round.openingSwitchUsed;
+      switchBtn.hidden = !canSwitch;
+    }
+
     hand.forEach((tile) => {
       const canPlay = legalIds.has(tile.id);
       const isMandatoryTile =
         isHumanTurn &&
         ((mandatory !== null && tile.a === mandatory && tile.b === mandatory) ||
           (mandatoryAny && tile.a === tile.b));
+
+      const wrap = document.createElement('div');
+      wrap.className = 'hand-tile-wrap';
+      wrap.dataset.tileId = tile.id;
+
+      const flipper = document.createElement('div');
+      flipper.className = 'hand-tile-flipper';
 
       const tileEl = Board.renderTileElement(tile.a, tile.b, {
         orientation: 'vertical',
@@ -1101,21 +1735,37 @@
         isMandatory: isMandatoryTile,
         interactive: true,
       });
+      tileEl.classList.add('hand-face-front');
 
       if (canPlay) {
         tileEl.addEventListener('click', () => handleHumanTileClick(tile));
       } else {
         tileEl.disabled = true;
       }
-      handEl.appendChild(tileEl);
+
+      const backEl = document.createElement('div');
+      backEl.className = 'domino-back-tile hand-face-back';
+      backEl.setAttribute('aria-hidden', 'true');
+      backEl.innerHTML = '<span class="back-inner"><span class="back-emblem"></span></span>';
+
+      flipper.appendChild(tileEl);
+      flipper.appendChild(backEl);
+      wrap.appendChild(flipper);
+      bindHandTileDrag(wrap, tile, handEl, canPlay);
+      handEl.appendChild(wrap);
     });
+
+    const sortBtn = $('#sortHandBtn');
+    if (sortBtn) {
+      sortBtn.disabled = hand.length < 2;
+    }
 
     const passBtn = $('#passBtn');
     if (passBtn) {
-      const mustPass = isHumanTurn && legalMoves.length === 0;
-      passBtn.hidden = false;
-      passBtn.disabled = !mustPass;
-      passBtn.classList.toggle('can-pass', mustPass);
+      // Skip/Lewat is now fully automatic — hide manual button to keep table clean
+      passBtn.hidden = true;
+      passBtn.disabled = true;
+      passBtn.classList.remove('can-pass');
     }
 
     const flashEndBox = (el) => {
@@ -1147,19 +1797,25 @@
         endsIndicator.classList.add('is-mandatory');
         endsIndicator.classList.remove('is-free');
         lastDisplayedEnds = { left: null, right: null };
-      } else if (mandatoryAny) {
+      } else if (isHumanTurn && mandatoryAny) {
         endsLabel.textContent = 'Wajib';
         endLeftBox.textContent = 'BALAK';
         endRightBox.hidden = true;
         endsIndicator.classList.add('is-mandatory');
         endsIndicator.classList.remove('is-free');
         lastDisplayedEnds = { left: null, right: null };
-      } else {
+      } else if (isHumanTurn) {
         endsLabel.textContent = 'Bebas';
         endLeftBox.textContent = '★';
         endRightBox.hidden = true;
         endsIndicator.classList.add('is-free');
         endsIndicator.classList.remove('is-mandatory');
+        lastDisplayedEnds = { left: null, right: null };
+      } else {
+        endsLabel.textContent = 'Awal';
+        endLeftBox.textContent = '—';
+        endRightBox.hidden = true;
+        endsIndicator.classList.remove('is-mandatory', 'is-free');
         lastDisplayedEnds = { left: null, right: null };
       }
     }
@@ -1182,21 +1838,25 @@
 
     let showLeftDrop = false;
     let showRightDrop = false;
+    let showCenterDrop = false;
     let selectedTile = null;
-    if (isHumanTurn && selectedTileId && ends) {
-      selectedTile = myHand.find((t) => t.id === selectedTileId) || null;
+    const activeDropTileId = draggingPlayTileId || selectedTileId;
+    if (isHumanTurn && activeDropTileId) {
+      selectedTile = myHand.find((t) => t.id === activeDropTileId) || null;
       if (selectedTile) {
-        showLeftDrop = selectedTile.a === ends.left || selectedTile.b === ends.left;
-        showRightDrop = selectedTile.a === ends.right || selectedTile.b === ends.right;
+        if (ends) {
+          showLeftDrop = selectedTile.a === ends.left || selectedTile.b === ends.left;
+          showRightDrop = selectedTile.a === ends.right || selectedTile.b === ends.right;
+        } else if (draggingPlayTileId) {
+          showCenterDrop = true;
+        }
       }
     }
 
     const emptyLabel =
       mandatory !== null
         ? `Ronde Pembuka Set ${active.setNumber}: Wajib Balak ${mandatory}|${mandatory}`
-        : mandatoryAny
-          ? `Ronde ${active.roundNumber} · ${seatDisplayName(active.round.starterSeat, active)} wajib turun Balak`
-          : `Meja Kosong · ${seatDisplayName(active.round.starterSeat, active)} bebas turun kartu`;
+        : `Meja Kosong · Giliran ${seatDisplayName(active.round.starterSeat, active)}`;
 
     const lastIndex =
       chain.length > 0 && active.round.lastPlayedSeat !== null
@@ -1210,8 +1870,10 @@
       lastIndex,
       showLeftDrop,
       showRightDrop,
+      showCenterDrop,
       selectedTile,
       emptyLabel,
+      suppressLandAnim: Boolean(pendingPlayFlight),
       onDropClick: (side) => {
         if (selectedTileId) executePlay(mySeat, selectedTileId, side);
       },
@@ -1223,7 +1885,7 @@
         const turnName = seatDisplayName(active.round.currentTurn, active);
         if (active.round.currentTurn === mySeat) {
           if (legalMoves.length === 0) {
-            bannerEl.textContent = 'Tidak ada kartu cocok — klik Lewat';
+            bannerEl.textContent = 'Tidak ada kartu cocok — Lewat otomatis...';
             bannerEl.classList.add('banner-pass-alert');
           } else if (chain.length === 0 && mandatory !== null) {
             bannerEl.textContent = `Giliranmu! Turunkan Balak ${mandatory}|${mandatory}`;
@@ -1301,7 +1963,7 @@
     const emoteBtn = $('#emoteBtn');
     const drawerOnlineBox = $('#drawerOnlineBox');
     const menuOnlineDot = $('#menuOnlineDot');
-    if (emoteBtn) emoteBtn.hidden = !isOnline;
+    if (emoteBtn) emoteBtn.hidden = !isOnline || Boolean(onlineMeta.inJoinQueue);
     if (drawerOnlineBox) {
       drawerOnlineBox.hidden = !isOnline;
       if (isOnline) $('#onlineRoomCode').textContent = onlineMeta.code || '------';
@@ -1619,8 +2281,7 @@
       return;
     }
 
-    const aiSeat = res.aiChosenSeat !== undefined ? res.aiChosenSeat : teamSeats[0];
-    aiNote.textContent = `${teamObj.name} memilih ${seatDisplayName(aiSeat, active)} untuk turun duluan di ronde berikutnya.`;
+    aiNote.textContent = `${teamObj.name} akan memulai ronde berikutnya.`;
     if (isHostOrSolo) {
       nextBtn.hidden = false;
       nextBtn.textContent = `Mulai Ronde ${active.roundNumber + 1}`;
@@ -1954,9 +2615,23 @@
     });
 
     // Gameplay actions
+    $('#switchPartnerBtn')?.addEventListener('click', () => {
+      switchOpeningToPartner();
+    });
+    $('#sortHandBtn')?.addEventListener('click', () => {
+      sortHumanHand(false);
+    });
     $('#passBtn').addEventListener('click', () => {
       if ($('#passBtn').disabled) return;
       executePass(mode === 'online' ? onlineMeta.mySeat : 0);
+    });
+
+    // Background Room Theme Swatches (Live Preview + Persist)
+    document.querySelectorAll('#bgThemeGrid .bg-theme-chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        applyBgTheme(btn.dataset.bgTheme, true);
+        sfx.playUiClick();
+      });
     });
     $('#boardArena').addEventListener('click', (e) => {
       if (selectedTileId && !e.target.closest('.ghost-slot')) {
@@ -1990,24 +2665,29 @@
       }
     });
 
-    document.querySelectorAll('.emote-chip').forEach((btn) => {
+    // Tabbed Quick Chat (Text-Only) & Dedicated Emot Picker
+    document.querySelectorAll('.emote-tab-btn').forEach((tabBtn) => {
+      tabBtn.addEventListener('click', () => {
+        const target = tabBtn.dataset.emoteTab;
+        document.querySelectorAll('.emote-tab-btn').forEach((b) => {
+          const isAct = b === tabBtn;
+          b.classList.toggle('active', isAct);
+          b.setAttribute('aria-selected', String(isAct));
+        });
+        $('#emoteChatPane').hidden = target !== 'chat';
+        $('#emoteEmojiPane').hidden = target !== 'emoji';
+        sfx.playUiClick();
+      });
+    });
+
+    document.querySelectorAll('.emote-chip, .emote-emoji-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         const text = btn.dataset.emote;
-        if (mode === 'online' && text) {
+        if (mode === 'online' && !onlineMeta.inJoinQueue && text) {
           Multiplayer.send({ type: 'emote', text });
           $('#emotePopover').hidden = true;
         }
       });
-    });
-
-    $('#emoteForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const input = $('#emoteInput');
-      const text = (input.value || '').trim();
-      if (!text || mode !== 'online') return;
-      Multiplayer.send({ type: 'emote', text });
-      input.value = '';
-      $('#emotePopover').hidden = true;
     });
 
     // Starter picker buttons
@@ -2311,6 +2991,7 @@
   }
 
   function init() {
+    loadSavedBgTheme();
     bindEvents();
     hydrateOnlineInputsFromUrl();
     sfx.setBgmActive(true);

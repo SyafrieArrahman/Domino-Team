@@ -537,9 +537,11 @@
       lastIndex = -1,
       showLeftDrop = false,
       showRightDrop = false,
+      showCenterDrop = false,
       selectedTile = null,
       onDropClick = null,
       emptyLabel = 'Belum ada kartu di meja',
+      suppressLandAnim = false,
     } = options;
 
     lastRenderArgs = { arenaEl, chain, anchorIndex, options };
@@ -558,6 +560,41 @@
       panX = 0;
       panY = 0;
       updateZoomButton(arenaEl, 0);
+      if (showCenterDrop) {
+        if (existingEmpty) existingEmpty.remove();
+        const isDouble = Boolean(selectedTile && selectedTile.a === selectedTile.b);
+        const orient = isDouble ? 'vertical' : 'horizontal';
+        const { w, h } = tileSize(orient);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `drop-zone ghost-slot center-slot ${orient}`;
+        btn.dataset.side = 'left';
+        btn.dataset.orientation = orient;
+        btn.style.left = `${-w / 2}px`;
+        btn.style.top = `${-h / 2}px`;
+        btn.style.width = `${w}px`;
+        btn.style.height = `${h}px`;
+        btn.setAttribute('aria-label', 'Taruh kartu pembuka di tengah meja');
+        const inner = document.createElement('span');
+        inner.className = 'ghost-slot-inner';
+        const pipTag = document.createElement('b');
+        pipTag.className = 'ghost-slot-pip';
+        pipTag.textContent = selectedTile ? `${selectedTile.a}|${selectedTile.b}` : '★';
+        const sideTag = document.createElement('small');
+        sideTag.className = 'ghost-slot-side';
+        sideTag.textContent = 'MEJA';
+        inner.append(pipTag, sideTag);
+        btn.appendChild(inner);
+        if (typeof onDropClick === 'function') {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            onDropClick('left');
+          });
+        }
+        stageEl.appendChild(btn);
+        applyScale(arenaEl, stageEl, { minX: -110, maxX: 110, minY: -55, maxY: 55 });
+        return;
+      }
       let empty = existingEmpty;
       if (!empty) {
         empty = document.createElement('div');
@@ -581,8 +618,12 @@
       const tileEl = renderTileElement(item.first, item.second, {
         orientation: item.orientation,
         isLast,
-        isLanding: isLast && shouldAnimateLand,
+        isLanding: isLast && shouldAnimateLand && !suppressLandAnim,
       });
+      tileEl.dataset.tileId = item.node.id;
+      tileEl.dataset.orientation = item.orientation;
+      tileEl.dataset.firstVal = String(item.first);
+      tileEl.dataset.secondVal = String(item.second);
       tileEl.style.position = 'absolute';
       tileEl.style.left = `${item.x}px`;
       tileEl.style.top = `${item.y}px`;
@@ -601,6 +642,8 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `drop-zone ghost-slot ${drop.orientation}`;
+      btn.dataset.side = drop.side;
+      btn.dataset.orientation = drop.orientation;
       btn.style.left = `${drop.x}px`;
       btn.style.top = `${drop.y}px`;
       btn.style.width = `${drop.w}px`;

@@ -26,6 +26,7 @@ const MIME_TYPES = {
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
+  '.mp3': 'audio/mpeg',
 };
 
 const rooms = new Map();
@@ -71,6 +72,7 @@ function createInitialRoomState() {
       starterSeat: 0,
       mandatoryBalak: 6,
       mandatoryAnyBalak: false,
+      openingSwitchUsed: false,
       consecutivePasses: 0,
       passedNumbers: [[], [], [], []],
       lastPlayedSeat: null,
@@ -180,10 +182,102 @@ function buildPublicSeats(room) {
   });
 }
 
+const ALLOWED_EMOTES = new Set([
+  // Clean text-only quick chat (zero emojis, zero strategy/hand info)
+  'Panas nih meja!',
+  'Hoki doang itu!',
+  'Cepetan dikit dong!',
+  'Santai dulu bos',
+  'GG parah!',
+  'Wah parah sih',
+  'Aduh apes...',
+  'Tenang, masih panjang',
+  'Jangan kaget ya',
+  'Lama amat mikirnya',
+  'Main aman terus nih',
+  'Gaskeun!',
+  // Dedicated emoji reactions
+  '😂', '🤣', '😏', '😎', '🔥', '💀', '🤡', '😤',
+  '😱', '🥶', '👏', '🙏', '☕', '⚡', '👀', '🫡',
+]);
+
+function findJoinQueueIndex(room, token) {
+  if (!room || !Array.isArray(room.joinQueue) || !token) return -1;
+  return room.joinQueue.findIndex((q) => q.token === token);
+}
+
+function buildPublicJoinQueue(room) {
+  if (!room || !Array.isArray(room.joinQueue)) return [];
+  return room.joinQueue.map((q, idx) => ({
+    position: idx + 1,
+    name: q.name,
+    preferredSeat: q.preferredSeat,
+  }));
+}
+
+function findAvailableOrBotSeat(room, preferredSeat = -1) {
+  const isAvailable = (s) => s === null || (!s.connected && s.botControl);
+  if (Number.isInteger(preferredSeat) && preferredSeat >= 0 && preferredSeat < 4) {
+    if (isAvailable(room.seats[preferredSeat])) return preferredSeat;
+  }
+  // Prefer completely empty (bot) seats first, then RTO bot-controlled seats
+  const emptyIdx = room.seats.findIndex((s) => s === null);
+  if (emptyIdx !== -1) return emptyIdx;
+  return room.seats.findIndex((s) => s && !s.connected && s.botControl);
+}
+
+function promoteJoinQueue(room) {
+  if (!room || !Array.isArray(room.joinQueue) || room.joinQueue.length === 0) return false;
+  let promotedAny = false;
+  const remaining = [];
+
+  for (const entry of room.joinQueue) {
+    if (!entry.ws || entry.ws.readyState !== WebSocket.OPEN) continue;
+    const targetSeat = findAvailableOrBotSeat(room, entry.preferredSeat);
+    if (targetSeat === -1) {
+      remaining.push(entry);
+      continue;
+    }
+
+    const prevSeatObj = room.seats[targetSeat];
+    if (prevSeatObj && prevSeatObj.disconnectTimer) {
+      clearTimeout(prevSeatObj.disconnectTimer);
+    }
+    room.seats[targetSeat] = {
+      token: entry.token,
+      name: entry.name,
+      connected: true,
+      botControl: false,
+      disconnectTimer: null,
+      lastEmoteAt: 0,
+    };
+    promotedAny = true;
+    syncTeamNamesFromSeats(room);
+    promoteHostIfNeeded(room);
+    sendJson(entry.ws, {
+      type: 'room_joined',
+      code: room.code,
+      mySeat: targetSeat,
+      inJoinQueue: false,
+      queuePosition: 0,
+      isHost: room.hostToken === entry.token,
+    });
+    broadcastEvent(room, {
+      type: 'toast',
+      message: `${entry.name} otomatis masuk meja menggantikan Bot!`,
+    });
+    addHistory(room, `${entry.name} masuk meja menggantikan Bot`);
+  }
+
+  room.joinQueue = remaining;
+  return promotedAny;
+}
+
 function buildClientState(room, seatIndex) {
   const s = room.state;
   const r = s.round;
   const revealAll = r.phase === 'round_over' || r.phase === 'set_over' || r.phase === 'match_waiting_queue';
+  const isStarter = seatIndex >= 0 && seatIndex === r.starterSeat;
   return {
     setTarget: s.setTarget,
     matchPointTarget: s.matchPointTarget,
@@ -198,6 +292,7 @@ function buildClientState(room, seatIndex) {
       b: { ...s.teams.b, players: [...s.teams.b.players] },
     },
     waitingTeams: s.waitingTeams.map((w) => ({ ...w, players: [...w.players] })),
+    joinQueue: buildPublicJoinQueue(room),
     history: [...s.history],
     round: {
       phase: r.phase,
@@ -209,9 +304,11 @@ function buildClientState(room, seatIndex) {
       currentTurn: r.currentTurn,
       starterSeat: r.starterSeat,
       mandatoryBalak: r.mandatoryBalak,
-      mandatoryAnyBalak: Boolean(r.mandatoryAnyBalak),
+      // Zero-leak: only the actual starter knows whether their opening play is restricted to a double
+      mandatoryAnyBalak: isStarter ? Boolean(r.mandatoryAnyBalak) : false,
+      openingSwitchUsed: Boolean(r.openingSwitchUsed),
       consecutivePasses: r.consecutivePasses,
-      passedNumbers: r.passedNumbers.map((arr) => [...arr]),
+      passedNumbers: [[], [], [], []],
       lastPlayedSeat: r.lastPlayedSeat,
       lastResult: r.lastResult ? { ...r.lastResult } : null,
       pendingStarterTeam: r.pendingStarterTeam,
@@ -230,12 +327,15 @@ function broadcastState(room) {
   const publicSeats = buildPublicSeats(room);
   for (const client of room.clients) {
     if (client.readyState !== WebSocket.OPEN) continue;
-    const mySeat = findClientSeat(room, client.playerToken);
+    const qIdx = findJoinQueueIndex(room, client.playerToken);
+    const mySeat = qIdx !== -1 ? -1 : findClientSeat(room, client.playerToken);
     sendJson(client, {
       type: 'state_sync',
       code: room.code,
       status: room.status,
       mySeat,
+      inJoinQueue: qIdx !== -1,
+      queuePosition: qIdx !== -1 ? qIdx + 1 : 0,
       isHost: Boolean(client.playerToken && client.playerToken === room.hostToken),
       seats: publicSeats,
       state: buildClientState(room, mySeat),
@@ -279,6 +379,7 @@ function armTurnDeadline(room) {
 
 function startNewSet(room, setNumber) {
   clearTurnTimers(room);
+  promoteJoinQueue(room);
 
   const mandatoryBalak = Rules.getMandatoryBalak(setNumber);
   const hands = Rules.dealHands();
@@ -298,6 +399,7 @@ function startNewSet(room, setNumber) {
     starterSeat,
     mandatoryBalak,
     mandatoryAnyBalak: false,
+    openingSwitchUsed: false,
     consecutivePasses: 0,
     passedNumbers: [[], [], [], []],
     lastPlayedSeat: null,
@@ -318,6 +420,7 @@ function startNewSet(room, setNumber) {
 
 function startNextRound(room, chosenStarterSeat) {
   clearTurnTimers(room);
+  promoteJoinQueue(room);
 
   const hands = Rules.dealHands();
   const resolved = Rules.resolveNextRoundStarter(hands, chosenStarterSeat);
@@ -333,6 +436,7 @@ function startNextRound(room, chosenStarterSeat) {
     starterSeat: actualStarter,
     mandatoryBalak: null,
     mandatoryAnyBalak: resolved.mandatoryAnyBalak,
+    openingSwitchUsed: false,
     consecutivePasses: 0,
     passedNumbers: [[], [], [], []],
     lastPlayedSeat: null,
@@ -343,31 +447,11 @@ function startNextRound(room, chosenStarterSeat) {
 
   ensureTimerStarted(room);
   const actualName = seatDisplayName(room, actualStarter);
-  if (resolved.shiftedFromSeat !== null) {
-    const chosenName = seatDisplayName(room, resolved.shiftedFromSeat);
-    addHistory(
-      room,
-      `Set ${room.state.setNumber} Ronde ${room.state.roundNumber} · ${chosenName} tanpa balak → pindah ke ${actualName} (wajib balak)`
-    );
-    broadcastEvent(room, {
-      type: 'toast',
-      message: `${chosenName} tidak punya balak → pindah ke ${actualName} (wajib balak)!`,
-    });
-  } else if (resolved.teamHadNoDouble) {
-    addHistory(
-      room,
-      `Set ${room.state.setNumber} Ronde ${room.state.roundNumber} · Kedua partner tanpa balak, ${actualName} bebas turun kartu`
-    );
-    broadcastEvent(room, {
-      type: 'toast',
-      message: `Tim tidak punya balak → ${actualName} bebas turun kartu!`,
-    });
-  } else {
-    addHistory(
-      room,
-      `Set ${room.state.setNumber} Ronde ${room.state.roundNumber} · ${actualName} turun duluan (wajib balak)`
-    );
-  }
+  // Zero-leak: log only who starts the round without revealing balak-shift or hand composition
+  addHistory(
+    room,
+    `Set ${room.state.setNumber} Ronde ${room.state.roundNumber} · ${actualName} turun duluan`
+  );
   armTurnDeadline(room);
   broadcastState(room);
   scheduleTurnIfAI(room);
@@ -395,6 +479,23 @@ function scheduleTurnIfAI(room) {
         executePlay(room, seat, move.tile.id, move.side);
       }
     }, delay);
+    return;
+  }
+
+  // Auto-pass for human player when they have 0 legal moves (no manual click needed)
+  const humanHand = room.state.round.hands[seat] || [];
+  const isEmpty = room.state.round.chain.length === 0;
+  const mandatory = isEmpty ? room.state.round.mandatoryBalak : null;
+  const mandatoryAny = isEmpty && Boolean(room.state.round.mandatoryAnyBalak);
+  const humanLegal = Rules.getLegalMoves(humanHand, room.state.round.chain, mandatory, mandatoryAny);
+  if (humanLegal.length === 0) {
+    room.state.round.turnDeadline = null;
+    room.aiTimer = setTimeout(() => {
+      room.aiTimer = null;
+      if (room.status !== 'playing' || room.state.round.phase !== 'playing') return;
+      if (room.state.round.currentTurn !== seat) return;
+      executePass(room, seat);
+    }, 820);
     return;
   }
 
@@ -478,13 +579,14 @@ function executePass(room, seat) {
   }
 
   round.consecutivePasses += 1;
-  broadcastEvent(room, { type: 'toast', message: `${seatDisplayName(room, seat)} lewat!` });
 
   if (round.consecutivePasses >= 4) {
     const deadlock = Rules.evaluateDeadlock(round.hands, round.lastPlayedSeat);
     handleDeadlockResult(room, deadlock);
     return true;
   }
+
+  broadcastEvent(room, { type: 'toast', message: `${seatDisplayName(room, seat)} lewat!` });
 
   round.currentTurn = (seat + 1) % 4;
   armTurnDeadline(room);
@@ -565,6 +667,9 @@ function finalizeOutcome(room, result, fxLabel) {
   const bWonSet = scoreB >= target && scoreB > scoreA;
   const setWinner = aWonSet ? 'a' : bWonSet ? 'b' : null;
   let setWin = false;
+
+  // Round finished: automatically seat any players waiting in joinQueue!
+  promoteJoinQueue(room);
 
   if (setWinner) {
     setWin = true;
@@ -659,7 +764,9 @@ function promoteHostIfNeeded(room) {
 }
 
 function scheduleEmptyRoomCleanup(room) {
-  const anyConnected = room.seats.some((s) => s && s.connected);
+  const anyConnected =
+    room.seats.some((s) => s && s.connected) ||
+    (Array.isArray(room.joinQueue) && room.joinQueue.length > 0);
   if (anyConnected) {
     if (room.cleanupTimer) {
       clearTimeout(room.cleanupTimer);
@@ -685,6 +792,17 @@ function detachClientFromRoom(ws, permanentLeave) {
   ws.roomCode = null;
   if (!room) return;
   room.clients.delete(ws);
+
+  const qIdx = findJoinQueueIndex(room, ws.playerToken);
+  if (qIdx !== -1) {
+    const [removed] = room.joinQueue.splice(qIdx, 1);
+    if (permanentLeave && removed) {
+      broadcastEvent(room, { type: 'toast', message: `${removed.name} keluar dari antrean.` });
+    }
+    broadcastState(room);
+    scheduleEmptyRoomCleanup(room);
+    return;
+  }
 
   const seatIdx = findClientSeat(room, ws.playerToken);
   if (seatIdx !== -1) {
@@ -748,6 +866,7 @@ function handleMessage(ws, raw) {
         null,
       ],
       clients: new Set([ws]),
+      joinQueue: [],
       state: createInitialRoomState(),
       aiTimer: null,
       turnTimer: null,
@@ -777,22 +896,85 @@ function handleMessage(ws, raw) {
       detachClientFromRoom(ws, true);
     }
 
+    const isMidRound = room.status === 'playing' && room.state.round.phase === 'playing';
     let seatIdx = findClientSeat(room, token);
+    let inJoinQueue = false;
+    let queuePosition = 0;
+
     if (seatIdx !== -1) {
       const existing = room.seats[seatIdx];
-      if (existing.disconnectTimer) {
-        clearTimeout(existing.disconnectTimer);
-        existing.disconnectTimer = null;
+      if (isMidRound && existing.botControl) {
+        // Player RTO'd and Bot already took over this round -> queue to auto-reclaim seat next round
+        if (!Array.isArray(room.joinQueue)) room.joinQueue = [];
+        const existingQ = findJoinQueueIndex(room, token);
+        if (existingQ !== -1) {
+          room.joinQueue[existingQ].ws = ws;
+          if (name) room.joinQueue[existingQ].name = name;
+          queuePosition = existingQ + 1;
+        } else {
+          room.joinQueue.push({
+            token,
+            name: name || existing.name,
+            preferredSeat: seatIdx,
+            ws,
+            joinedAt: Date.now(),
+          });
+          queuePosition = room.joinQueue.length;
+        }
+        inJoinQueue = true;
+        seatIdx = -1;
+        broadcastEvent(room, {
+          type: 'toast',
+          message: `${name || existing.name} masuk antrean — otomatis kembali bermain setelah ronde ini!`,
+        });
+      } else {
+        if (existing.disconnectTimer) {
+          clearTimeout(existing.disconnectTimer);
+          existing.disconnectTimer = null;
+        }
+        existing.connected = true;
+        existing.botControl = false;
+        if (name) existing.name = name;
       }
-      existing.connected = true;
-      existing.botControl = false;
-      if (name) existing.name = name;
+    } else if (isMidRound) {
+      // Mid-round new player joining: place in auto-join queue so they replace a Bot right after round ends
+      const hasBotSeat = findAvailableOrBotSeat(room, -1) !== -1;
+      if (!Array.isArray(room.joinQueue)) room.joinQueue = [];
+      if (!hasBotSeat && room.joinQueue.length >= 4) {
+        sendJson(ws, { type: 'error', message: `Room ${code} sudah penuh (4 pemain aktif & antrean penuh).` });
+        return;
+      }
+      const existingQ = findJoinQueueIndex(room, token);
+      if (existingQ !== -1) {
+        room.joinQueue[existingQ].ws = ws;
+        room.joinQueue[existingQ].name = name;
+        queuePosition = existingQ + 1;
+      } else {
+        room.joinQueue.push({
+          token,
+          name,
+          preferredSeat: -1,
+          ws,
+          joinedAt: Date.now(),
+        });
+        queuePosition = room.joinQueue.length;
+      }
+      inJoinQueue = true;
+      seatIdx = -1;
+      broadcastEvent(room, {
+        type: 'toast',
+        message: hasBotSeat
+          ? `${name} masuk antrean — otomatis menggantikan Bot setelah ronde ini!`
+          : `${name} masuk antrean menunggu kursi kosong.`,
+      });
     } else {
-      seatIdx = room.seats.findIndex((s) => s === null);
+      seatIdx = findAvailableOrBotSeat(room, -1);
       if (seatIdx === -1) {
         sendJson(ws, { type: 'error', message: `Room ${code} sudah penuh (4 pemain).` });
         return;
       }
+      const prevSeatObj = room.seats[seatIdx];
+      if (prevSeatObj && prevSeatObj.disconnectTimer) clearTimeout(prevSeatObj.disconnectTimer);
       room.seats[seatIdx] = {
         token,
         name,
@@ -817,6 +999,8 @@ function handleMessage(ws, raw) {
       type: 'room_joined',
       code,
       mySeat: seatIdx,
+      inJoinQueue,
+      queuePosition,
       isHost: room.hostToken === token,
     });
     broadcastState(room);
@@ -829,15 +1013,16 @@ function handleMessage(ws, raw) {
     return;
   }
 
-  const mySeat = findClientSeat(room, ws.playerToken);
-  if (mySeat === -1) return;
-  const isHost = ws.playerToken === room.hostToken;
-
   if (type === 'leave_room') {
     detachClientFromRoom(ws, true);
     sendJson(ws, { type: 'room_left' });
     return;
   }
+
+  const mySeat = findClientSeat(room, ws.playerToken);
+  const inQueue = findJoinQueueIndex(room, ws.playerToken) !== -1;
+  if (mySeat === -1 || inQueue) return;
+  const isHost = ws.playerToken === room.hostToken;
 
   if (type === 'pick_seat') {
     if (room.status !== 'lobby') {
@@ -909,8 +1094,37 @@ function handleMessage(ws, raw) {
     room.status = 'lobby';
     room.state.round.phase = 'idle';
     room.state.round.turnDeadline = null;
+    promoteJoinQueue(room);
     syncTeamNamesFromSeats(room);
     broadcastState(room);
+    return;
+  }
+
+  if (type === 'switch_starter') {
+    const r = room.state.round;
+    if (
+      room.status !== 'playing' ||
+      r.phase !== 'playing' ||
+      r.chain.length !== 0 ||
+      r.mandatoryBalak !== null ||
+      r.currentTurn !== mySeat ||
+      r.openingSwitchUsed
+    ) {
+      return;
+    }
+    const partnerSeat = (mySeat + 2) % 4;
+    r.currentTurn = partnerSeat;
+    r.starterSeat = partnerSeat;
+    r.mandatoryAnyBalak = Rules.hasAnyDouble(r.hands[partnerSeat]);
+    r.openingSwitchUsed = true;
+    addHistory(room, `${seatDisplayName(room, mySeat)} oper giliran awal ke ${seatDisplayName(room, partnerSeat)}`);
+    broadcastEvent(room, {
+      type: 'toast',
+      message: `${seatDisplayName(room, mySeat)} oper giliran awal ke ${seatDisplayName(room, partnerSeat)}`,
+    });
+    armTurnDeadline(room);
+    broadcastState(room);
+    scheduleTurnIfAI(room);
     return;
   }
 
@@ -1017,7 +1231,8 @@ function handleMessage(ws, raw) {
     const now = Date.now();
     if (now - seat.lastEmoteAt < EMOTE_COOLDOWN_MS) return;
     const text = sanitizeText(msg.text, '', 48);
-    if (!text) return;
+    // Zero-communication rule: only preset taunting/yapping emotes allowed
+    if (!text || !ALLOWED_EMOTES.has(text)) return;
     seat.lastEmoteAt = now;
     broadcastEvent(room, {
       type: 'emote',

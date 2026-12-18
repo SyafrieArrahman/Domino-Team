@@ -310,20 +310,44 @@
         </div>
       </header>
 
-      <!-- Quick Emote Popover -->
+      <!-- Quick Chat (Text-Only) & Dedicated Emot Tab Popover -->
       <div class="emote-popover" id="emotePopover" hidden>
-        <div class="emote-chips">
-          <button class="emote-chip" type="button" data-emote="🔥 Mantap!">🔥 Mantap!</button>
-          <button class="emote-chip" type="button" data-emote="😎 Ceki nih!">😎 Ceki nih!</button>
-          <button class="emote-chip" type="button" data-emote="😅 Lewat dulu">😅 Lewat dulu</button>
-          <button class="emote-chip" type="button" data-emote="⚡ Ayo cepat!">⚡ Ayo cepat!</button>
-          <button class="emote-chip" type="button" data-emote="😂 Kena kandang!">😂 Kena kandang!</button>
-          <button class="emote-chip" type="button" data-emote="👏 Bagus partner!">👏 Bagus partner!</button>
+        <div class="emote-tabs" role="tablist">
+          <button class="emote-tab-btn active" id="emoteTabChat" data-emote-tab="chat" type="button" role="tab" aria-selected="true">Chat</button>
+          <button class="emote-tab-btn" id="emoteTabEmoji" data-emote-tab="emoji" type="button" role="tab" aria-selected="false">Emot</button>
         </div>
-        <form class="emote-form" id="emoteForm">
-          <input id="emoteInput" type="text" maxlength="48" placeholder="Pesan singkat..." />
-          <button class="btn-gold-sm" type="submit">Kirim</button>
-        </form>
+        <div class="emote-chips" id="emoteChatPane">
+          <button class="emote-chip" type="button" data-emote="Panas nih meja!">Panas nih meja!</button>
+          <button class="emote-chip" type="button" data-emote="Hoki doang itu!">Hoki doang itu!</button>
+          <button class="emote-chip" type="button" data-emote="Cepetan dikit dong!">Cepetan dikit dong!</button>
+          <button class="emote-chip" type="button" data-emote="Santai dulu bos">Santai dulu bos</button>
+          <button class="emote-chip" type="button" data-emote="GG parah!">GG parah!</button>
+          <button class="emote-chip" type="button" data-emote="Wah parah sih">Wah parah sih</button>
+          <button class="emote-chip" type="button" data-emote="Aduh apes...">Aduh apes...</button>
+          <button class="emote-chip" type="button" data-emote="Tenang, masih panjang">Tenang, masih panjang</button>
+          <button class="emote-chip" type="button" data-emote="Jangan kaget ya">Jangan kaget ya</button>
+          <button class="emote-chip" type="button" data-emote="Lama amat mikirnya">Lama amat mikirnya</button>
+          <button class="emote-chip" type="button" data-emote="Main aman terus nih">Main aman terus nih</button>
+          <button class="emote-chip" type="button" data-emote="Gaskeun!">Gaskeun!</button>
+        </div>
+        <div class="emote-emoji-grid" id="emoteEmojiPane" hidden>
+          <button class="emote-emoji-btn" type="button" data-emote="😂" aria-label="Ketawa">😂</button>
+          <button class="emote-emoji-btn" type="button" data-emote="🤣" aria-label="Ngakak">🤣</button>
+          <button class="emote-emoji-btn" type="button" data-emote="😏" aria-label="Smirk">😏</button>
+          <button class="emote-emoji-btn" type="button" data-emote="😎" aria-label="Keren">😎</button>
+          <button class="emote-emoji-btn" type="button" data-emote="🔥" aria-label="Api">🔥</button>
+          <button class="emote-emoji-btn" type="button" data-emote="💀" aria-label="Tengkorak">💀</button>
+          <button class="emote-emoji-btn" type="button" data-emote="🤡" aria-label="Badut">🤡</button>
+          <button class="emote-emoji-btn" type="button" data-emote="😤" aria-label="Kesal">😤</button>
+          <button class="emote-emoji-btn" type="button" data-emote="😱" aria-label="Kaget">😱</button>
+          <button class="emote-emoji-btn" type="button" data-emote="🥶" aria-label="Dingin">🥶</button>
+          <button class="emote-emoji-btn" type="button" data-emote="👏" aria-label="Tepuk tangan">👏</button>
+          <button class="emote-emoji-btn" type="button" data-emote="🙏" aria-label="Ampun">🙏</button>
+          <button class="emote-emoji-btn" type="button" data-emote="☕" aria-label="Ngopi">☕</button>
+          <button class="emote-emoji-btn" type="button" data-emote="⚡" aria-label="Cepat">⚡</button>
+          <button class="emote-emoji-btn" type="button" data-emote="👀" aria-label="Pantau">👀</button>
+          <button class="emote-emoji-btn" type="button" data-emote="🫡" aria-label="Hormat">🫡</button>
+        </div>
       </div>
 
       <!-- Continuous Felt 4-Seat Tabletop -->
@@ -390,10 +414,13 @@
                   <span class="end-box" id="endRightBox">—</span>
                 </div>
               </div>
-              <button class="btn-pass" id="passBtn" type="button" disabled>Lewat</button>
+              <button class="btn-switch-partner" id="switchPartnerBtn" type="button" hidden title="Oper giliran pembuka ke partner">🔄 Oper Partner</button>
+              <button class="btn-sort-hand" id="sortHandBtn" type="button" title="Urutkan kartu di tangan">⇅ Urut</button>
+              <button class="btn-pass" id="passBtn" type="button" hidden disabled>Lewat</button>
             </div>
           </div>
 
+          <div class="spectator-queue-banner" id="spectatorQueueBanner" hidden></div>
           <div class="human-hand" id="humanHand" aria-label="Kartu di tanganmu"></div>
         </article>
       </section>
@@ -655,6 +682,30 @@
           </div>
         </fieldset>
 
+        <fieldset class="settings-bg-box">
+          <legend>🎨 Background Ruangan (Meja Tetap Hijau)</legend>
+          <div class="bg-theme-grid" id="bgThemeGrid">
+            <button type="button" class="bg-theme-chip active" data-bg-theme="casino">
+              <span class="bg-swatch sw-casino"></span><span>Kasino Klasik</span>
+            </button>
+            <button type="button" class="bg-theme-chip" data-bg-theme="mahogany">
+              <span class="bg-swatch sw-mahogany"></span><span>Kayu Mahoni</span>
+            </button>
+            <button type="button" class="bg-theme-chip" data-bg-theme="midnight">
+              <span class="bg-swatch sw-midnight"></span><span>Biru Malam</span>
+            </button>
+            <button type="button" class="bg-theme-chip" data-bg-theme="obsidian">
+              <span class="bg-swatch sw-obsidian"></span><span>Marmer Gelap</span>
+            </button>
+            <button type="button" class="bg-theme-chip" data-bg-theme="velvet">
+              <span class="bg-swatch sw-velvet"></span><span>Merah Velvet</span>
+            </button>
+            <button type="button" class="bg-theme-chip" data-bg-theme="royal">
+              <span class="bg-swatch sw-royal"></span><span>Ungu Royal</span>
+            </button>
+          </div>
+        </fieldset>
+
         <div class="settings-footer">
           <div class="settings-save-group">
             <button class="btn-outline" id="closeSettingsBtn" type="button">Batal</button>
@@ -727,6 +778,7 @@
     <script src="js/fx.js" defer></script>
     <script src="js/sound.js" defer></script>
     <script src="js/board.js" defer></script>
+    <script src="js/anim.js" defer></script>
     <script src="js/multiplayer.js" defer></script>
     <script src="js/app.js" defer></script>
   </body>

@@ -150,6 +150,7 @@
       ac.resume().catch(() => {});
     }
     unlocked = true;
+    preloadVoiceClips();
     applyVolumes(0.05);
     if (bgmWanted && prefs.bgmEnabled && !prefs.muted) {
       startBgmScheduler();
@@ -349,6 +350,22 @@
     }
   }
 
+  function playCardDealTick(step = 0) {
+    if (!canPlaySfx()) return;
+    const now = ctx.currentTime + 0.002;
+    const pitch = 0.94 + ((step % 7) * 0.022);
+    playNoiseBurst(now, 0.014, 3200 * pitch, 2.8, 0.095);
+    playTone(now, 1280 * pitch, 0.018, { type: 'triangle', gain: 0.042, attack: 0.001 });
+  }
+
+  function playCardFlip(idx = 0) {
+    if (!canPlaySfx()) return;
+    const now = ctx.currentTime + 0.002;
+    const pitch = 0.95 + idx * 0.045;
+    playNoiseBurst(now, 0.024, 3900 * pitch, 2.1, 0.11);
+    playTone(now, 1460 * pitch, 0.032, { type: 'sine', endFreq: 2100 * pitch, gain: 0.055, attack: 0.002 });
+  }
+
   function playTurnNotify() {
     haptic(12);
     if (!canPlaySfx()) return;
@@ -365,18 +382,75 @@
     playTone(now + 0.11, 262, 0.18, { type: 'triangle', endFreq: 220, gain: 0.12, attack: 0.004 });
   }
 
+  const VOICE_URLS = {
+    tuk_tuk: 'audio/tuk_tuk.mp3',
+    ceki_palang_bentor: 'audio/ceki_palang_bentor.mp3',
+    polo: 'audio/polo.mp3',
+    kandang: 'audio/kandang.mp3',
+  };
+  const voiceBuffers = {};
+  let voicePreloadStarted = false;
+
+  function preloadVoiceClips() {
+    if (voicePreloadStarted || typeof fetch !== 'function') return;
+    voicePreloadStarted = true;
+    Object.entries(VOICE_URLS).forEach(([key, url]) => {
+      fetch(url)
+        .then((res) => (res.ok ? res.arrayBuffer() : null))
+        .then((arr) => {
+          if (!arr || !ctx) return null;
+          return ctx.decodeAudioData(arr.slice(0));
+        })
+        .then((decoded) => {
+          if (decoded) voiceBuffers[key] = decoded;
+        })
+        .catch(() => {});
+    });
+  }
+
+  function playVoiceClip(key, delaySec = 0.04, gainScale = 1.15) {
+    if (!VOICE_URLS[key] || prefs.muted || !prefs.sfxEnabled) return;
+    const vol = Math.min(1, Math.max(0, prefs.sfxVolume * gainScale));
+    if (ctx && sfxBus && voiceBuffers[key]) {
+      try {
+        const src = ctx.createBufferSource();
+        src.buffer = voiceBuffers[key];
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(gainScale, ctx.currentTime + delaySec);
+        src.connect(g);
+        g.connect(sfxBus);
+        src.start(ctx.currentTime + delaySec);
+        return;
+      } catch {
+        // Fallback to HTMLAudioElement below.
+      }
+    }
+    if (typeof Audio !== 'undefined') {
+      try {
+        const a = new Audio(VOICE_URLS[key]);
+        a.volume = vol;
+        window.setTimeout(() => {
+          a.play().catch(() => {});
+        }, Math.round(delaySec * 1000));
+      } catch {
+        // Ignore audio fallback errors.
+      }
+    }
+  }
+
   function playPassKnock() {
     haptic([12, 45, 12]);
     if (!canPlaySfx()) return;
-    // Authentic Indonesian domino double table-knock ("tok-tok")
+    // Authentic Indonesian domino double table-knock + "TUK TUK!" voice SFX
     const now = ctx.currentTime + 0.002;
     [0, 0.115].forEach((offset, idx) => {
       const t = now + offset;
       const f = idx === 0 ? 195 : 172;
-      playNoiseBurst(t, 0.02, 950, 1.8, 0.22);
-      playTone(t, f, 0.065, { type: 'sine', endFreq: 72, gain: 0.28, attack: 0.002 });
-      playTone(t, f * 2.4, 0.028, { type: 'triangle', gain: 0.07, attack: 0.002 });
+      playNoiseBurst(t, 0.02, 950, 1.8, 0.18);
+      playTone(t, f, 0.065, { type: 'sine', endFreq: 72, gain: 0.22, attack: 0.002 });
+      playTone(t, f * 2.4, 0.028, { type: 'triangle', gain: 0.055, attack: 0.002 });
     });
+    playVoiceClip('tuk_tuk', 0.05, 1.15);
   }
 
   function playCountdownTick(urgent = false) {
@@ -417,38 +491,43 @@
     const kind = String(type || 'biasa').toLowerCase();
 
     if (kind === 'polo' || points >= 3) {
-      duckBgm(1.9, 0.28);
-      // Grand +3 POLO jackpot golden fanfare
+      duckBgm(1.9, 0.24);
+      // Grand +3 POLO jackpot golden fanfare + "POLO!" voice SFX
+      playVoiceClip('polo', 0.04, 1.25);
       const notes = [65, 69, 72, 76, 77, 81, 84, 89];
       notes.forEach((m, i) => {
-        playRhodesNote(now + i * 0.065, m, 0.55, 0.14 + (i === notes.length - 1 ? 0.06 : 0), sfxBus);
+        playRhodesNote(now + i * 0.065, m, 0.55, 0.12 + (i === notes.length - 1 ? 0.05 : 0), sfxBus);
       });
       // Golden shimmer chord at climax
       [65, 69, 72, 76, 81].forEach((m) => {
-        playRhodesNote(now + 0.46, m, 1.15, 0.11, sfxBus);
+        playRhodesNote(now + 0.46, m, 1.15, 0.1, sfxBus);
       });
-      playNoiseBurst(now + 0.44, 0.25, 5800, 1.2, 0.08, 'highpass');
+      playNoiseBurst(now + 0.44, 0.25, 5800, 1.2, 0.07, 'highpass');
       return;
     }
 
     if (kind === 'kandang') {
-      duckBgm(1.5, 0.32);
-      // Dramatic lock thud + resolving triad
-      playTone(now, 150, 0.14, { type: 'sine', endFreq: 55, gain: 0.3, attack: 0.003 });
-      playNoiseBurst(now + 0.02, 0.04, 2400, 3.0, 0.18);
+      duckBgm(1.6, 0.26);
+      // Dramatic lock thud + resolving triad + "KANDANG!" voice SFX
+      playVoiceClip('kandang', 0.06, 1.25);
+      playTone(now, 150, 0.14, { type: 'sine', endFreq: 55, gain: 0.26, attack: 0.003 });
+      playNoiseBurst(now + 0.02, 0.04, 2400, 3.0, 0.15);
       [69, 72, 76, 81].forEach((m, i) => {
-        playRhodesNote(now + 0.14 + i * 0.075, m, 0.52, 0.14, sfxBus);
+        playRhodesNote(now + 0.14 + i * 0.075, m, 0.52, 0.12, sfxBus);
       });
       return;
     }
 
     if (kind === 'ceki' || points === 2) {
-      duckBgm(1.4, 0.35);
-      // Sparkling casino Ceki arpeggio
+      duckBgm(1.6, 0.28);
+      // Sparkling casino Ceki arpeggio + "CEKI PALANG BENTOR!" voice SFX for Ceki +2
+      if (points >= 2) {
+        playVoiceClip('ceki_palang_bentor', 0.04, 1.25);
+      }
       [65, 69, 72, 77, 81].forEach((m, i) => {
-        playRhodesNote(now + i * 0.06, m, 0.48, 0.14, sfxBus);
+        playRhodesNote(now + i * 0.06, m, 0.48, 0.12, sfxBus);
       });
-      playRhodesNote(now + 0.34, 84, 0.65, 0.15, sfxBus);
+      playRhodesNote(now + 0.34, 84, 0.65, 0.13, sfxBus);
       return;
     }
 
@@ -741,6 +820,8 @@
     playTilePlace,
     playTileSelect,
     playTileShuffle,
+    playCardDealTick,
+    playCardFlip,
     playTurnNotify,
     playPassAlert,
     playPassKnock,
@@ -751,6 +832,7 @@
     playScoreWin,
     playSetWin,
     playRoundLose,
+    playVoiceClip,
   };
 
   root.DominoApp = root.DominoApp || {};
