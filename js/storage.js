@@ -2,7 +2,9 @@
   'use strict';
 
   const STORAGE_KEY = 'domino-team-v2';
+  const STATS_KEY = 'domino-team-stats-v1';
   const AVATARS = ['🐻', '🦊', '🐼', '🐯', '🐸', '🐰', '🐱', '🐶'];
+  const VALID_AI_LEVELS = ['easy', 'normal', 'pro'];
   let wakeLockRef = null;
 
   function createEmptyRound(mandatoryBalak = 6) {
@@ -15,9 +17,11 @@
       starterSeat: 0,
       mandatoryBalak,
       mandatoryAnyBalak: false,
+      openingSwitchUsed: false,
       consecutivePasses: 0,
       passedNumbers: [[], [], [], []],
       lastPlayedSeat: null,
+      lastPlayedTileId: null,
       lastResult: null,
       pendingStarterTeam: null,
     };
@@ -31,6 +35,7 @@
       setNumber: 1,
       roundNumber: 1,
       aiSpeed: 'normal',
+      aiLevel: 'normal',
       timer: {
         elapsedMs: 0,
         running: false,
@@ -140,6 +145,10 @@
             Number(rawRound.mandatoryBalak) <= 6
           ? Number(rawRound.mandatoryBalak)
           : fallbackBalak;
+    const lastPlayedTileId =
+      typeof rawRound.lastPlayedTileId === 'string' && /^[0-6]-[0-6]$/.test(rawRound.lastPlayedTileId)
+        ? rawRound.lastPlayedTileId
+        : null;
 
     return {
       phase,
@@ -150,6 +159,7 @@
       starterSeat: Number.isInteger(Number(rawRound.starterSeat)) ? Number(rawRound.starterSeat) % 4 : 0,
       mandatoryBalak,
       mandatoryAnyBalak: chain.length === 0 && Boolean(rawRound.mandatoryAnyBalak),
+      openingSwitchUsed: Boolean(rawRound.openingSwitchUsed),
       consecutivePasses: Math.max(0, Number(rawRound.consecutivePasses) || 0),
       passedNumbers: [0, 1, 2, 3].map((i) =>
         Array.isArray(rawRound.passedNumbers && rawRound.passedNumbers[i])
@@ -157,6 +167,7 @@
           : []
       ),
       lastPlayedSeat: Number.isInteger(Number(rawRound.lastPlayedSeat)) ? Number(rawRound.lastPlayedSeat) : null,
+      lastPlayedTileId,
       lastResult: rawRound.lastResult && typeof rawRound.lastResult === 'object' ? rawRound.lastResult : null,
       pendingStarterTeam:
         rawRound.pendingStarterTeam === 'a' || rawRound.pendingStarterTeam === 'b'
@@ -210,6 +221,7 @@
         setNumber,
         roundNumber: Math.max(1, Number.parseInt(saved.roundNumber, 10) || 1),
         aiSpeed: ['fast', 'normal', 'slow'].includes(saved.aiSpeed) ? saved.aiSpeed : 'normal',
+        aiLevel: VALID_AI_LEVELS.includes(saved.aiLevel) ? saved.aiLevel : 'normal',
         timer: {
           elapsedMs,
           running: running && startedAt !== null,
@@ -231,6 +243,124 @@
     } catch {
       // Safe fallback when storage quota or private mode blocks writes.
     }
+  }
+
+  function createDefaultStats() {
+    return {
+      roundsPlayed: 0,
+      roundsWon: 0,
+      setsWon: 0,
+      biasaWins: 0,
+      cekiBiasaWins: 0,
+      cekiLockedWins: 0,
+      poloWins: 0,
+      kandangWins: 0,
+      currentStreak: 0,
+      bestStreak: 0,
+      recentResults: [],
+    };
+  }
+
+  function safeInt(v) {
+    const n = Number.parseInt(v, 10);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  }
+
+  function loadStats() {
+    const fresh = createDefaultStats();
+    try {
+      const raw = localStorage.getItem(STATS_KEY);
+      if (!raw) return fresh;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return fresh;
+      return {
+        roundsPlayed: safeInt(parsed.roundsPlayed),
+        roundsWon: safeInt(parsed.roundsWon),
+        setsWon: safeInt(parsed.setsWon),
+        biasaWins: safeInt(parsed.biasaWins),
+        cekiBiasaWins: safeInt(parsed.cekiBiasaWins),
+        cekiLockedWins: safeInt(parsed.cekiLockedWins),
+        poloWins: safeInt(parsed.poloWins),
+        kandangWins: safeInt(parsed.kandangWins),
+        currentStreak: safeInt(parsed.currentStreak),
+        bestStreak: safeInt(parsed.bestStreak),
+        recentResults: Array.isArray(parsed.recentResults)
+          ? parsed.recentResults
+              .filter((r) => r && typeof r === 'object')
+              .slice(0, 10)
+              .map((r) => ({
+                mode: r.mode === 'online' ? 'online' : 'solo',
+                won: Boolean(r.won),
+                type: sanitizeText(String(r.type || 'biasa'), 'biasa', 16),
+                points: safeInt(r.points) || 1,
+                setWon: Boolean(r.setWon),
+                at: Number.isFinite(Number(r.at)) ? Number(r.at) : Date.now(),
+              }))
+          : [],
+      };
+    } catch {
+      return fresh;
+    }
+  }
+
+  function saveStats(stats) {
+    try {
+      localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+    } catch {
+      // Ignore storage errors.
+    }
+  }
+
+  function recordRoundStat({ mode = 'solo', won = false, type = 'biasa', points = 1, cekiLocked = null, setWon = false } = {}) {
+    const stats = loadStats();
+    stats.roundsPlayed += 1;
+    const kind = String(type || 'biasa').toLowerCase();
+    const safePoints = safeInt(points) || 1;
+    const isWin = Boolean(won);
+
+    if (isWin) {
+      stats.roundsWon += 1;
+      stats.currentStreak += 1;
+      if (stats.currentStreak > stats.bestStreak) {
+        stats.bestStreak = stats.currentStreak;
+      }
+      if (kind === 'polo' || safePoints >= 3) {
+        stats.poloWins += 1;
+      } else if (kind === 'kandang') {
+        stats.kandangWins += 1;
+      } else if (kind === 'ceki') {
+        if (cekiLocked === false || safePoints === 1) stats.cekiBiasaWins += 1;
+        else stats.cekiLockedWins += 1;
+      } else {
+        stats.biasaWins += 1;
+      }
+      if (setWon) stats.setsWon += 1;
+    } else {
+      stats.currentStreak = 0;
+    }
+
+    stats.recentResults.unshift({
+      mode: mode === 'online' ? 'online' : 'solo',
+      won: isWin,
+      type: kind,
+      points: safePoints,
+      setWon: Boolean(setWon && isWin),
+      at: Date.now(),
+    });
+    stats.recentResults = stats.recentResults.slice(0, 10);
+
+    saveStats(stats);
+    return stats;
+  }
+
+  function resetStats() {
+    const fresh = createDefaultStats();
+    try {
+      localStorage.removeItem(STATS_KEY);
+    } catch {
+      // Ignore storage errors.
+    }
+    return fresh;
   }
 
   function getElapsedMs(timer) {
@@ -275,6 +405,9 @@
     createDefaultState,
     loadState,
     saveState,
+    loadStats,
+    recordRoundStat,
+    resetStats,
     getElapsedMs,
     formatTimer,
     requestWakeLock,

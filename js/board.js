@@ -146,13 +146,14 @@
       };
     }
 
+    const safeAnchor = Math.max(0, Math.min(chain.length - 1, Number(anchorIndex) || 0));
     const items = new Array(chain.length);
-    const anchor = chain[anchorIndex];
+    const anchor = chain[safeAnchor];
     const anchorOrient = anchor.isDouble ? 'vertical' : 'horizontal';
     const anchorSize = tileSize(anchorOrient);
 
-    items[anchorIndex] = {
-      index: anchorIndex,
+    items[safeAnchor] = {
+      index: safeAnchor,
       node: anchor,
       orientation: anchorOrient,
       first: anchor.leftVal,
@@ -163,13 +164,13 @@
       h: anchorSize.h,
     };
 
-    // Walk right arm: anchorIndex + 1 .. chain.length - 1
+    // Walk right arm: safeAnchor + 1 .. chain.length - 1
     let rHeading = 'R';
-    let rPrev = items[anchorIndex];
+    let rPrev = items[safeAnchor];
     let rEdgeX = rPrev.x + rPrev.w;
     let rCenterY = 0;
 
-    for (let i = anchorIndex + 1; i < chain.length; i += 1) {
+    for (let i = safeAnchor + 1; i < chain.length; i += 1) {
       const node = chain[i];
       if (rHeading === 'R') {
         const orient = node.isDouble ? 'vertical' : 'horizontal';
@@ -247,13 +248,13 @@
       rPrev = items[i];
     }
 
-    // Walk left arm: anchorIndex - 1 .. 0
+    // Walk left arm: safeAnchor - 1 .. 0
     let lHeading = 'L';
-    let lPrev = items[anchorIndex];
+    let lPrev = items[safeAnchor];
     let lEdgeX = lPrev.x;
     let lCenterY = 0;
 
-    for (let i = anchorIndex - 1; i >= 0; i -= 1) {
+    for (let i = safeAnchor - 1; i >= 0; i -= 1) {
       const node = chain[i];
       if (lHeading === 'L') {
         const orient = node.isDouble ? 'vertical' : 'horizontal';
@@ -568,7 +569,7 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = `drop-zone ghost-slot center-slot ${orient}`;
-        btn.dataset.side = 'left';
+        btn.dataset.side = 'center';
         btn.dataset.orientation = orient;
         btn.style.left = `${-w / 2}px`;
         btn.style.top = `${-h / 2}px`;
@@ -588,7 +589,7 @@
         if (typeof onDropClick === 'function') {
           btn.addEventListener('click', (e) => {
             e.stopPropagation();
-            onDropClick('left');
+            onDropClick('center');
           });
         }
         stageEl.appendChild(btn);

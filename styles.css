@@ -3527,3 +3527,257 @@ body[data-bg-theme="royal"] {
     font-size: 10px;
   }
 }
+
+/* =========================================================
+ * Audit Upgrades: Focus, Disabled, Ping Pill, Lobby Host Controls & Stats
+ * ========================================================= */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--gold-bright);
+  outline-offset: 2px;
+}
+
+.btn-gold:disabled,
+.btn-outline:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  filter: none;
+  transform: none;
+}
+
+.ping-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(183, 201, 190, 0.28);
+  background: rgba(7, 34, 23, 0.8);
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ping-pill .ping-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.ping-pill.ping-good {
+  border-color: rgba(103, 232, 177, 0.45);
+  color: #8bf3c3;
+}
+.ping-pill.ping-good .ping-dot { background: #46d18d; }
+
+.ping-pill.ping-mid {
+  border-color: rgba(255, 212, 102, 0.45);
+  color: var(--gold-bright);
+}
+.ping-pill.ping-mid .ping-dot { background: #f0c869; }
+
+.ping-pill.ping-bad {
+  border-color: rgba(242, 139, 130, 0.5);
+  color: var(--danger-bright);
+}
+.ping-pill.ping-bad .ping-dot { background: #f28b82; }
+
+.seat-pill.not-ready {
+  background: rgba(240, 200, 105, 0.16);
+  border: 1px solid rgba(240, 200, 105, 0.4);
+  color: var(--gold-bright);
+}
+
+.seat-pill.ready {
+  background: rgba(70, 209, 141, 0.18);
+  border: 1px solid rgba(70, 209, 141, 0.45);
+  color: #9df9c9;
+}
+
+.mini-seat-host-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.btn-seat-mini {
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: rgba(7, 34, 23, 0.85);
+  color: var(--ivory);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-seat-mini:hover {
+  border-color: var(--gold-bright);
+  background: rgba(216, 174, 78, 0.2);
+}
+
+.btn-seat-mini.danger {
+  border-color: rgba(242, 139, 130, 0.45);
+  color: var(--danger-bright);
+}
+
+.btn-seat-mini.danger:hover {
+  background: rgba(146, 49, 49, 0.45);
+}
+
+.bot-rename-row {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+  width: 100%;
+}
+
+.bot-rename-row input {
+  min-width: 0;
+  flex: 1;
+  padding: 3px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: rgba(5, 22, 15, 0.9);
+  color: var(--ivory);
+  font-size: 10.5px;
+}
+
+.btn-ready-toggle {
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(103, 232, 177, 0.6);
+  background: rgba(22, 97, 63, 0.5);
+  color: #b7ffdc;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.btn-ready-toggle.is-ready {
+  background: linear-gradient(180deg, #52d998 0%, #249b63 100%);
+  border-color: #b7ffdc;
+  color: var(--ink);
+}
+
+.drawer-tabs {
+  flex-wrap: wrap;
+}
+
+.tab-btn {
+  padding: 6px 10px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(7, 34, 23, 0.62);
+}
+
+.stat-card small {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.stat-card strong {
+  font-family: var(--font-num);
+  font-size: 20px;
+  color: var(--gold-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-breakdown {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(7, 34, 23, 0.45);
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.stats-breakdown li {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12.5px;
+  color: var(--ivory);
+}
+
+.stats-breakdown li b {
+  color: var(--gold-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-recent-list {
+  margin: 6px 0 12px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 5px;
+}
+
+.stats-recent-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(7, 34, 23, 0.55);
+  border: 1px solid rgba(216, 174, 78, 0.16);
+  font-size: 12px;
+}
+
+.stats-recent-list li.is-win b { color: #67e8b1; }
+.stats-recent-list li.is-loss b { color: var(--danger-bright); }
+
+.stats-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+.setup-rule-hint {
+  margin-top: 10px;
+}
+
+@media (max-width: 640px) {
+  .ping-pill {
+    display: none;
+  }
+  .tab-btn {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

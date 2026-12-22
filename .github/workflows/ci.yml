@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install server dependencies
+        run: npm --prefix server ci
+      - name: Check JS syntax
+        run: |
+          for f in js/*.js sw.js server/index.js tests/*.test.js; do
+            node --check "$f" || exit 1
+          done
+      - name: Run automated tests
+        run: node --test tests/*.test.js

@@ -20,10 +20,37 @@
     return deck;
   }
 
+  function secureRandomInt(max) {
+    const limit = Math.floor(Number(max));
+    if (!Number.isFinite(limit) || limit <= 1) return 0;
+    if (typeof require !== 'undefined') {
+      try {
+        const nodeCrypto = require('crypto');
+        if (nodeCrypto && typeof nodeCrypto.randomInt === 'function') {
+          return nodeCrypto.randomInt(limit);
+        }
+      } catch {
+        // Fallback below if crypto require is unavailable.
+      }
+    }
+    if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+      const range = 0x100000000;
+      const threshold = range - (range % limit);
+      const buf = new Uint32Array(1);
+      let val;
+      do {
+        crypto.getRandomValues(buf);
+        val = buf[0];
+      } while (val >= threshold);
+      return val % limit;
+    }
+    return Math.floor(Math.random() * limit);
+  }
+
   function shuffleDeck(deck) {
     const copy = deck.map((tile) => ({ ...tile }));
     for (let i = copy.length - 1; i > 0; i -= 1) {
-      const j = Math.floor(Math.random() * (i + 1));
+      const j = secureRandomInt(i + 1);
       [copy[i], copy[j]] = [copy[j], copy[i]];
     }
     return copy;
@@ -286,6 +313,7 @@
     SEAT_PLAYER_INDEX,
     getMandatoryBalak,
     createDeck,
+    secureRandomInt,
     shuffleDeck,
     sortHand,
     dealHands,

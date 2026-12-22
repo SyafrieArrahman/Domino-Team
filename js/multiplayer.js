@@ -6,11 +6,14 @@
   const WS_URL_KEY = 'domino-ws-url';
   const ACTIVE_ROOM_KEY = 'domino-active-room-v1';
   const ACTIVE_ROOM_TTL_MS = 15 * 60 * 1000;
+  const MAX_COLD_START_ATTEMPTS = 12;
+  const STALE_GAMEPLAY_TYPES = new Set(['play', 'pass', 'switch_starter']);
   // Isi URL permanen Render.com kamu di sini setelah deploy (mis. 'wss://domino-team-server.onrender.com/ws')
   // supaya GitHub Pages otomatis terhubung tanpa perlu setting manual.
   const DEFAULT_CLOUD_WS_URL = '';
 
   let socket = null;
+  let sessionServerUrl = '';
   let currentUrl = '';
   let currentHandlers = {};
   let intentionalClose = false;
@@ -19,6 +22,7 @@
   let hasOpenedOnce = false;
   let reconnectTimer = null;
   let keepaliveTimer = null;
+  let disconnectDelayTimer = null;
   let pendingQueue = [];
 
   function randomToken() {
@@ -91,14 +95,19 @@
       const params = new URLSearchParams(window.location.search);
       const fromQuery = params.get('server');
       if (fromQuery) {
-        const normalized = normalizeWsUrl(fromQuery);
-        saveWsUrl(normalized);
-        return normalized;
+        // Keep ?server= scoped to this session so invite links never overwrite user's saved default
+        sessionServerUrl = normalizeWsUrl(fromQuery);
+        return sessionServerUrl;
       }
+    } catch {
+      // Ignore URL errors.
+    }
+    if (sessionServerUrl) return sessionServerUrl;
+    try {
       const saved = localStorage.getItem(WS_URL_KEY);
       if (saved) return saved;
     } catch {
-      // Ignore storage/URL errors.
+      // Ignore storage errors.
     }
     if (typeof window.DOMINO_WS_URL === 'string' && window.DOMINO_WS_URL) {
       return normalizeWsUrl(window.DOMINO_WS_URL);
@@ -115,8 +124,9 @@
   }
 
   function saveWsUrl(url) {
+    const normalized = normalizeWsUrl(url);
+    sessionServerUrl = '';
     try {
-      const normalized = normalizeWsUrl(url);
       if (normalized) localStorage.setItem(WS_URL_KEY, normalized);
       else localStorage.removeItem(WS_URL_KEY);
     } catch {
@@ -190,11 +200,25 @@
       window.clearInterval(keepaliveTimer);
       keepaliveTimer = null;
     }
+    if (disconnectDelayTimer) {
+      window.clearTimeout(disconnectDelayTimer);
+      disconnectDelayTimer = null;
+    }
   }
 
   function flushQueue() {
     while (pendingQueue.length > 0 && socket && socket.readyState === WebSocket.OPEN) {
       socket.send(JSON.stringify(pendingQueue.shift()));
+    }
+  }
+
+  function dropStaleGameplayMessages() {
+    pendingQueue = pendingQueue.filter((msg) => !msg || !STALE_GAMEPLAY_TYPES.has(msg.type));
+  }
+
+  function sendPing() {
+    if (socket && socket.readyState === WebSocket.OPEN) {
+      socket.send(JSON.stringify({ type: 'ping', ts: Date.now() }));
     }
   }
 
@@ -208,67 +232,88 @@
       if (typeof currentHandlers.onError === 'function') {
         currentHandlers.onError('Alamat Server VPS WebSocket belum diisi.');
       }
-      return;
-    }
-
-    try {
-      socket = new WebSocket(currentUrl);
-    } catch {
-      if (typeof currentHandlers.onError === 'function') {
-        currentHandlers.onError('Alamat WebSocket tidak valid.');
+      if (typeof currentHandlers.onConnectFailed === 'function') {
+        currentHandlers.onConnectFailed('Alamat Server VPS WebSocket belum diisi.');
       }
       return;
     }
 
-    socket.addEventListener('open', () => {
+    let ws;
+    try {
+      ws = new WebSocket(currentUrl);
+      socket = ws;
+    } catch {
+      if (typeof currentHandlers.onError === 'function') {
+        currentHandlers.onError('Alamat WebSocket tidak valid.');
+      }
+      if (typeof currentHandlers.onConnectFailed === 'function') {
+        currentHandlers.onConnectFailed('Alamat WebSocket tidak valid.');
+      }
+      return;
+    }
+
+    ws.addEventListener('open', () => {
+      if (socket !== ws) return;
       hasOpenedOnce = true;
       reconnectAttempts = 0;
       coldStartAttempts = 0;
+      if (isReconnect) dropStaleGameplayMessages();
       flushQueue();
-      keepaliveTimer = window.setInterval(() => {
-        if (socket && socket.readyState === WebSocket.OPEN) {
-          socket.send(JSON.stringify({ type: 'ping' }));
-        }
-      }, 20000);
+      sendPing();
+      keepaliveTimer = window.setInterval(sendPing, 15000);
       if (typeof currentHandlers.onOpen === 'function') {
         currentHandlers.onOpen(isReconnect);
       }
     });
 
-    socket.addEventListener('message', (event) => {
+    ws.addEventListener('message', (event) => {
+      if (socket !== ws) return;
       let msg;
       try {
         msg = JSON.parse(event.data);
       } catch {
         return;
       }
+      if (msg && msg.type === 'pong' && Number.isFinite(Number(msg.ts)) && Number(msg.ts) > 0) {
+        const rttMs = Math.max(0, Date.now() - Number(msg.ts));
+        if (typeof currentHandlers.onPing === 'function') {
+          currentHandlers.onPing(rttMs);
+        }
+      }
       if (typeof currentHandlers.onMessage === 'function') {
         currentHandlers.onMessage(msg);
       }
     });
 
-    socket.addEventListener('close', () => {
+    ws.addEventListener('close', () => {
+      if (socket !== ws) return;
       clearTimers();
       socket = null;
-      // Handle Render.com free-tier cold start (~20-40s wake-up) automatically before failing
-      if (!intentionalClose && !hasOpenedOnce && coldStartAttempts < 5) {
+      // Handle Render.com free-tier cold start (~35-50s wake-up) automatically before failing
+      if (!intentionalClose && !hasOpenedOnce && coldStartAttempts < MAX_COLD_START_ATTEMPTS) {
         coldStartAttempts += 1;
         const healthUrl = wsToHealthUrl(currentUrl);
         if (healthUrl && typeof fetch === 'function') {
           fetch(healthUrl, { mode: 'cors', cache: 'no-store' }).catch(() => {});
         }
         if (typeof currentHandlers.onWaking === 'function') {
-          currentHandlers.onWaking(coldStartAttempts);
+          currentHandlers.onWaking(coldStartAttempts, MAX_COLD_START_ATTEMPTS);
         }
         reconnectTimer = window.setTimeout(() => {
           openSocket(currentUrl, currentHandlers, false);
         }, 4000);
         return;
       }
+      if (!intentionalClose && !hasOpenedOnce && coldStartAttempts >= MAX_COLD_START_ATTEMPTS) {
+        if (typeof currentHandlers.onConnectFailed === 'function') {
+          currentHandlers.onConnectFailed('Server tidak merespons. Coba lagi beberapa saat.');
+        }
+      }
       if (typeof currentHandlers.onClose === 'function') {
         currentHandlers.onClose(intentionalClose);
       }
       if (!intentionalClose && currentHandlers.shouldReconnect && currentHandlers.shouldReconnect()) {
+        dropStaleGameplayMessages();
         const delays = [1000, 2000, 4000];
         const waitMs = delays[Math.min(reconnectAttempts, delays.length - 1)];
         reconnectAttempts += 1;
@@ -282,12 +327,13 @@
   function connect(wsUrl, handlers) {
     if (socket) {
       intentionalClose = true;
+      const prev = socket;
+      socket = null;
       try {
-        socket.close();
+        prev.close();
       } catch {
         // Ignore close error.
       }
-      socket = null;
     }
     pendingQueue = [];
     reconnectAttempts = 0;
@@ -315,12 +361,43 @@
     pendingQueue = [];
     clearTimers();
     if (socket) {
+      const prev = socket;
+      socket = null;
       try {
-        socket.close();
+        prev.close();
       } catch {
         // Ignore close error.
       }
-      socket = null;
+    }
+  }
+
+  function sendAndDisconnect(msg, delayMs = 120) {
+    intentionalClose = true;
+    pendingQueue = [];
+    clearTimers();
+    const target = socket;
+    socket = null;
+    if (!target) return;
+    if (target.readyState === WebSocket.OPEN) {
+      try {
+        target.send(JSON.stringify(msg));
+      } catch {
+        // Ignore send error during close.
+      }
+      disconnectDelayTimer = window.setTimeout(() => {
+        disconnectDelayTimer = null;
+        try {
+          target.close();
+        } catch {
+          // Ignore close error.
+        }
+      }, delayMs);
+    } else {
+      try {
+        target.close();
+      } catch {
+        // Ignore close error.
+      }
     }
   }
 
@@ -343,6 +420,7 @@
     connect,
     send,
     disconnect,
+    sendAndDisconnect,
     isConnected,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

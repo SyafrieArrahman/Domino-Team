@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="felt" cx="50%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#16613f"/>
+      <stop offset="65%" stop-color="#0c3b2a"/>
+      <stop offset="100%" stop-color="#072217"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="102" fill="url(#felt)"/>
+  <rect x="32" y="32" width="448" height="448" rx="80" fill="none" stroke="#d8ae4e" stroke-width="14"/>
+  <rect x="152" y="76" width="208" height="360" rx="36" fill="#f4ecd6" stroke="#8f6f1f" stroke-width="12"/>
+  <line x1="178" y1="256" x2="334" y2="256" stroke="#8f6f1f" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="206" cy="126" r="17" fill="#08170f"/>
+  <circle cx="306" cy="126" r="17" fill="#08170f"/>
+  <circle cx="206" cy="168" r="17" fill="#08170f"/>
+  <circle cx="306" cy="168" r="17" fill="#08170f"/>
+  <circle cx="206" cy="210" r="17" fill="#08170f"/>
+  <circle cx="306" cy="210" r="17" fill="#08170f"/>
+  <circle cx="206" cy="302" r="17" fill="#08170f"/>
+  <circle cx="306" cy="302" r="17" fill="#08170f"/>
+  <circle cx="206" cy="344" r="17" fill="#08170f"/>
+  <circle cx="306" cy="344" r="17" fill="#08170f"/>
+  <circle cx="206" cy="386" r="17" fill="#08170f"/>
+  <circle cx="306" cy="386" r="17" fill="#08170f"/>
+</svg>

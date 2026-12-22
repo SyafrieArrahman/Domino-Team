@@ -26,7 +26,16 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
+  function prefersReducedMotion() {
+    return Boolean(
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+  }
+
   function spawnParticles(count, colors, originX, originY, spread) {
+    if (prefersReducedMotion()) return;
     if (!ensureCanvas()) return;
     for (let i = 0; i < count; i += 1) {
       const angle = (Math.random() - 0.5) * spread - Math.PI / 2;
@@ -90,6 +99,7 @@
   }
 
   function triggerFlash() {
+    if (prefersReducedMotion()) return;
     const flash = document.getElementById('flash');
     if (!flash) return;
     flash.classList.remove('active');
@@ -98,6 +108,7 @@
   }
 
   function triggerShake() {
+    if (prefersReducedMotion()) return;
     const shell = document.querySelector('.app-shell');
     if (!shell) return;
     shell.classList.remove('shake');

@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
 
-  const { Storage, Rules, AI, FX, Sound, Board, Anim, Multiplayer } = root.DominoApp;
+  const { Storage, Rules, AI, Engine, FX, Sound, Board, Anim, Multiplayer } = root.DominoApp;
   const $ = (selector) => document.querySelector(selector);
   const sfx = Sound || {
     unlock() {},
@@ -80,6 +80,7 @@
 
   const AI_DELAYS = { fast: 350, normal: 750, slow: 1200 };
   const AI_SPEED_LABELS = { fast: 'Cepat', normal: 'Normal', slow: 'Santai' };
+  const AI_LEVEL_LABELS = { easy: 'Santai', normal: 'Normal', pro: 'Pro' };
   const bubbleTimers = {};
   const passShownAt = [0, 0, 0, 0];
   const passDimTimers = {};
@@ -95,6 +96,117 @@
   let lastLocalPlayOrigin = null;
   let suppressHandClickUntil = 0;
   let draggingPlayTileId = null;
+  let isConnectingOnline = false;
+  let lastPingMs = null;
+  let renamingBotSeat = null;
+  let lastRecordedStatKey = '';
+
+  function setOnlineConnecting(active) {
+    isConnectingOnline = Boolean(active);
+    const createBtn = $('#onlineCreateBtn');
+    const joinBtn = $('#joinRoomSubmitBtn');
+    if (createBtn) {
+      createBtn.disabled = isConnectingOnline;
+      createBtn.textContent = isConnectingOnline ? 'Menghubungkan...' : 'Buat Room Mabar ↗';
+    }
+    if (joinBtn) {
+      joinBtn.disabled = isConnectingOnline;
+      joinBtn.textContent = isConnectingOnline ? '...' : 'Gabung';
+    }
+  }
+
+  function renderPingPill(rttMs) {
+    lastPingMs = Number.isFinite(rttMs) ? Math.round(rttMs) : null;
+    const pill = $('#onlinePingPill');
+    const txt = $('#onlinePingText');
+    if (!pill || !txt) return;
+    if (mode !== 'online' || lastPingMs === null) {
+      pill.hidden = true;
+      pill.classList.remove('ping-good', 'ping-mid', 'ping-bad');
+      return;
+    }
+    pill.hidden = false;
+    txt.textContent = `${lastPingMs}ms`;
+    pill.classList.toggle('ping-good', lastPingMs < 120);
+    pill.classList.toggle('ping-mid', lastPingMs >= 120 && lastPingMs < 280);
+    pill.classList.toggle('ping-bad', lastPingMs >= 280);
+  }
+
+  function playOutcomeAudio({ won, type, points, setWin }) {
+    const kind = String(type || 'biasa').toLowerCase();
+    const pts = Number(points) || 1;
+    if (won) {
+      if (setWin) {
+        if (kind === 'polo' || pts >= 3) sfx.playVoiceClip('polo', 0.04, 1.25);
+        else if (kind === 'kandang') sfx.playVoiceClip('kandang', 0.05, 1.25);
+        else if (kind === 'ceki' && pts >= 2) sfx.playVoiceClip('ceki_palang_bentor', 0.04, 1.25);
+        sfx.playSetWin();
+      } else {
+        sfx.playScoreWin(kind, pts);
+      }
+    } else {
+      if (kind === 'polo' || pts >= 3) sfx.playVoiceClip('polo', 0.04, 1.2);
+      else if (kind === 'kandang') sfx.playVoiceClip('kandang', 0.05, 1.2);
+      else if (kind === 'ceki' && pts >= 2) sfx.playVoiceClip('ceki_palang_bentor', 0.04, 1.2);
+      sfx.playRoundLose();
+    }
+  }
+
+  function recordRoundStatOnce(payload) {
+    if (!Storage || typeof Storage.recordRoundStat !== 'function') return;
+    const key = `${payload.mode}:${payload.roomCode || 'solo'}:${payload.setNumber}:${payload.roundNumber}`;
+    if (key === lastRecordedStatKey) return;
+    lastRecordedStatKey = key;
+    Storage.recordRoundStat(payload);
+  }
+
+  function renderStatsPane() {
+    if (!Storage || typeof Storage.loadStats !== 'function') return;
+    const stats = Storage.loadStats();
+    const played = stats.roundsPlayed || 0;
+    const winRate = played > 0 ? Math.round((stats.roundsWon / played) * 100) : 0;
+
+    const setText = (sel, val) => {
+      const el = $(sel);
+      if (el) el.textContent = String(val);
+    };
+    setText('#statRoundsPlayed', played);
+    setText('#statWinRate', `${winRate}%`);
+    setText('#statSetsWon', stats.setsWon);
+    setText('#statBestStreak', stats.bestStreak);
+    setText('#statBiasaWins', stats.biasaWins);
+    setText('#statCekiBiasaWins', stats.cekiBiasaWins);
+    setText('#statCekiLockedWins', stats.cekiLockedWins);
+    setText('#statKandangWins', stats.kandangWins);
+    setText('#statPoloWins', stats.poloWins);
+    setText('#statCurrentStreak', stats.currentStreak);
+
+    const list = $('#statRecentList');
+    const empty = $('#emptyStatsMsg');
+    if (list) {
+      list.replaceChildren();
+      stats.recentResults.forEach((item) => {
+        const li = document.createElement('li');
+        li.className = item.won ? 'is-win' : 'is-loss';
+        const left = document.createElement('span');
+        const tag = item.mode === 'online' ? 'Online' : 'Solo';
+        left.textContent = `${tag} · ${item.type.toUpperCase()}${item.setWon ? ' (Set)' : ''}`;
+        const right = document.createElement('b');
+        right.textContent = item.won ? `Menang +${item.points}` : `Kalah (-${item.points})`;
+        li.append(left, right);
+        list.appendChild(li);
+      });
+    }
+    if (empty) empty.hidden = stats.recentResults.length > 0;
+  }
+
+  function registerServiceWorker() {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+    const proto = window.location.protocol;
+    const host = window.location.hostname;
+    if (proto !== 'https:' && host !== 'localhost' && host !== '127.0.0.1') return;
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
 
   function ensureDragLayer() {
     let layer = document.getElementById('dominoAnimLayer');
@@ -440,43 +552,20 @@
   }
 
   /* ========================
-   * Solo Mode Engine
+   * Solo Mode Engine (delegated to shared Engine)
    * ======================== */
   function startNewSet(setNumber) {
     clearAITimer();
     selectedTileId = null;
     draggingPlayTileId = null;
 
-    const mandatoryBalak = Rules.getMandatoryBalak(setNumber);
-    const hands = Rules.dealHands();
-    const starterSeat = Rules.findTileHolder(hands, mandatoryBalak, mandatoryBalak);
-
-    state.setNumber = setNumber;
-    state.roundNumber = 1;
-    state.teams.a.score = 0;
-    state.teams.b.score = 0;
-    state.round = {
-      phase: 'playing',
-      hands,
-      chain: [],
-      anchorIndex: 0,
-      currentTurn: starterSeat,
-      starterSeat,
-      mandatoryBalak,
-      mandatoryAnyBalak: false,
-      openingSwitchUsed: false,
-      consecutivePasses: 0,
-      passedNumbers: [[], [], [], []],
-      lastPlayedSeat: null,
-      lastResult: null,
-      pendingStarterTeam: null,
-    };
+    const { starterSeat, mandatoryBalak } = Engine.beginSet(state, setNumber);
 
     ensureTimerStarted();
     resetCustomHandOrder();
     if (Anim) Anim.cancelDeal();
     addHistory(
-      `Set ${setNumber} dimulai · Pembuka wajib Balak ${mandatoryBalak}|${mandatoryBalak} (${seatDisplayName(starterSeat, state)})`
+      `Set ${state.setNumber} dimulai · Pembuka wajib Balak ${mandatoryBalak}|${mandatoryBalak} (${seatDisplayName(starterSeat, state)})`
     );
     saveAndRender();
     triggerRoundDealAnimation(() => {
@@ -490,27 +579,8 @@
     selectedTileId = null;
     draggingPlayTileId = null;
 
-    const hands = Rules.dealHands();
-    const resolved = Rules.resolveNextRoundStarter(hands, chosenStarterSeat);
+    const resolved = Engine.beginNextRound(state, chosenStarterSeat);
     const actualStarter = resolved.starterSeat;
-
-    state.roundNumber += 1;
-    state.round = {
-      phase: 'playing',
-      hands,
-      chain: [],
-      anchorIndex: 0,
-      currentTurn: actualStarter,
-      starterSeat: actualStarter,
-      mandatoryBalak: null,
-      mandatoryAnyBalak: resolved.mandatoryAnyBalak,
-      openingSwitchUsed: false,
-      consecutivePasses: 0,
-      passedNumbers: [[], [], [], []],
-      lastPlayedSeat: null,
-      lastResult: null,
-      pendingStarterTeam: null,
-    };
 
     ensureTimerStarted();
     resetCustomHandOrder();
@@ -536,26 +606,18 @@
       return;
     }
 
-    if (
-      state.round.phase !== 'playing' ||
-      state.round.chain.length !== 0 ||
-      state.round.mandatoryBalak !== null ||
-      state.round.currentTurn !== 0 ||
-      state.round.openingSwitchUsed
-    ) {
+    const res = Engine.applySwitchStarter(state, 0);
+    if (!res.ok) {
+      if (res.reason === 'partner_no_balak') {
+        showToast('Partner tidak memegang balak — giliran wajib balak tetap padamu.');
+      }
       return;
     }
 
-    const partnerSeat = 2;
-    state.round.currentTurn = partnerSeat;
-    state.round.starterSeat = partnerSeat;
-    state.round.mandatoryAnyBalak = Rules.hasAnyDouble(state.round.hands[partnerSeat]);
-    state.round.openingSwitchUsed = true;
     selectedTileId = null;
-
     sfx.playSeatPick();
     const myName = seatDisplayName(0, state);
-    const partnerName = seatDisplayName(partnerSeat, state);
+    const partnerName = seatDisplayName(res.partnerSeat, state);
     addHistory(`${myName} oper giliran awal ke ${partnerName}`);
     showToast(`Giliran awal dioper ke ${partnerName}`);
     saveAndRender();
@@ -595,12 +657,60 @@
     const isEmpty = state.round.chain.length === 0;
     const mandatory = isEmpty ? state.round.mandatoryBalak : null;
     const mandatoryAny = isEmpty && Boolean(state.round.mandatoryAnyBalak);
-    const move = AI.chooseMove(seat, hand, state.round.chain, mandatory, state.round.passedNumbers, mandatoryAny);
+    const move = AI.chooseMove(
+      seat,
+      hand,
+      state.round.chain,
+      mandatory,
+      state.round.passedNumbers,
+      mandatoryAny,
+      state.aiLevel || 'normal'
+    );
     if (!move) {
       executePass(seat);
       return;
     }
     executePlay(seat, move.tile.id, move.side);
+  }
+
+  function finalizeSoloOutcomeUI(outcome, popupLabel) {
+    clearAITimer();
+    const res = outcome.result;
+    res.finisherName =
+      Number.isInteger(res.finishingSeat) && res.finishingSeat >= 0
+        ? seatDisplayName(res.finishingSeat, state)
+        : null;
+
+    const won = res.winner === 'a';
+    FX.triggerScoreFX(res.points, popupLabel);
+    if (outcome.setWinner) {
+      FX.triggerSetWinFX();
+      addHistory(`${state.teams[outcome.setWinner].name} memenangkan Set ${state.setNumber}!`);
+      if (outcome.matchWinner && state.round.phase === 'match_waiting_queue') {
+        addHistory(`${state.teams[outcome.setWinner].name} mencapai target ${state.matchPointTarget} match point · menunggu antrean`);
+      }
+    }
+
+    playOutcomeAudio({
+      won,
+      type: res.type,
+      points: res.points,
+      setWin: outcome.setWin,
+    });
+
+    recordRoundStatOnce({
+      mode: 'solo',
+      roomCode: 'solo',
+      setNumber: state.setNumber,
+      roundNumber: state.roundNumber,
+      won,
+      type: res.type,
+      points: res.points,
+      cekiLocked: res.cekiLocked,
+      setWon: outcome.setWinner === 'a',
+    });
+
+    saveAndRender();
   }
 
   function executePlay(seat, tileId, side, overrideFromRect = null) {
@@ -621,65 +731,41 @@
       return;
     }
 
-    if (state.round.phase !== 'playing' || state.round.currentTurn !== seat) return;
-
-    const hand = state.round.hands[seat];
-    const tileIndex = hand.findIndex((t) => t.id === tileId);
-    if (tileIndex === -1) return;
-
-    const tile = hand[tileIndex];
-    const isEmpty = state.round.chain.length === 0;
-    const mandatory = isEmpty ? state.round.mandatoryBalak : null;
-    const mandatoryAny = isEmpty && Boolean(state.round.mandatoryAnyBalak);
-    const legalMoves = Rules.getLegalMoves(hand, state.round.chain, mandatory, mandatoryAny);
-    const matchedMove = legalMoves.find((m) => m.tile.id === tileId && m.side === side);
-    if (!matchedMove) return;
-
     const fromRect = overrideFromRect || captureSeatOriginRect(seat, tileId);
     const prevHandRects = seat === 0 && Anim ? Anim.captureHandRects($('#humanHand')) : null;
 
-    const isWinningTile = hand.length === 1;
-    const finishBonus = isWinningTile
-      ? Rules.evaluateFinishBonus(tile, state.round.chain, state.round.hands, seat)
-      : null;
+    const res = Engine.applyPlay(state, seat, tileId, side, {
+      teamHasHumanFn: (teamKey) => teamKey === 'a',
+    });
+    if (!res.ok) return;
 
-    const wasEmpty = state.round.chain.length === 0;
-    const placed = Rules.placeTileOnChain(
-      state.round.chain,
-      state.round.anchorIndex,
-      tile,
-      side,
-      seat
-    );
-
-    hand.splice(tileIndex, 1);
-    state.round.chain = placed.chain;
-    state.round.anchorIndex = placed.anchorIndex;
-    state.round.consecutivePasses = 0;
-    state.round.lastPlayedSeat = seat;
-    state.round.mandatoryBalak = null;
-    state.round.mandatoryAnyBalak = false;
     selectedTileId = null;
-
     pendingPlayFlight = {
-      tileId: tile.id,
-      a: tile.a,
-      b: tile.b,
-      handA: tile.a,
-      handB: tile.b,
+      tileId: res.tile.id,
+      a: res.tile.a,
+      b: res.tile.b,
+      handA: res.tile.a,
+      handB: res.tile.b,
       fromRect,
-      isDouble: tile.a === tile.b,
-      isOpening: wasEmpty,
+      isDouble: res.tile.a === res.tile.b,
+      isOpening: res.wasEmpty,
       fromHumanHand: seat === 0,
     };
 
-    if (hand.length === 0 && finishBonus) {
-      handleRoundWin(Rules.SEAT_TEAM[seat], finishBonus, seat);
+    if (res.finished) {
+      const playerName = seatDisplayName(seat, state);
+      const teamName = state.teams[res.winnerTeam].name;
+      const bonus = res.finishBonus;
+      addHistory(`${teamName} (${playerName}) ${bonus.label} +${bonus.points} poin`);
+      const popupLabel =
+        bonus.type === 'ceki' && bonus.points >= 2
+          ? '+2 CEKI PALANG BENTOR!'
+          : `+${bonus.points} ${bonus.type.toUpperCase()}!`;
+      finalizeSoloOutcomeUI(res.outcome, popupLabel);
       runPendingPlayFlight(prevHandRects);
       return;
     }
 
-    state.round.currentTurn = (seat + 1) % 4;
     saveAndRender();
     runPendingPlayFlight(prevHandRects);
     maybeCueHumanTurn(state, 0);
@@ -693,177 +779,41 @@
       return;
     }
 
-    if (state.round.phase !== 'playing' || state.round.currentTurn !== seat) return;
+    const res = Engine.applyPass(state, seat, {
+      teamHasHumanFn: (teamKey) => teamKey === 'a',
+    });
+    if (!res.ok) return;
 
-    const ends = Rules.getChainEnds(state.round.chain);
-    if (ends) {
-      const seen = new Set(state.round.passedNumbers[seat]);
-      seen.add(ends.left);
-      seen.add(ends.right);
-      state.round.passedNumbers[seat] = Array.from(seen);
-    }
-
-    state.round.consecutivePasses += 1;
-
-    if (state.round.consecutivePasses >= 4) {
-      // Skip final "Tuk Tuk" SFX on Kandang so it never collides with "Kandang!" SFX
-      const deadlock = Rules.evaluateDeadlock(state.round.hands, state.round.lastPlayedSeat);
-      handleDeadlockResult(deadlock);
+    if (res.deadlock) {
+      const dl = res.deadlockInfo;
+      const closerName = seatDisplayName(dl.closerSeat, state);
+      const leftOppName = seatDisplayName(dl.leftOpponentSeat, state);
+      if (dl.winner) {
+        const teamName = state.teams[dl.winner].name;
+        const note = dl.isTie
+          ? `seri ${dl.closerPips} vs ${dl.leftOpponentPips} biji, pembuat kandang kalah`
+          : `${closerName} ${dl.closerPips} biji vs ${leftOppName} ${dl.leftOpponentPips} biji`;
+        addHistory(`${teamName} menang kandang +${dl.points} poin (${note})`);
+      }
+      finalizeSoloOutcomeUI(res.outcome, '+2 KANDANG!');
       return;
     }
 
     sfx.playPassKnock();
     showToast(`${seatDisplayName(seat, state)} lewat!`);
-
-    state.round.currentTurn = (seat + 1) % 4;
     saveAndRender();
     maybeCueHumanTurn(state, 0);
     scheduleTurnIfAI();
   }
 
-  function handleRoundWin(winnerTeam, bonus, finishingSeat) {
-    clearAITimer();
-    state.teams[winnerTeam].score += bonus.points;
-
-    const playerName = seatDisplayName(finishingSeat, state);
-    const teamName = state.teams[winnerTeam].name;
-    addHistory(`${teamName} (${playerName}) ${bonus.label} +${bonus.points} poin`);
-    const popupLabel =
-      bonus.type === 'ceki' && bonus.points >= 2
-        ? '+2 CEKI PALANG BENTOR!'
-        : `+${bonus.points} ${bonus.type.toUpperCase()}!`;
-    FX.triggerScoreFX(bonus.points, popupLabel);
-    if (winnerTeam === 'a') {
-      sfx.playScoreWin(bonus.type, bonus.points);
-    } else {
-      if (bonus.type === 'polo' || bonus.points >= 3) sfx.playVoiceClip('polo', 0.04, 1.2);
-      else if (bonus.type === 'ceki' && bonus.points >= 2) sfx.playVoiceClip('ceki_palang_bentor', 0.04, 1.2);
-      sfx.playRoundLose();
-    }
-
-    finalizeOutcome({
-      winner: winnerTeam,
-      points: bonus.points,
-      type: bonus.type,
-      cekiLocked: typeof bonus.cekiLocked === 'boolean' ? bonus.cekiLocked : null,
-      label: bonus.label,
-      finisherName: playerName,
-      deadlock: null,
-    });
-  }
-
-  function formatHandTiles(hand) {
-    if (!Array.isArray(hand) || hand.length === 0) return '-';
-    return hand.map((tile) => `[${tile.a}|${tile.b}]`).join(' ');
-  }
-
-  function handleDeadlockResult(deadlock) {
-    clearAITimer();
-    const closerName = seatDisplayName(deadlock.closerSeat, state);
-    const leftOppName = seatDisplayName(deadlock.leftOpponentSeat, state);
-    const deadlockInfo = {
-      ...deadlock,
-      closerTiles: formatHandTiles(state.round.hands[deadlock.closerSeat]),
-      leftOpponentTiles: formatHandTiles(state.round.hands[deadlock.leftOpponentSeat]),
-    };
-
-    if (deadlockInfo.winner) {
-      state.teams[deadlockInfo.winner].score += deadlockInfo.points;
-      const teamName = state.teams[deadlockInfo.winner].name;
-      const note = deadlockInfo.isTie
-        ? `seri ${deadlockInfo.closerPips} vs ${deadlockInfo.leftOpponentPips} biji, pembuat kandang kalah`
-        : `${closerName} ${deadlockInfo.closerPips} biji vs ${leftOppName} ${deadlockInfo.leftOpponentPips} biji`;
-      addHistory(`${teamName} menang kandang +${deadlockInfo.points} poin (${note})`);
-      FX.triggerScoreFX(deadlockInfo.points, '+2 KANDANG!');
-      if (deadlockInfo.winner === 'a') {
-        sfx.playScoreWin('kandang', 2);
-      } else {
-        sfx.playVoiceClip('kandang', 0.05, 1.2);
-        sfx.playRoundLose();
-      }
-    }
-
-    finalizeOutcome({
-      winner: deadlockInfo.winner,
-      points: deadlockInfo.points,
-      type: deadlockInfo.type,
-      label: deadlockInfo.label,
-      finisherName: deadlockInfo.winnerSeat !== null ? seatDisplayName(deadlockInfo.winnerSeat, state) : null,
-      deadlock: deadlockInfo,
-    });
-  }
-
-  function finalizeOutcome(result) {
-    const scoreA = state.teams.a.score;
-    const scoreB = state.teams.b.score;
-    const target = state.setTarget;
-
-    const aWonSet = scoreA >= target && scoreA > scoreB;
-    const bWonSet = scoreB >= target && scoreB > scoreA;
-    const setWinner = aWonSet ? 'a' : bWonSet ? 'b' : null;
-
-    if (setWinner) {
-      state.teams[setWinner].matches += 1;
-      FX.triggerSetWinFX();
-      if (setWinner === 'a') sfx.playSetWin();
-      addHistory(`${state.teams[setWinner].name} memenangkan Set ${state.setNumber}!`);
-
-      if (state.matchPointTarget !== null && state.teams[setWinner].matches >= state.matchPointTarget) {
-        if (state.waitingTeams.length > 0) {
-          state.round.phase = 'set_over';
-          result.setWinner = setWinner;
-          result.matchWinner = setWinner;
-        } else {
-          state.round.phase = 'match_waiting_queue';
-          result.setWinner = setWinner;
-          result.matchWinner = setWinner;
-          addHistory(`${state.teams[setWinner].name} mencapai target ${state.matchPointTarget} match point · menunggu antrean`);
-        }
-      } else {
-        state.round.phase = 'set_over';
-        result.setWinner = setWinner;
-      }
-    } else {
-      state.round.phase = 'round_over';
-      const starterTeam = result.winner || Rules.SEAT_TEAM[state.round.starterSeat];
-      state.round.pendingStarterTeam = starterTeam;
-      result.starterTeam = starterTeam;
-      result.starterTeamHasHuman = starterTeam === 'a';
-      if (starterTeam === 'b') {
-        result.aiChosenSeat = AI.chooseTeamBStarter(state.round.hands);
-      }
-    }
-
-    state.round.lastResult = result;
-    saveAndRender();
-  }
-
   function rotateQueueAfterMatch(winnerTeam) {
-    const loserTeam = winnerTeam === 'a' ? 'b' : 'a';
-    const outgoing = state.teams[loserTeam];
-    const incoming = state.waitingTeams.shift();
-    if (!incoming) return;
-
-    state.teams[loserTeam] = {
-      name: incoming.name,
-      players: [...incoming.players],
-      avatar: incoming.avatar || '🦊',
-      score: 0,
-      matches: 0,
-    };
-    state.teams[winnerTeam].score = 0;
-    state.teams[winnerTeam].matches = 0;
-
-    state.waitingTeams.push({
-      name: outgoing.name,
-      players: [...outgoing.players],
-      avatar: outgoing.avatar || '🐻',
-    });
+    const res = Engine.rotateQueue(state, winnerTeam);
+    if (!res.ok) return;
 
     addHistory(
-      `${state.teams[winnerTeam].name} juara match! ${incoming.name} menggantikan ${outgoing.name}`
+      `${state.teams[winnerTeam].name} juara match! ${res.incoming.name} menggantikan ${res.outgoing.name}`
     );
-    showToast(`${incoming.name} masuk meja menggantikan ${outgoing.name}!`);
+    showToast(`${res.incoming.name} masuk meja menggantikan ${res.outgoing.name}!`);
     startNewSet(state.setNumber + 1);
   }
 
@@ -890,15 +840,16 @@
     }
 
     Multiplayer.saveName(playerName);
-    Multiplayer.saveWsUrl(wsUrl);
     const token = Multiplayer.getPlayerToken();
 
     onlineMeta.pendingJoinAction = { ...actionPayload, playerName, token };
+    setOnlineConnecting(true);
     showToast('Menghubungkan ke server...');
 
     Multiplayer.connect(wsUrl, {
       onOpen: (isReconnect) => {
         onlineMeta.connected = true;
+        setOnlineConnecting(false);
         if (isReconnect && onlineMeta.code) {
           Multiplayer.send({
             type: 'join_room',
@@ -913,16 +864,27 @@
         }
       },
       onMessage: handleServerMessage,
-      onWaking: (attempt) => {
-        showToast(`⏳ Menyalakan server mabar (${attempt}/5), mohon tunggu...`);
+      onPing: (rttMs) => {
+        renderPingPill(rttMs);
+      },
+      onWaking: (attempt, maxAttempts) => {
+        showToast(`⏳ Menyalakan server mabar (${attempt}/${maxAttempts || 12}), mohon tunggu...`);
+      },
+      onConnectFailed: (reason) => {
+        setOnlineConnecting(false);
+        onlineMeta.connected = false;
+        renderPingPill(null);
+        showToast(reason || 'Server tidak merespons. Coba lagi beberapa saat.');
       },
       onClose: (intentional) => {
         onlineMeta.connected = false;
+        renderPingPill(null);
         if (!intentional && mode === 'online') {
           showToast('Koneksi terputus, mencoba menyambung ulang...');
         }
       },
       onError: (msg) => {
+        setOnlineConnecting(false);
         showToast(msg || 'Gagal terhubung ke server.');
       },
       shouldReconnect: () => mode === 'online' && Boolean(onlineMeta.code),
@@ -934,12 +896,21 @@
     if (msg.type === 'pong') return;
 
     if (msg.type === 'error') {
+      setOnlineConnecting(false);
       const errText = msg.message || 'Terjadi kesalahan.';
       if (/room tidak ditemukan|sudah penuh/i.test(errText)) {
         Multiplayer.clearActiveRoom();
         renderRejoinBanner();
       }
       showToast(errText);
+      return;
+    }
+
+    if (msg.type === 'kicked') {
+      prevOnlineSnapshot = null;
+      Multiplayer.clearActiveRoom();
+      exitOnlineToSetup();
+      showToast(msg.message || 'Kamu dikeluarkan dari room oleh Host.');
       return;
     }
 
@@ -953,16 +924,18 @@
       const lbl = String(msg.label || '').toLowerCase();
       const kind = lbl.includes('polo') ? 'polo' : lbl.includes('kandang') ? 'kandang' : lbl.includes('ceki') ? 'ceki' : 'biasa';
       const displayLabel = kind === 'ceki' && pts >= 2 ? '+2 CEKI PALANG BENTOR!' : msg.label;
+      const myTeam = onlineMeta.mySeat >= 0 ? Rules.SEAT_TEAM[onlineMeta.mySeat] : null;
+      const isWinner = !myTeam || !msg.winner || msg.winner === myTeam;
       FX.triggerScoreFX(pts, displayLabel);
-      if (msg.setWin) {
+      if (msg.setWin && isWinner) {
         FX.triggerSetWinFX();
-        if (kind === 'polo' || pts >= 3) sfx.playVoiceClip('polo', 0.04, 1.25);
-        else if (kind === 'kandang') sfx.playVoiceClip('kandang', 0.05, 1.25);
-        else if (kind === 'ceki' && pts >= 2) sfx.playVoiceClip('ceki_palang_bentor', 0.04, 1.25);
-        sfx.playSetWin();
-      } else {
-        sfx.playScoreWin(kind, pts);
       }
+      playOutcomeAudio({
+        won: isWinner,
+        type: kind,
+        points: pts,
+        setWin: Boolean(msg.setWin),
+      });
       return;
     }
 
@@ -974,6 +947,7 @@
 
     if (msg.type === 'room_joined') {
       clearAITimer();
+      setOnlineConnecting(false);
       selectedTileId = null;
       const wasQueued = Boolean(onlineMeta.inJoinQueue);
       prevOnlineSnapshot = null;
@@ -1070,12 +1044,25 @@
 
         if (
           prev.phase === 'playing' &&
-          (nextState.round.phase === 'round_over' || nextState.round.phase === 'set_over') &&
+          (nextState.round.phase === 'round_over' ||
+            nextState.round.phase === 'set_over' ||
+            nextState.round.phase === 'match_waiting_queue') &&
           nextState.round.lastResult &&
-          nextState.round.lastResult.winner &&
-          nextState.round.lastResult.winner !== Rules.SEAT_TEAM[nextMySeat]
+          nextMySeat >= 0
         ) {
-          sfx.playRoundLose();
+          const res = nextState.round.lastResult;
+          const myTeam = Rules.SEAT_TEAM[nextMySeat];
+          recordRoundStatOnce({
+            mode: 'online',
+            roomCode: msg.code,
+            setNumber: nextState.setNumber,
+            roundNumber: nextState.roundNumber,
+            won: res.winner === myTeam,
+            type: res.type,
+            points: res.points,
+            cekiLocked: res.cekiLocked,
+            setWon: res.setWinner === myTeam,
+          });
         }
       }
 
@@ -1114,11 +1101,15 @@
     }
   }
 
-  function exitOnlineToSetup() {
+  function exitOnlineToSetup({ keepClosingSocket = false } = {}) {
     if (Anim) Anim.cancelDeal();
     draggingPlayTileId = null;
+    renamingBotSeat = null;
+    setOnlineConnecting(false);
     resetCustomHandOrder();
-    Multiplayer.disconnect();
+    if (!keepClosingSocket) {
+      Multiplayer.disconnect();
+    }
     mode = 'solo';
     onlineMeta = {
       code: null,
@@ -1132,6 +1123,7 @@
       serverState: null,
       pendingJoinAction: null,
     };
+    renderPingPill(null);
     selectedTileId = null;
     $('#settingsBackdrop').hidden = true;
     $('#drawerBackdrop').hidden = true;
@@ -1251,11 +1243,10 @@
           offPill.className = 'seat-pill offline';
           offPill.textContent = 'OFFLINE';
           foot.appendChild(offPill);
-        }
-        if (!occ.isHost && !isMe && occ.connected) {
+        } else if (!occ.isHost) {
           const readyPill = document.createElement('span');
-          readyPill.className = 'seat-pill';
-          readyPill.textContent = 'SIAP';
+          readyPill.className = `seat-pill ${occ.ready ? 'ready' : 'not-ready'}`;
+          readyPill.textContent = occ.ready ? 'SIAP' : 'BELUM SIAP';
           foot.appendChild(readyPill);
         }
       } else {
@@ -1271,6 +1262,83 @@
       }
 
       card.append(topRow, nameEl, foot);
+
+      // Host inline controls (no window.prompt)
+      if (onlineMeta.isHost && isOccupied && !isMe) {
+        const hostActions = document.createElement('div');
+        hostActions.className = 'mini-seat-host-actions';
+        if (occ.connected) {
+          const makeHostBtn = document.createElement('button');
+          makeHostBtn.type = 'button';
+          makeHostBtn.className = 'btn-seat-mini';
+          makeHostBtn.textContent = 'Jadikan Host';
+          makeHostBtn.addEventListener('click', () => {
+            sfx.playUiClick();
+            Multiplayer.send({ type: 'transfer_host', seat: cSeat });
+          });
+          hostActions.appendChild(makeHostBtn);
+        }
+        const kickBtn = document.createElement('button');
+        kickBtn.type = 'button';
+        kickBtn.className = 'btn-seat-mini danger';
+        kickBtn.textContent = 'Keluarkan';
+        kickBtn.addEventListener('click', () => {
+          sfx.playUiClick();
+          Multiplayer.send({ type: 'kick_seat', seat: cSeat });
+        });
+        hostActions.appendChild(kickBtn);
+        card.appendChild(hostActions);
+      } else if (onlineMeta.isHost && !isOccupied) {
+        if (renamingBotSeat === cSeat) {
+          const row = document.createElement('div');
+          row.className = 'bot-rename-row';
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.maxLength = 16;
+          input.value = (occ && occ.name) || teamObj.players[Rules.SEAT_PLAYER_INDEX[cSeat]] || '';
+          input.setAttribute('aria-label', 'Nama bot baru');
+          const saveBtn = document.createElement('button');
+          saveBtn.type = 'button';
+          saveBtn.className = 'btn-seat-mini';
+          saveBtn.textContent = 'Simpan';
+          const submitRename = () => {
+            const nextName = input.value.trim();
+            renamingBotSeat = null;
+            if (nextName) {
+              Multiplayer.send({ type: 'rename_bot', seat: cSeat, name: nextName });
+            } else {
+              renderLobby();
+            }
+          };
+          saveBtn.addEventListener('click', submitRename);
+          input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              submitRename();
+            } else if (e.key === 'Escape') {
+              renamingBotSeat = null;
+              renderLobby();
+            }
+          });
+          row.append(input, saveBtn);
+          card.appendChild(row);
+          window.setTimeout(() => input.focus(), 0);
+        } else {
+          const hostActions = document.createElement('div');
+          hostActions.className = 'mini-seat-host-actions';
+          const renameBtn = document.createElement('button');
+          renameBtn.type = 'button';
+          renameBtn.className = 'btn-seat-mini';
+          renameBtn.textContent = `Rename Bot (${(occ && occ.name) || teamObj.players[Rules.SEAT_PLAYER_INDEX[cSeat]]})`;
+          renameBtn.addEventListener('click', () => {
+            renamingBotSeat = cSeat;
+            renderLobby();
+          });
+          hostActions.appendChild(renameBtn);
+          card.appendChild(hostActions);
+        }
+      }
+
       container.appendChild(card);
     });
 
@@ -1293,6 +1361,7 @@
       syncInput(form.setTarget, s.setTarget);
       syncInput(form.matchPointTarget, s.matchPointTarget ?? '');
       syncInput(form.aiSpeed, s.aiSpeed);
+      syncInput(form.aiLevel, s.aiLevel || 'normal');
       syncInput(form.turnTimeoutSec, String(s.turnTimeoutSec || 0));
     }
 
@@ -1302,6 +1371,7 @@
       const targetBadge = $('#guestTargetBadge');
       const mpBadge = $('#guestMatchPointBadge');
       const speedBadge = $('#guestAiSpeedBadge');
+      const levelBadge = $('#guestAiLevelBadge');
       const timerBadge = $('#guestTurnTimerBadge');
       if (aBadge) aBadge.textContent = `${s.teams.a.avatar} ${s.teams.a.name}`;
       if (bBadge) bBadge.textContent = `${s.teams.b.avatar} ${s.teams.b.name}`;
@@ -1314,6 +1384,9 @@
       if (speedBadge) {
         speedBadge.textContent = `Bot: ${AI_SPEED_LABELS[s.aiSpeed] || 'Normal'}`;
       }
+      if (levelBadge) {
+        levelBadge.textContent = `Level AI: ${AI_LEVEL_LABELS[s.aiLevel] || 'Normal'}`;
+      }
       if (timerBadge) {
         const sec = Number(s.turnTimeoutSec || 0);
         timerBadge.textContent = sec > 0 ? `Giliran: ${sec} detik` : 'Giliran: Bebas';
@@ -1323,7 +1396,15 @@
     const humanCount = onlineMeta.seats.filter((seat) => seat && seat.occupied).length;
     const botCount = 4 - humanCount;
     const startBtn = $('#lobbyStartBtn');
+    const readyBtn = $('#lobbyReadyBtn');
     const waitMsg = $('#lobbyWaitMsg');
+    if (readyBtn) {
+      const mySeatObj = onlineMeta.seats[onlineMeta.mySeat];
+      const isReady = Boolean(mySeatObj && mySeatObj.ready);
+      readyBtn.hidden = isHost;
+      readyBtn.classList.toggle('is-ready', isReady);
+      readyBtn.textContent = isReady ? '✓ Siap!' : 'Siap Main';
+    }
     if (startBtn && waitMsg) {
       startBtn.hidden = !isHost;
       waitMsg.hidden = isHost;
@@ -1471,7 +1552,8 @@
         }
       });
 
-      const nextSide = bestSlot.dataset.side || 'left';
+      const nextSide =
+        bestSlot.dataset.side || (bestSlot.classList.contains('center-slot') ? 'center' : 'left');
       if (nextSide !== hoveredSide) {
         hoveredSide = nextSide;
         sfx.playCardDealTick(nextSide === 'left' ? 1 : 4);
@@ -1861,13 +1943,16 @@
         ? `Ronde Pembuka Set ${active.setNumber}: Wajib Balak ${mandatory}|${mandatory}`
         : `Meja Kosong · Giliran ${seatDisplayName(active.round.starterSeat, active)}`;
 
-    const lastIndex =
-      chain.length > 0 && active.round.lastPlayedSeat !== null
-        ? chain.reduce(
-            (idx, node, i) => (node.playedBy === active.round.lastPlayedSeat ? i : idx),
-            -1
-          )
-        : -1;
+    let lastIndex = -1;
+    if (chain.length > 0 && active.round.lastPlayedTileId) {
+      lastIndex = chain.findIndex((node) => node.id === active.round.lastPlayedTileId);
+    }
+    if (lastIndex === -1 && chain.length > 0 && active.round.lastPlayedSeat !== null) {
+      lastIndex = chain.reduce(
+        (idx, node, i) => (node.playedBy === active.round.lastPlayedSeat ? i : idx),
+        -1
+      );
+    }
 
     Board.renderBoard(arenaEl, chain, active.round.anchorIndex, {
       lastIndex,
@@ -2066,6 +2151,7 @@
       });
     }
     $('#emptyHistoryMsg').hidden = active.history.length > 0;
+    renderStatsPane();
   }
 
   function renderResultModal() {
@@ -2185,6 +2271,7 @@
     const picker = $('#starterPicker');
     const aiNote = $('#starterAiNote');
     const queueBtn = $('#resultOpenQueueBtn');
+    const rematchBtn = $('#resultRematchBtn');
     const nextBtn = $('#resultNextBtn');
 
     if (phase === 'set_over' || phase === 'match_waiting_queue') {
@@ -2200,12 +2287,14 @@
         aiNote.hidden = false;
         aiNote.textContent = 'Menunggu Host melanjutkan ke Set berikutnya...';
         queueBtn.hidden = true;
+        if (rematchBtn) rematchBtn.hidden = true;
         nextBtn.hidden = true;
         return;
       }
 
       aiNote.hidden = true;
       nextBtn.hidden = false;
+      if (rematchBtn) rematchBtn.hidden = !res.matchWinner;
       if (phase === 'match_waiting_queue') {
         queueBtn.hidden = false;
         nextBtn.textContent = 'Lanjut Rematch (Tanpa Ganti)';
@@ -2222,6 +2311,7 @@
 
     // Round over within the same set
     queueBtn.hidden = true;
+    if (rematchBtn) rematchBtn.hidden = true;
     $('#resultBadge').textContent = res.winner ? `+${res.points} ${res.type.toUpperCase()}` : 'SERI 0 POIN';
     $('#resultTitle').textContent = res.winner
       ? `${active.teams[res.winner].name} Menang Ronde ${active.roundNumber}!`
@@ -2540,6 +2630,8 @@
       state.setTarget = Math.max(1, Math.min(999, Number.parseInt(data.get('setTarget'), 10) || 10));
       const mp = String(data.get('matchPointTarget') || '').trim();
       state.matchPointTarget = mp ? Math.max(1, Math.min(99, Number.parseInt(mp, 10) || 1)) : null;
+      const aiLvl = String(data.get('aiLevel') || 'normal');
+      state.aiLevel = ['easy', 'normal', 'pro'].includes(aiLvl) ? aiLvl : 'normal';
       state.setupComplete = true;
 
       Storage.requestWakeLock();
@@ -2580,8 +2672,14 @@
 
     $('#leaveLobbyBtn').addEventListener('click', () => {
       Multiplayer.clearActiveRoom();
-      Multiplayer.send({ type: 'leave_room' });
-      exitOnlineToSetup();
+      Multiplayer.sendAndDisconnect({ type: 'leave_room' });
+      exitOnlineToSetup({ keepClosingSocket: true });
+    });
+
+    $('#lobbyReadyBtn')?.addEventListener('click', () => {
+      if (mode !== 'online' || onlineMeta.isHost) return;
+      sfx.playUiClick();
+      Multiplayer.send({ type: 'toggle_ready' });
     });
 
     const lobbyForm = $('#lobbySettingsForm');
@@ -2596,6 +2694,7 @@
         setTarget: lobbyForm.setTarget.value,
         matchPointTarget: lobbyForm.matchPointTarget.value,
         aiSpeed: lobbyForm.aiSpeed.value,
+        aiLevel: lobbyForm.aiLevel ? lobbyForm.aiLevel.value : 'normal',
         turnTimeoutSec: Number(lobbyForm.turnTimeoutSec.value) || 0,
       });
     });
@@ -2612,6 +2711,7 @@
         setTarget: lobbyForm.setTarget.value,
         matchPointTarget: lobbyForm.matchPointTarget.value,
         aiSpeed: lobbyForm.aiSpeed.value,
+        aiLevel: lobbyForm.aiLevel ? lobbyForm.aiLevel.value : 'normal',
         turnTimeoutSec: Number(lobbyForm.turnTimeoutSec.value) || 0,
       });
       Multiplayer.send({ type: 'start_game' });
@@ -2739,6 +2839,18 @@
       startNextRound(nextStarter);
     });
 
+    $('#resultRematchBtn')?.addEventListener('click', () => {
+      if (mode === 'online') {
+        if (onlineMeta.isHost) Multiplayer.send({ type: 'rematch' });
+        return;
+      }
+      state.teams.a.matches = 0;
+      state.teams.b.matches = 0;
+      state.history = [];
+      state.timer = { elapsedMs: 0, running: true, startedAt: Date.now() };
+      startNewSet(1);
+    });
+
     $('#resultOpenQueueBtn').addEventListener('click', () => {
       openDrawer('queue');
     });
@@ -2749,9 +2861,14 @@
       $('#infoPane').hidden = tab !== 'info';
       $('#queuePane').hidden = tab !== 'queue';
       $('#historyPane').hidden = tab !== 'history';
+      const statsPane = $('#statsPane');
+      if (statsPane) statsPane.hidden = tab !== 'stats';
       $('#tabInfoBtn').classList.toggle('active', tab === 'info');
       $('#tabQueueBtn').classList.toggle('active', tab === 'queue');
       $('#tabHistoryBtn').classList.toggle('active', tab === 'history');
+      const tabStatsBtn = $('#tabStatsBtn');
+      if (tabStatsBtn) tabStatsBtn.classList.toggle('active', tab === 'stats');
+      if (tab === 'stats') renderStatsPane();
     }
 
     $('#menuBtn').addEventListener('click', () => openDrawer('info'));
@@ -2759,6 +2876,18 @@
     $('#tabInfoBtn').addEventListener('click', () => openDrawer('info'));
     $('#tabQueueBtn').addEventListener('click', () => openDrawer('queue'));
     $('#tabHistoryBtn').addEventListener('click', () => openDrawer('history'));
+    $('#tabStatsBtn')?.addEventListener('click', () => openDrawer('stats'));
+    $('#resetStatsBtn')?.addEventListener('click', () => {
+      openConfirm(
+        'Reset Statistik?',
+        'Semua rekor ronde, win-rate, streak, dan hasil terakhir di perangkat ini akan dihapus.',
+        () => {
+          Storage.resetStats();
+          renderStatsPane();
+          showToast('Statistik direset.');
+        }
+      );
+    });
     $('#closeDrawerBtn').addEventListener('click', () => {
       $('#drawerBackdrop').hidden = true;
     });
@@ -2818,6 +2947,10 @@
       form.setTarget.value = active.setTarget;
       form.matchPointTarget.value = active.matchPointTarget ?? '';
       form.aiSpeed.value = active.aiSpeed;
+      if (form.aiLevel) {
+        form.aiLevel.value = active.aiLevel || 'normal';
+        form.aiLevel.disabled = !canEdit;
+      }
       if (form.turnTimeoutSec) {
         form.turnTimeoutSec.value = String(active.turnTimeoutSec || 0);
         form.turnTimeoutSec.disabled = !canEdit;
@@ -2853,6 +2986,9 @@
     $('#closeSettingsBtn').addEventListener('click', () => {
       $('#settingsBackdrop').hidden = true;
     });
+    $('#settingsBackdrop').addEventListener('click', (e) => {
+      if (e.target === $('#settingsBackdrop')) $('#settingsBackdrop').hidden = true;
+    });
 
     $('#settingsForm').addEventListener('submit', (e) => {
       e.preventDefault();
@@ -2869,6 +3005,7 @@
           setTarget: f.setTarget.value,
           matchPointTarget: f.matchPointTarget.value,
           aiSpeed: f.aiSpeed.value,
+          aiLevel: f.aiLevel ? f.aiLevel.value : 'normal',
           turnTimeoutSec: f.turnTimeoutSec ? Number(f.turnTimeoutSec.value) || 0 : 0,
         });
         $('#settingsBackdrop').hidden = true;
@@ -2894,6 +3031,9 @@
       const mp = f.matchPointTarget.value.trim();
       state.matchPointTarget = mp ? Math.max(1, Math.min(99, Number.parseInt(mp, 10) || 1)) : null;
       state.aiSpeed = f.aiSpeed.value;
+      if (f.aiLevel && ['easy', 'normal', 'pro'].includes(f.aiLevel.value)) {
+        state.aiLevel = f.aiLevel.value;
+      }
 
       $('#settingsBackdrop').hidden = true;
       saveAndRender();
@@ -2940,8 +3080,8 @@
         'Kursimu akan digantikan Bot AI jika pertandingan masih berjalan.',
         () => {
           Multiplayer.clearActiveRoom();
-          Multiplayer.send({ type: 'leave_room' });
-          exitOnlineToSetup();
+          Multiplayer.sendAndDisconnect({ type: 'leave_room' });
+          exitOnlineToSetup({ keepClosingSocket: true });
         }
       );
     });
@@ -2954,6 +3094,12 @@
     $('#closeRulesBtn').addEventListener('click', () => {
       $('#rulesBackdrop').hidden = true;
     });
+    $('#rulesBackdrop').addEventListener('click', (e) => {
+      if (e.target === $('#rulesBackdrop')) $('#rulesBackdrop').hidden = true;
+    });
+    $('#confirmBackdrop').addEventListener('click', (e) => {
+      if (e.target === $('#confirmBackdrop')) $('#confirmCancelBtn')?.click();
+    });
     $('#fullscreenBtn').addEventListener('click', async () => {
       try {
         if (!document.fullscreenElement) {
@@ -2963,6 +3109,23 @@
         }
       } catch {
         // Ignore fullscreen API rejection on unsupported browsers.
+      }
+    });
+
+    // Keyboard Escape closes topmost overlay/modal
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const confirmBackdrop = $('#confirmBackdrop');
+      if (confirmBackdrop && !confirmBackdrop.hidden) {
+        $('#confirmCancelBtn')?.click();
+        return;
+      }
+      for (const sel of ['#rulesBackdrop', '#wsServerBackdrop', '#settingsBackdrop', '#drawerBackdrop', '#emotePopover']) {
+        const el = $(sel);
+        if (el && !el.hidden) {
+          el.hidden = true;
+          return;
+        }
       }
     });
   }
@@ -2997,6 +3160,7 @@
     loadSavedBgTheme();
     bindEvents();
     hydrateOnlineInputsFromUrl();
+    registerServiceWorker();
     sfx.setBgmActive(true);
     syncAudioUI();
     render();

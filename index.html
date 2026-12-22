@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0c3b2a" />
     <title>Domino Team — 2 vs 2</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/icon-192.svg" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="stylesheet" href="styles.css" />
   </head>
@@ -128,6 +130,14 @@
                   Target match point (rotasi antrean)
                   <input name="matchPointTarget" type="number" min="1" max="99" placeholder="Tanpa batas" inputmode="numeric" />
                 </label>
+                <label>
+                  Level AI
+                  <select name="aiLevel">
+                    <option value="easy">Santai</option>
+                    <option value="normal" selected>Normal</option>
+                    <option value="pro">Pro</option>
+                  </select>
+                </label>
               </div>
 
               <p class="setup-copy setup-rule-hint">
@@ -242,6 +252,13 @@
                 <option value="slow">Santai (1.2s)</option>
               </select>
             </label>
+            <label>Level AI
+              <select name="aiLevel">
+                <option value="easy">Santai</option>
+                <option value="normal" selected>Normal</option>
+                <option value="pro">Pro</option>
+              </select>
+            </label>
             <label>Batas Giliran
               <select name="turnTimeoutSec">
                 <option value="0">Bebas</option>
@@ -258,12 +275,14 @@
               <span class="guest-badge" id="guestTargetBadge">Target Set: 10</span>
               <span class="guest-badge" id="guestMatchPointBadge">Match Point: Tanpa batas</span>
               <span class="guest-badge" id="guestAiSpeedBadge">Bot: Normal</span>
+              <span class="guest-badge" id="guestAiLevelBadge">Level AI: Normal</span>
               <span class="guest-badge" id="guestTurnTimerBadge">Giliran: Bebas</span>
             </div>
           </div>
 
           <div class="lobby-footer">
             <button class="btn-gold setup-submit" id="lobbyStartBtn" type="submit">Mulai Pertandingan</button>
+            <button class="btn-ready-toggle" id="lobbyReadyBtn" type="button" hidden>Siap Main</button>
             <p class="lobby-wait-msg" id="lobbyWaitMsg" hidden>Menunggu Host memulai pertandingan...</p>
           </div>
         </form>
@@ -279,6 +298,10 @@
           <div class="balak-pill" id="balakBadge" title="Balak wajib pembuka set">
             <span class="balak-mini" id="balakMini">6|6</span>
           </div>
+          <span class="ping-pill" id="onlinePingPill" hidden title="Latensi koneksi server mabar">
+            <i class="ping-dot" aria-hidden="true"></i>
+            <span id="onlinePingText">--ms</span>
+          </span>
         </div>
 
         <button class="score-pill" id="scorePillBtn" type="button" aria-label="Buka ringkasan skor & menu">
@@ -434,6 +457,7 @@
             <button class="tab-btn active" id="tabInfoBtn" type="button">Skor</button>
             <button class="tab-btn" id="tabQueueBtn" type="button">Antrean <b id="queueCount">0</b></button>
             <button class="tab-btn" id="tabHistoryBtn" type="button">Riwayat</button>
+            <button class="tab-btn" id="tabStatsBtn" type="button">Stat</button>
           </div>
           <button class="btn-icon" id="closeDrawerBtn" type="button" aria-label="Tutup panel">×</button>
         </div>
@@ -537,6 +561,29 @@
           <ol id="historyList" class="history-list"></ol>
           <p id="emptyHistoryMsg" class="empty-msg">Belum ada catatan ronde.</p>
         </div>
+
+        <div class="drawer-body" id="statsPane" hidden>
+          <div class="stats-grid">
+            <div class="stat-card"><small>Total Ronde</small><strong id="statRoundsPlayed">0</strong></div>
+            <div class="stat-card"><small>Win Rate</small><strong id="statWinRate">0%</strong></div>
+            <div class="stat-card"><small>Menang Set</small><strong id="statSetsWon">0</strong></div>
+            <div class="stat-card"><small>Streak Terbaik</small><strong id="statBestStreak">0</strong></div>
+          </div>
+          <ul class="stats-breakdown">
+            <li><span>Menang Biasa (+1)</span><b id="statBiasaWins">0</b></li>
+            <li><span>Ceki Biasa (+1)</span><b id="statCekiBiasaWins">0</b></li>
+            <li><span>Ceki Palang Bentor (+2)</span><b id="statCekiLockedWins">0</b></li>
+            <li><span>Menang Kandang (+2)</span><b id="statKandangWins">0</b></li>
+            <li><span>Menang Polo (+3)</span><b id="statPoloWins">0</b></li>
+            <li><span>Streak Aktif</span><b id="statCurrentStreak">0</b></li>
+          </ul>
+          <h4 class="queue-heading">Hasil Terakhir</h4>
+          <ul id="statRecentList" class="stats-recent-list"></ul>
+          <p id="emptyStatsMsg" class="empty-msg">Belum ada statistik ronde tercatat.</p>
+          <div class="stats-footer">
+            <button class="btn-danger-muted" id="resetStatsBtn" type="button">Reset Statistik</button>
+          </div>
+        </div>
       </section>
     </aside>
 
@@ -586,6 +633,7 @@
 
         <div class="modal-actions" id="resultActions">
           <button class="btn-outline" id="resultOpenQueueBtn" type="button" hidden>Tambah Antrean</button>
+          <button class="btn-outline" id="resultRematchBtn" type="button" hidden>Rematch Baru</button>
           <button class="btn-gold" id="resultNextBtn" type="button">Ronde Berikutnya</button>
         </div>
       </section>
@@ -644,6 +692,13 @@
               <option value="fast">Cepat (0.35s)</option>
               <option value="normal">Normal (0.75s)</option>
               <option value="slow">Santai (1.2s)</option>
+            </select>
+          </label>
+          <label>Level AI
+            <select name="aiLevel">
+              <option value="easy">Santai</option>
+              <option value="normal" selected>Normal</option>
+              <option value="pro">Pro</option>
             </select>
           </label>
           <label id="settingsTurnTimerLabel" hidden>Batas Giliran
@@ -772,9 +827,10 @@
       </section>
     </div>
 
-    <script src="js/storage.js" defer></script>
     <script src="js/rules.js" defer></script>
     <script src="js/ai.js" defer></script>
+    <script src="js/engine.js" defer></script>
+    <script src="js/storage.js" defer></script>
     <script src="js/fx.js" defer></script>
     <script src="js/sound.js" defer></script>
     <script src="js/board.js" defer></script>

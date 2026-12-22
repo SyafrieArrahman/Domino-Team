@@ -81,10 +81,19 @@
     return map;
   }
 
+  function prefersReducedMotion() {
+    return Boolean(
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+  }
+
   /**
    * Smooth FLIP transition for tiles inside #humanHand using pre-captured rects
    */
   function playHandFLIP(handEl, prevRects, duration = 260) {
+    if (prefersReducedMotion()) return;
     if (!handEl || !prevRects || prevRects.size === 0) return;
     const nodes = Array.from(handEl.querySelectorAll('[data-tile-id]'));
     nodes.forEach((el) => {
@@ -120,6 +129,19 @@
   function playDealSequence({ arenaEl, handEl, sfx, onComplete }) {
     cancelDeal();
     if (!arenaEl || !handEl) {
+      if (onComplete) onComplete();
+      return;
+    }
+
+    if (prefersReducedMotion()) {
+      [0, 1, 2, 3].forEach((v) => {
+        const el = document.getElementById(`seat${v}Count`);
+        if (el) el.textContent = '7';
+      });
+      handEl.classList.remove('is-dealing');
+      handEl.querySelectorAll('.hand-tile-wrap').forEach((w) => {
+        w.classList.remove('is-hidden-slot', 'is-face-down', 'is-flipping');
+      });
       if (onComplete) onComplete();
       return;
     }
@@ -358,7 +380,7 @@
     fromHumanHand = false,
     onImpact,
   }) {
-    if (!fromRect || !targetTileEl) {
+    if (!fromRect || !targetTileEl || prefersReducedMotion()) {
       if (onImpact) onImpact();
       return;
     }
