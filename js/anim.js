@@ -369,41 +369,90 @@
   function triggerBoardSlamShake(slamTier) {
     const arenaEl = document.getElementById('boardArena');
     if (!arenaEl) return;
-    arenaEl.classList.remove('slam-shake', 'slam-shake-heavy');
+    arenaEl.classList.remove('slam-shake', 'slam-shake-heavy', 'slam-shake-epic');
     void arenaEl.offsetWidth;
-    const cls = slamTier >= 1 ? 'slam-shake-heavy' : 'slam-shake';
+    const cls = slamTier >= 2 ? 'slam-shake-epic' : slamTier >= 1 ? 'slam-shake-heavy' : 'slam-shake';
     arenaEl.classList.add(cls);
     window.clearTimeout(boardShakeTimer);
     boardShakeTimer = window.setTimeout(() => {
-      arenaEl.classList.remove('slam-shake', 'slam-shake-heavy');
+      arenaEl.classList.remove('slam-shake', 'slam-shake-heavy', 'slam-shake-epic');
       boardShakeTimer = null;
-    }, slamTier >= 2 ? 280 : slamTier >= 1 ? 240 : 190);
+    }, slamTier >= 2 ? 480 : slamTier >= 1 ? 250 : 190);
   }
 
   function spawnSlamImpactFX(layer, cx, cy, slamTier) {
+    // Epic finishing card: warm golden flash disc + 12 radial starburst spikes + triple shockwaves
+    if (slamTier >= 2) {
+      const flashDisc = document.createElement('div');
+      flashDisc.className = 'slam-flash-burst';
+      flashDisc.style.left = `${cx}px`;
+      flashDisc.style.top = `${cy}px`;
+      layer.appendChild(flashDisc);
+      window.setTimeout(() => flashDisc.remove(), 520);
+
+      const rayCount = 12;
+      for (let r = 0; r < rayCount; r += 1) {
+        const ray = document.createElement('span');
+        ray.className = 'slam-ray';
+        const deg = (360 / rayCount) * r + (Math.random() - 0.5) * 10;
+        const len = 36 + (r % 2) * 20 + Math.round(Math.random() * 14);
+        ray.style.left = `${cx}px`;
+        ray.style.top = `${cy}px`;
+        ray.style.width = `${len}px`;
+        layer.appendChild(ray);
+        if (typeof ray.animate === 'function') {
+          const anim = ray.animate(
+            [
+              { opacity: 0.98, transform: `translate(0, -50%) rotate(${deg}deg) translateX(10px) scaleX(0.35)` },
+              { opacity: 0.9, transform: `translate(0, -50%) rotate(${deg}deg) translateX(42px) scaleX(1.15)`, offset: 0.4 },
+              { opacity: 0, transform: `translate(0, -50%) rotate(${deg}deg) translateX(88px) scaleX(0.2)` },
+            ],
+            { duration: 380 + (r % 3) * 45, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' }
+          );
+          anim.onfinish = () => ray.remove();
+          anim.oncancel = () => ray.remove();
+          window.setTimeout(() => ray.remove(), 560);
+        } else {
+          ray.remove();
+        }
+      }
+    }
+
     const primary = document.createElement('div');
-    primary.className = `tile-impact-ring${slamTier >= 1 ? ' is-double' : ''}${slamTier >= 2 ? ' is-heavy' : ''}`;
+    primary.className = `tile-impact-ring${slamTier >= 1 ? ' is-double' : ''}${slamTier >= 2 ? ' is-heavy is-finisher' : ''}`;
     primary.style.left = `${cx}px`;
     primary.style.top = `${cy}px`;
     layer.appendChild(primary);
-    window.setTimeout(() => primary.remove(), 460);
+    window.setTimeout(() => primary.remove(), slamTier >= 2 ? 620 : 460);
 
     // Secondary delayed shockwave ring for punchy table slam feel
     const secondary = document.createElement('div');
-    secondary.className = `tile-impact-ring is-secondary${slamTier >= 1 ? ' is-double' : ''}${slamTier >= 2 ? ' is-heavy' : ''}`;
+    secondary.className = `tile-impact-ring is-secondary${slamTier >= 1 ? ' is-double' : ''}${slamTier >= 2 ? ' is-heavy is-finisher' : ''}`;
     secondary.style.left = `${cx}px`;
     secondary.style.top = `${cy}px`;
     layer.appendChild(secondary);
-    window.setTimeout(() => secondary.remove(), 560);
+    window.setTimeout(() => secondary.remove(), slamTier >= 2 ? 720 : 560);
 
-    // Subtle felt dust / golden sparks radiating from impact point
-    const dustCount = slamTier >= 2 ? 14 : slamTier >= 1 ? 10 : 6;
-    const baseDist = slamTier >= 2 ? 54 : slamTier >= 1 ? 42 : 30;
+    // Tertiary mega shockwave ring exclusively on finishing card slam
+    if (slamTier >= 2) {
+      const tertiary = document.createElement('div');
+      tertiary.className = 'tile-impact-ring is-tertiary is-finisher';
+      tertiary.style.left = `${cx}px`;
+      tertiary.style.top = `${cy}px`;
+      layer.appendChild(tertiary);
+      window.setTimeout(() => tertiary.remove(), 840);
+    }
+
+    // Felt dust & golden sparks radiating from impact point
+    const dustCount = slamTier >= 2 ? 28 : slamTier >= 1 ? 10 : 6;
+    const baseDist = slamTier >= 2 ? 96 : slamTier >= 1 ? 42 : 30;
     for (let i = 0; i < dustCount; i += 1) {
       const dot = document.createElement('span');
-      const isGold = slamTier >= 1 && (slamTier >= 2 ? i % 2 === 0 : i % 3 === 0);
+      const isGold = slamTier >= 1 && (slamTier >= 2 ? i % 3 !== 0 : i % 3 === 0);
       dot.className = `slam-dust${isGold ? ' is-gold' : ''}`;
-      const size = isGold ? 4 + (i % 3) : 3 + (i % 2) * 1.5;
+      const size = slamTier >= 2
+        ? (isGold ? 5 + (i % 4) : 3.5 + (i % 3))
+        : (isGold ? 4 + (i % 3) : 3 + (i % 2) * 1.5);
       dot.style.width = `${size}px`;
       dot.style.height = `${size}px`;
       dot.style.left = `${cx - size / 2}px`;
@@ -411,16 +460,16 @@
       layer.appendChild(dot);
 
       const angle = (Math.PI * 2 * i) / dustCount + (Math.random() - 0.5) * 0.42;
-      const dist = baseDist * (0.65 + Math.random() * 0.65);
+      const dist = baseDist * (0.55 + Math.random() * 0.78);
       const tx = Math.cos(angle) * dist;
-      const ty = Math.sin(angle) * dist * 0.78 - (Math.random() * 5);
-      const dur = 260 + Math.round(Math.random() * 140);
+      const ty = Math.sin(angle) * dist * 0.82 - (Math.random() * (slamTier >= 2 ? 14 : 5));
+      const dur = slamTier >= 2 ? 420 + Math.round(Math.random() * 240) : 260 + Math.round(Math.random() * 140);
 
       if (typeof dot.animate === 'function') {
         const anim = dot.animate(
           [
-            { opacity: isGold ? 0.95 : 0.7, transform: 'translate(0, 0) scale(1.15)' },
-            { opacity: 0, transform: `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(0.25)` },
+            { opacity: isGold ? 1 : 0.78, transform: 'translate(0, 0) scale(1.25)' },
+            { opacity: 0, transform: `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(0.2)` },
           ],
           { duration: dur, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' }
         );
@@ -436,9 +485,9 @@
   function jostleNearbyTiles(targetTileEl, cx, cy, slamTier) {
     const stage = targetTileEl && targetTileEl.closest('.board-stage');
     if (!stage) return;
-    const maxDist = slamTier >= 2 ? 320 : slamTier >= 1 ? 260 : 210;
-    const maxPush = slamTier >= 2 ? 5.2 : slamTier >= 1 ? 3.8 : 2.2;
-    const maxRot = slamTier >= 2 ? 4.5 : slamTier >= 1 ? 3.2 : 1.8;
+    const maxDist = slamTier >= 2 ? 520 : slamTier >= 1 ? 260 : 210;
+    const maxPush = slamTier >= 2 ? 11.5 : slamTier >= 1 ? 3.8 : 2.2;
+    const maxRot = slamTier >= 2 ? 11 : slamTier >= 1 ? 3.2 : 1.8;
 
     const tiles = stage.querySelectorAll('.domino-tile');
     tiles.forEach((el) => {
@@ -451,23 +500,24 @@
       const dist = Math.hypot(dx, dy);
       if (dist < 4 || dist > maxDist) return;
 
-      const factor = Math.pow(1 - dist / maxDist, 1.35);
+      const factor = Math.pow(1 - dist / maxDist, slamTier >= 2 ? 1.1 : 1.35);
       const nx = dx / dist;
       const ny = dy / dist;
       const px = nx * maxPush * factor;
-      const py = (ny * maxPush - 1.2) * factor;
+      const py = (ny * maxPush - (slamTier >= 2 ? 3.5 : 1.2)) * factor;
       const rot = (dx >= 0 ? 1 : -1) * maxRot * factor;
-      const delay = Math.min(70, Math.round(dist * 0.16));
+      const delay = Math.min(slamTier >= 2 ? 115 : 70, Math.round(dist * 0.17));
 
       el.animate(
         [
           { transform: 'translate(0, 0) rotate(0deg)' },
-          { transform: `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) rotate(${rot.toFixed(2)}deg)`, offset: 0.32 },
-          { transform: `translate(${(-px * 0.32).toFixed(1)}px, ${(-py * 0.25).toFixed(1)}px) rotate(${(-rot * 0.35).toFixed(2)}deg)`, offset: 0.68 },
+          { transform: `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) rotate(${rot.toFixed(2)}deg)`, offset: 0.28 },
+          { transform: `translate(${(-px * 0.42).toFixed(1)}px, ${(-py * 0.34).toFixed(1)}px) rotate(${(-rot * 0.42).toFixed(2)}deg)`, offset: 0.62 },
+          { transform: `translate(${(px * 0.16).toFixed(1)}px, ${(py * 0.12).toFixed(1)}px) rotate(${(rot * 0.14).toFixed(2)}deg)`, offset: 0.82 },
           { transform: 'translate(0, 0) rotate(0deg)' },
         ],
         {
-          duration: slamTier >= 1 ? 250 : 200,
+          duration: slamTier >= 2 ? 380 : slamTier >= 1 ? 250 : 200,
           delay,
           easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
         }
@@ -514,7 +564,7 @@
     const layer = ensureLayer();
     // Hide real board tile until flight clone lands
     targetTileEl.style.opacity = '0';
-    targetTileEl.classList.remove('tile-land', 'is-heavy');
+    targetTileEl.classList.remove('tile-land', 'is-heavy', 'is-finisher');
 
     // Natural board tile dimensions (keeps pips razor-sharp via transform scale!)
     const natW = targetOrientation === 'horizontal' ? 68 : 34;
@@ -527,6 +577,7 @@
       isLast: true,
     });
     clone.classList.add('play-flight-tile');
+    if (slamTier >= 2) clone.classList.add('is-finisher-flight');
     clone.style.position = 'fixed';
     clone.style.margin = '0';
     clone.style.width = `${natW}px`;
@@ -538,18 +589,24 @@
     const toCy = toRect.top + toRect.height / 2;
     clone.style.left = `${toCx - natW / 2}px`;
     clone.style.top = `${toCy - natH / 2}px`;
-    clone.style.zIndex = '78';
+    clone.style.zIndex = slamTier >= 2 ? '92' : '78';
 
     const dx = fromCx - toCx;
     const dy = fromCy - toCy;
     const dist = Math.hypot(dx, dy);
-    const arcLift = Math.min(72, Math.max(28, dist * 0.19)) + (slamTier * 10);
-    const dropHeight = Math.min(48, Math.max(26, 28 + slamTier * 9));
+    const arcLift = slamTier >= 2
+      ? Math.min(130, Math.max(76, dist * 0.28 + 48))
+      : Math.min(72, Math.max(28, dist * 0.19)) + (slamTier * 10);
+    const dropHeight = slamTier >= 2
+      ? Math.min(98, Math.max(72, 78 + dist * 0.05))
+      : Math.min(48, Math.max(26, 28 + slamTier * 9));
 
     // Match visual start size to the exact hand tile / avatar rect
     const startRefLen = targetOrientation === 'horizontal' ? fromRect.height : fromRect.width;
     const startScale = Math.max(0.68, Math.min(1.65, startRefLen / natW));
-    const apexScale = Math.max(startScale * (1.08 + slamTier * 0.04), endScale * (1.3 + slamTier * 0.08));
+    const apexScale = slamTier >= 2
+      ? Math.min(2.05, Math.max(startScale * 1.38, endScale * 1.72))
+      : Math.max(startScale * (1.08 + slamTier * 0.04), endScale * (1.3 + slamTier * 0.08));
 
     // Compute exact starting rotation so top/bottom pips match hand tile at t=0
     let startRot = 0;
@@ -568,56 +625,92 @@
 
     layer.appendChild(clone);
 
-    // Snappy wind-up -> hang -> hard slam drop duration
-    const duration = Math.min(420, Math.max(305, Math.round(268 + dist * 0.25 + slamTier * 18)));
+    // Snappy wind-up -> hang -> hard slam drop duration (longer dramatic poise for final card!)
+    const duration = slamTier >= 2
+      ? Math.min(680, Math.max(590, Math.round(540 + dist * 0.26)))
+      : Math.min(420, Math.max(305, Math.round(268 + dist * 0.25 + slamTier * 18)));
 
+    let landed = false;
     const finishLanding = () => {
+      if (landed) return;
+      landed = true;
       clone.remove();
       targetTileEl.style.opacity = '';
-      targetTileEl.classList.remove('tile-land', 'is-heavy');
+      targetTileEl.classList.remove('tile-land', 'is-heavy', 'is-finisher');
       void targetTileEl.offsetWidth;
       targetTileEl.classList.add('tile-land');
-      if (slamTier >= 1) targetTileEl.classList.add('is-heavy');
+      if (slamTier >= 2) {
+        targetTileEl.classList.add('is-finisher');
+      } else if (slamTier >= 1) {
+        targetTileEl.classList.add('is-heavy');
+      }
 
       triggerBoardSlamShake(slamTier);
       spawnSlamImpactFX(layer, toCx, toCy, slamTier);
       jostleNearbyTiles(targetTileEl, toCx, toCy, slamTier);
+      if (slamTier >= 2 && root.DominoApp && root.DominoApp.FX && typeof root.DominoApp.FX.triggerFinisherSlamFX === 'function') {
+        root.DominoApp.FX.triggerFinisherSlamFX(toCx, toCy);
+      }
 
-      if (onImpact) onImpact();
+      if (onImpact) onImpact({ cx: toCx, cy: toCy, slamTier, isFinishing });
     };
 
     if (typeof clone.animate === 'function') {
-      const anim = clone.animate(
-        [
-          {
-            transform: `translate(${dx}px, ${dy}px) rotate(${startRot}deg) scale(${startScale.toFixed(3)})`,
-            boxShadow: '0 0 0 2px rgba(255, 233, 166, 0.8), 0 12px 22px rgba(0,0,0,0.52)',
-            easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)',
-          },
-          {
-            transform: `translate(${(dx * 0.42).toFixed(1)}px, ${(dy * 0.42 - arcLift).toFixed(1)}px) rotate(${(startRot * 0.38).toFixed(1)}deg) scale(${apexScale.toFixed(3)})`,
-            boxShadow: '0 0 0 3px rgba(255, 233, 166, 0.92), 0 28px 42px rgba(0,0,0,0.62)',
-            offset: 0.42,
-            easing: 'cubic-bezier(0.25, 0.46, 0.45, 0.94)',
-          },
-          {
-            // Brief poised wind-up directly above landing spot before whipping down
-            transform: `translate(${(dx * 0.04).toFixed(1)}px, ${-dropHeight}px) rotate(${(startRot * 0.06).toFixed(1)}deg) scale(${(apexScale * 1.04).toFixed(3)})`,
-            boxShadow: `0 0 0 ${slamTier >= 1 ? 4 : 3}px rgba(255, 233, 166, 0.95), 0 34px 48px rgba(0,0,0,0.66)`,
-            offset: 0.66,
-            easing: 'cubic-bezier(0.7, 0, 0.84, 0)',
-          },
-          {
-            // Hard downward slam impact
-            transform: `translate(0, 2px) rotate(0deg) scale(${(endScale * (slamTier >= 1 ? 0.93 : 0.95)).toFixed(3)})`,
-            boxShadow: '0 1px 3px rgba(0,0,0,0.72), 0 0 0 3px rgba(255, 233, 166, 0.85)',
-          },
-        ],
-        {
-          duration,
-          fill: 'forwards',
-        }
-      );
+      const keyframes = slamTier >= 2
+        ? [
+            {
+              transform: `translate(${dx}px, ${dy}px) rotate(${startRot}deg) scale(${startScale.toFixed(3)})`,
+              boxShadow: '0 0 0 3px rgba(255, 224, 122, 0.9), 0 14px 26px rgba(0,0,0,0.56)',
+              easing: 'cubic-bezier(0.18, 0.88, 0.28, 1)',
+            },
+            {
+              transform: `translate(${(dx * 0.34).toFixed(1)}px, ${(dy * 0.34 - arcLift).toFixed(1)}px) rotate(${(startRot * 0.32).toFixed(1)}deg) scale(${apexScale.toFixed(3)})`,
+              boxShadow: '0 0 0 4px rgba(255, 232, 138, 0.98), 0 0 28px rgba(255, 196, 54, 0.85), 0 36px 56px rgba(0,0,0,0.68)',
+              offset: 0.44,
+              easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)',
+            },
+            {
+              // Dramatic poised cock-back hang directly above the target slot
+              transform: `translate(${(dx * 0.02).toFixed(1)}px, ${(-dropHeight * 1.14).toFixed(1)}px) rotate(${(dx >= 0 ? -9 : 9)}deg) scale(${(apexScale * 1.12).toFixed(3)})`,
+              boxShadow: '0 0 0 5px rgba(255, 244, 184, 1), 0 0 44px rgba(255, 184, 36, 0.95), 0 46px 68px rgba(0,0,0,0.74)',
+              offset: 0.72,
+              easing: 'cubic-bezier(0.82, 0, 0.95, 0.15)',
+            },
+            {
+              // Lightning-fast heavy slam smash onto the felt!
+              transform: `translate(0, 4px) rotate(0deg) scale(${(endScale * 0.84).toFixed(3)})`,
+              boxShadow: '0 2px 6px rgba(0,0,0,0.88), 0 0 0 6px rgba(255, 240, 168, 1), 0 0 36px rgba(255, 196, 54, 0.95)',
+            },
+          ]
+        : [
+            {
+              transform: `translate(${dx}px, ${dy}px) rotate(${startRot}deg) scale(${startScale.toFixed(3)})`,
+              boxShadow: '0 0 0 2px rgba(255, 233, 166, 0.8), 0 12px 22px rgba(0,0,0,0.52)',
+              easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)',
+            },
+            {
+              transform: `translate(${(dx * 0.42).toFixed(1)}px, ${(dy * 0.42 - arcLift).toFixed(1)}px) rotate(${(startRot * 0.38).toFixed(1)}deg) scale(${apexScale.toFixed(3)})`,
+              boxShadow: '0 0 0 3px rgba(255, 233, 166, 0.92), 0 28px 42px rgba(0,0,0,0.62)',
+              offset: 0.42,
+              easing: 'cubic-bezier(0.25, 0.46, 0.45, 0.94)',
+            },
+            {
+              // Brief poised wind-up directly above landing spot before whipping down
+              transform: `translate(${(dx * 0.04).toFixed(1)}px, ${-dropHeight}px) rotate(${(startRot * 0.06).toFixed(1)}deg) scale(${(apexScale * 1.04).toFixed(3)})`,
+              boxShadow: `0 0 0 ${slamTier >= 1 ? 4 : 3}px rgba(255, 233, 166, 0.95), 0 34px 48px rgba(0,0,0,0.66)`,
+              offset: 0.66,
+              easing: 'cubic-bezier(0.7, 0, 0.84, 0)',
+            },
+            {
+              // Hard downward slam impact
+              transform: `translate(0, 2px) rotate(0deg) scale(${(endScale * (slamTier >= 1 ? 0.93 : 0.95)).toFixed(3)})`,
+              boxShadow: '0 1px 3px rgba(0,0,0,0.72), 0 0 0 3px rgba(255, 233, 166, 0.85)',
+            },
+          ];
+      const anim = clone.animate(keyframes, {
+        duration,
+        fill: 'forwards',
+      });
       anim.onfinish = finishLanding;
       anim.oncancel = finishLanding;
     } else {

@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'domino-team-v3';
+const CACHE_NAME = 'domino-team-v4';
 const PRECACHE_URLS = [
   './',
   './index.html',

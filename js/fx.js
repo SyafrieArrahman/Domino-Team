@@ -160,9 +160,21 @@
     spawnParticles(110, gold, w * 0.75, h * 0.35, Math.PI * 1.5);
   }
 
+  function triggerFinisherSlamFX(cx, cy) {
+    if (prefersReducedMotion()) return;
+    const x = Number.isFinite(cx) ? cx : window.innerWidth * 0.5;
+    const y = Number.isFinite(cy) ? cy : window.innerHeight * 0.48;
+    triggerFlash();
+    triggerShake();
+    const sparks = ['#fff7d6', '#ffe9a6', '#ffd426', '#ff9f43', '#f4ecd6', '#ff6b4a'];
+    spawnParticles(72, sparks, x, y, Math.PI * 1.95);
+    spawnParticles(24, ['#ffffff', '#ffe9a6', '#ffd426'], x, y, Math.PI * 1.2);
+  }
+
   root.DominoApp = root.DominoApp || {};
   root.DominoApp.FX = {
     triggerScoreFX,
     triggerSetWinFX,
+    triggerFinisherSlamFX,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

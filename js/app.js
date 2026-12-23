@@ -100,6 +100,70 @@
   let lastPingMs = null;
   let renamingBotSeat = null;
   let lastRecordedStatKey = '';
+  let resultModalSuppressed = false;
+  let resultRevealTimer = null;
+  let resultFxTimer = null;
+  let pendingOnlineFx = null;
+
+  function isOutcomePhase(phase) {
+    return phase === 'round_over' || phase === 'set_over' || phase === 'match_waiting_queue';
+  }
+
+  function cancelPendingResultReveal() {
+    window.clearTimeout(resultRevealTimer);
+    window.clearTimeout(resultFxTimer);
+    resultRevealTimer = null;
+    resultFxTimer = null;
+    resultModalSuppressed = false;
+    if (pendingOnlineFx) {
+      window.clearTimeout(pendingOnlineFx.timer);
+      pendingOnlineFx = null;
+    }
+  }
+
+  function playOnlineFxPayload(msg) {
+    if (!msg) return;
+    const pts = msg.points || 1;
+    const lbl = String(msg.label || '').toLowerCase();
+    const kind = lbl.includes('polo') ? 'polo' : lbl.includes('kandang') ? 'kandang' : lbl.includes('ceki') ? 'ceki' : 'biasa';
+    const displayLabel = kind === 'ceki' && pts >= 2 ? '+2 CEKI PALANG BENTOR!' : msg.label;
+    const myTeam = onlineMeta.mySeat >= 0 ? Rules.SEAT_TEAM[onlineMeta.mySeat] : null;
+    const isWinner = !myTeam || !msg.winner || msg.winner === myTeam;
+    FX.triggerScoreFX(pts, displayLabel);
+    if (msg.setWin && isWinner) {
+      FX.triggerSetWinFX();
+    }
+    playOutcomeAudio({
+      won: isWinner,
+      type: kind,
+      points: pts,
+      setWin: Boolean(msg.setWin),
+    });
+  }
+
+  function scheduleResultReveal({ fxDelayMs = 260, modalDelayMs = 1220, onFx = null } = {}) {
+    window.clearTimeout(resultRevealTimer);
+    window.clearTimeout(resultFxTimer);
+    const reduced = Boolean(
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+    const effFxDelay = reduced ? 60 : fxDelayMs;
+    const effModalDelay = reduced ? 360 : modalDelayMs;
+    resultModalSuppressed = true;
+    if (typeof onFx === 'function') {
+      resultFxTimer = window.setTimeout(() => {
+        resultFxTimer = null;
+        onFx();
+      }, effFxDelay);
+    }
+    resultRevealTimer = window.setTimeout(() => {
+      resultRevealTimer = null;
+      resultModalSuppressed = false;
+      renderResultModal();
+    }, effModalDelay);
+  }
 
   function setOnlineConnecting(active) {
     isConnectingOnline = Boolean(active);
@@ -315,13 +379,26 @@
     });
   }
 
-  function runPendingPlayFlight(prevHandRects) {
+  function runPendingPlayFlight(prevHandRects, options = {}) {
+    const { onAfterImpact = null } = options;
     const flight = pendingPlayFlight;
     pendingPlayFlight = null;
     if (Anim && prevHandRects && prevHandRects.size > 0) {
       Anim.playHandFLIP($('#humanHand'), prevHandRects, 240);
     }
-    if (!flight) return;
+    if (!flight) {
+      if (typeof onAfterImpact === 'function') onAfterImpact();
+      return;
+    }
+
+    const triggerImpact = () => {
+      sfx.playTilePlace({
+        isDouble: flight.isDouble,
+        isOpening: flight.isOpening,
+        isFinishing: Boolean(flight.isFinishing),
+      });
+      if (typeof onAfterImpact === 'function') onAfterImpact();
+    };
 
     const targetEl = document.querySelector(`#boardArena .board-stage .domino-tile[data-tile-id="${flight.tileId}"]`);
     if (Anim && targetEl && flight.fromRect) {
@@ -339,20 +416,10 @@
         isOpening: Boolean(flight.isOpening),
         isFinishing: Boolean(flight.isFinishing),
         fromHumanHand: Boolean(flight.fromHumanHand),
-        onImpact: () => {
-          sfx.playTilePlace({
-            isDouble: flight.isDouble,
-            isOpening: flight.isOpening,
-            isFinishing: Boolean(flight.isFinishing),
-          });
-        },
+        onImpact: triggerImpact,
       });
     } else {
-      sfx.playTilePlace({
-        isDouble: flight.isDouble,
-        isOpening: flight.isOpening,
-        isFinishing: Boolean(flight.isFinishing),
-      });
+      triggerImpact();
     }
   }
 
@@ -566,6 +633,7 @@
    * ======================== */
   function startNewSet(setNumber) {
     clearAITimer();
+    cancelPendingResultReveal();
     selectedTileId = null;
     draggingPlayTileId = null;
 
@@ -586,6 +654,7 @@
 
   function startNextRound(chosenStarterSeat) {
     clearAITimer();
+    cancelPendingResultReveal();
     selectedTileId = null;
     draggingPlayTileId = null;
 
@@ -683,7 +752,8 @@
     executePlay(seat, move.tile.id, move.side);
   }
 
-  function finalizeSoloOutcomeUI(outcome, popupLabel) {
+  function finalizeSoloOutcomeUI(outcome, popupLabel, options = {}) {
+    const { deferUntilImpact = false, modalDelayMs = 1220, fxDelayMs = 260 } = options;
     clearAITimer();
     const res = outcome.result;
     res.finisherName =
@@ -692,21 +762,12 @@
         : null;
 
     const won = res.winner === 'a';
-    FX.triggerScoreFX(res.points, popupLabel);
     if (outcome.setWinner) {
-      FX.triggerSetWinFX();
       addHistory(`${state.teams[outcome.setWinner].name} memenangkan Set ${state.setNumber}!`);
       if (outcome.matchWinner && state.round.phase === 'match_waiting_queue') {
         addHistory(`${state.teams[outcome.setWinner].name} mencapai target ${state.matchPointTarget} match point · menunggu antrean`);
       }
     }
-
-    playOutcomeAudio({
-      won,
-      type: res.type,
-      points: res.points,
-      setWin: outcome.setWin,
-    });
 
     recordRoundStatOnce({
       mode: 'solo',
@@ -720,7 +781,38 @@
       setWon: outcome.setWinner === 'a',
     });
 
+    const fireFxAndAudio = () => {
+      FX.triggerScoreFX(res.points, popupLabel);
+      if (outcome.setWinner) {
+        FX.triggerSetWinFX();
+      }
+      playOutcomeAudio({
+        won,
+        type: res.type,
+        points: res.points,
+        setWin: outcome.setWin,
+      });
+    };
+
+    resultModalSuppressed = true;
     saveAndRender();
+
+    if (deferUntilImpact) {
+      return () => {
+        scheduleResultReveal({
+          fxDelayMs,
+          modalDelayMs,
+          onFx: fireFxAndAudio,
+        });
+      };
+    }
+
+    scheduleResultReveal({
+      fxDelayMs,
+      modalDelayMs,
+      onFx: fireFxAndAudio,
+    });
+    return null;
   }
 
   function executePlay(seat, tileId, side, overrideFromRect = null) {
@@ -772,8 +864,12 @@
         bonus.type === 'ceki' && bonus.points >= 2
           ? '+2 CEKI PALANG BENTOR!'
           : `+${bonus.points} ${bonus.type.toUpperCase()}!`;
-      finalizeSoloOutcomeUI(res.outcome, popupLabel);
-      runPendingPlayFlight(prevHandRects);
+      const onImpactReveal = finalizeSoloOutcomeUI(res.outcome, popupLabel, {
+        deferUntilImpact: true,
+        fxDelayMs: 280,
+        modalDelayMs: 1280,
+      });
+      runPendingPlayFlight(prevHandRects, { onAfterImpact: onImpactReveal });
       return;
     }
 
@@ -806,7 +902,12 @@
           : `${closerName} ${dl.closerPips} biji vs ${leftOppName} ${dl.leftOpponentPips} biji`;
         addHistory(`${teamName} menang kandang +${dl.points} poin (${note})`);
       }
-      finalizeSoloOutcomeUI(res.outcome, '+2 KANDANG!');
+      sfx.playPassKnock();
+      finalizeSoloOutcomeUI(res.outcome, '+2 KANDANG!', {
+        deferUntilImpact: false,
+        fxDelayMs: 180,
+        modalDelayMs: 920,
+      });
       return;
     }
 
@@ -931,22 +1032,19 @@
     }
 
     if (msg.type === 'fx') {
-      const pts = msg.points || 1;
-      const lbl = String(msg.label || '').toLowerCase();
-      const kind = lbl.includes('polo') ? 'polo' : lbl.includes('kandang') ? 'kandang' : lbl.includes('ceki') ? 'ceki' : 'biasa';
-      const displayLabel = kind === 'ceki' && pts >= 2 ? '+2 CEKI PALANG BENTOR!' : msg.label;
-      const myTeam = onlineMeta.mySeat >= 0 ? Rules.SEAT_TEAM[onlineMeta.mySeat] : null;
-      const isWinner = !myTeam || !msg.winner || msg.winner === myTeam;
-      FX.triggerScoreFX(pts, displayLabel);
-      if (msg.setWin && isWinner) {
-        FX.triggerSetWinFX();
+      const curPhase = onlineMeta.serverState && onlineMeta.serverState.round && onlineMeta.serverState.round.phase;
+      if (curPhase === 'playing') {
+        // Server emits `fx` right before `state_sync`; hold briefly so finishing-card slam plays first!
+        if (pendingOnlineFx) window.clearTimeout(pendingOnlineFx.timer);
+        const timer = window.setTimeout(() => {
+          const queued = pendingOnlineFx;
+          pendingOnlineFx = null;
+          if (queued) playOnlineFxPayload(queued.msg);
+        }, 260);
+        pendingOnlineFx = { msg, timer };
+        return;
       }
-      playOutcomeAudio({
-        won: isWinner,
-        type: kind,
-        points: pts,
-        setWin: Boolean(msg.setWin),
-      });
+      playOnlineFxPayload(msg);
       return;
     }
 
@@ -1078,6 +1176,27 @@
         }
       }
 
+      const prevPhaseBeforeSync = prevOnlineSnapshot ? prevOnlineSnapshot.phase : null;
+      const nextPhaseAfterSync = nextState && nextState.round ? nextState.round.phase : null;
+      const justFinishedByPlay = Boolean(pendingPlayFlight && pendingPlayFlight.isFinishing);
+      const justFinishedByDeadlock =
+        !justFinishedByPlay &&
+        prevPhaseBeforeSync === 'playing' &&
+        isOutcomePhase(nextPhaseAfterSync);
+
+      let bufferedFxMsg = null;
+      if ((justFinishedByPlay || justFinishedByDeadlock) && pendingOnlineFx) {
+        window.clearTimeout(pendingOnlineFx.timer);
+        bufferedFxMsg = pendingOnlineFx.msg;
+        pendingOnlineFx = null;
+      }
+
+      if (justFinishedByPlay || justFinishedByDeadlock) {
+        resultModalSuppressed = true;
+      } else if (nextPhaseAfterSync === 'playing' || nextStatus !== 'playing') {
+        cancelPendingResultReveal();
+      }
+
       prevOnlineSnapshot = nextState && nextState.round
         ? {
             status: nextStatus,
@@ -1104,6 +1223,23 @@
         triggerRoundDealAnimation(() => {
           if (nextStatus === 'playing') maybeCueHumanTurn(nextState, nextMySeat);
         });
+      } else if (justFinishedByPlay) {
+        runPendingPlayFlight(onlinePrevHandRects, {
+          onAfterImpact: () => {
+            scheduleResultReveal({
+              fxDelayMs: 280,
+              modalDelayMs: 1280,
+              onFx: bufferedFxMsg ? () => playOnlineFxPayload(bufferedFxMsg) : null,
+            });
+          },
+        });
+      } else if (justFinishedByDeadlock) {
+        sfx.playPassKnock();
+        scheduleResultReveal({
+          fxDelayMs: 180,
+          modalDelayMs: 920,
+          onFx: bufferedFxMsg ? () => playOnlineFxPayload(bufferedFxMsg) : null,
+        });
       } else {
         runPendingPlayFlight(onlinePrevHandRects);
         if (nextStatus === 'playing' && !onlineMeta.inJoinQueue) {
@@ -1115,6 +1251,7 @@
 
   function exitOnlineToSetup({ keepClosingSocket = false } = {}) {
     if (Anim) Anim.cancelDeal();
+    cancelPendingResultReveal();
     draggingPlayTileId = null;
     renamingBotSeat = null;
     setOnlineConnecting(false);
@@ -2170,7 +2307,7 @@
     const active = getActiveState();
     const backdrop = $('#resultBackdrop');
     const phase = active.round.phase;
-    const show = phase === 'round_over' || phase === 'set_over' || phase === 'match_waiting_queue';
+    const show = !resultModalSuppressed && isOutcomePhase(phase);
     if (!backdrop) return;
     backdrop.hidden = !show;
     if (!show || !active.round.lastResult) return;
