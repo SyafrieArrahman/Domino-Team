@@ -300,31 +300,42 @@
    * Tactile Domino Sound Effects (SFX)
    * ========================================================= */
   function playTilePlace(options = {}) {
-    haptic(options.isDouble || options.isOpening ? [12, 18, 16] : 9);
+    const { isDouble = false, isOpening = false, isFinishing = false } = options;
+    const isHeavy = isDouble || isOpening || isFinishing;
+    haptic(isFinishing ? [18, 22, 24] : isHeavy ? [14, 18, 18] : [12, 8]);
     if (!canPlaySfx()) return;
-    const { isDouble = false, isOpening = false } = options;
     const now = ctx.currentTime + 0.002;
     const j = randJitter(0.05);
 
-    // 1. Crisp ivory/resin tile clack transient
-    playNoiseBurst(now, 0.028, 2900 * j, 2.2, isDouble ? 0.34 : 0.26);
-    playTone(now, 1780 * j, 0.032, { type: 'triangle', gain: isDouble ? 0.16 : 0.12, attack: 0.002 });
-    playTone(now, 3120 * j, 0.018, { type: 'sine', gain: 0.07, attack: 0.001 });
+    // 1. Sharp ivory/resin "PLAK" slap crack transient
+    playNoiseBurst(now, isHeavy ? 0.036 : 0.03, (isFinishing ? 2350 : 2850) * j, 1.8, isFinishing ? 0.44 : isHeavy ? 0.39 : 0.32);
+    playNoiseBurst(now, 0.016, 1180 * j, 1.4, isFinishing ? 0.34 : isHeavy ? 0.28 : 0.22);
+    playTone(now, (isHeavy ? 1620 : 1820) * j, 0.034, { type: 'triangle', gain: isFinishing ? 0.2 : isHeavy ? 0.18 : 0.14, attack: 0.001 });
+    playTone(now, 740 * j, 0.042, { type: 'triangle', endFreq: 260, gain: isFinishing ? 0.24 : isHeavy ? 0.2 : 0.15, attack: 0.001 });
+    playTone(now, 3180 * j, 0.018, { type: 'sine', gain: isHeavy ? 0.09 : 0.075, attack: 0.001 });
 
-    // 2. Warm felt-on-wood table body thud
-    playTone(now + 0.002, (isDouble ? 225 : 195) * j, 0.068, {
+    // 2. Deep felt-on-wood "GEBRAK" table body thud
+    playTone(now + 0.001, (isFinishing ? 168 : isHeavy ? 190 : 208) * j, isHeavy ? 0.11 : 0.085, {
       type: 'sine',
-      endFreq: 74,
-      gain: isDouble ? 0.32 : 0.24,
-      attack: 0.002,
+      endFreq: isFinishing ? 42 : isHeavy ? 48 : 58,
+      gain: isFinishing ? 0.46 : isHeavy ? 0.4 : 0.33,
+      attack: 0.001,
     });
+    if (isHeavy) {
+      playTone(now + 0.002, 112 * j, 0.125, {
+        type: 'sine',
+        endFreq: 38,
+        gain: isFinishing ? 0.34 : 0.24,
+        attack: 0.002,
+      });
+    }
 
-    // 3. Subtle secondary settle micro-click (authentic domino resonance)
-    playNoiseBurst(now + 0.022, 0.018, 2150 * j, 3.0, 0.1);
+    // 3. Subtle secondary settle micro-click (authentic domino bounce/resonance)
+    playNoiseBurst(now + 0.024, 0.018, 2120 * j, 3.0, isHeavy ? 0.14 : 0.11);
 
-    // 4. Extra golden shimmer on Balak / opening tile
-    if (isDouble || isOpening) {
-      playRhodesNote(now + 0.014, isOpening ? 74 : 79, 0.24, 0.08, sfxBus);
+    // 4. Extra golden shimmer on Balak / opening / finishing tile
+    if (isHeavy) {
+      playRhodesNote(now + 0.016, isFinishing ? 81 : isOpening ? 74 : 79, 0.26, isFinishing ? 0.1 : 0.08, sfxBus);
     }
   }
 

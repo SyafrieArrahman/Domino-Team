@@ -336,13 +336,23 @@
         targetTileEl: targetEl,
         targetOrientation: targetEl.dataset.orientation || 'horizontal',
         isDouble: flight.isDouble,
+        isOpening: Boolean(flight.isOpening),
+        isFinishing: Boolean(flight.isFinishing),
         fromHumanHand: Boolean(flight.fromHumanHand),
         onImpact: () => {
-          sfx.playTilePlace({ isDouble: flight.isDouble, isOpening: flight.isOpening });
+          sfx.playTilePlace({
+            isDouble: flight.isDouble,
+            isOpening: flight.isOpening,
+            isFinishing: Boolean(flight.isFinishing),
+          });
         },
       });
     } else {
-      sfx.playTilePlace({ isDouble: flight.isDouble, isOpening: flight.isOpening });
+      sfx.playTilePlace({
+        isDouble: flight.isDouble,
+        isOpening: flight.isOpening,
+        isFinishing: Boolean(flight.isFinishing),
+      });
     }
   }
 
@@ -749,6 +759,7 @@
       fromRect,
       isDouble: res.tile.a === res.tile.b,
       isOpening: res.wasEmpty,
+      isFinishing: Boolean(res.finished),
       fromHumanHand: seat === 0,
     };
 
@@ -1028,6 +1039,7 @@
               fromRect,
               isDouble: Boolean(addedNode.isDouble),
               isOpening,
+              isFinishing: nextState.round.phase !== 'playing',
               fromHumanHand: Boolean(matchedLocal),
             };
             lastLocalPlayOrigin = null;

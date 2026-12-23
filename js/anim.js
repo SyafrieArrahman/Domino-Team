@@ -364,9 +364,120 @@
     }, FINISH_MS, session);
   }
 
+  let boardShakeTimer = null;
+
+  function triggerBoardSlamShake(slamTier) {
+    const arenaEl = document.getElementById('boardArena');
+    if (!arenaEl) return;
+    arenaEl.classList.remove('slam-shake', 'slam-shake-heavy');
+    void arenaEl.offsetWidth;
+    const cls = slamTier >= 1 ? 'slam-shake-heavy' : 'slam-shake';
+    arenaEl.classList.add(cls);
+    window.clearTimeout(boardShakeTimer);
+    boardShakeTimer = window.setTimeout(() => {
+      arenaEl.classList.remove('slam-shake', 'slam-shake-heavy');
+      boardShakeTimer = null;
+    }, slamTier >= 2 ? 280 : slamTier >= 1 ? 240 : 190);
+  }
+
+  function spawnSlamImpactFX(layer, cx, cy, slamTier) {
+    const primary = document.createElement('div');
+    primary.className = `tile-impact-ring${slamTier >= 1 ? ' is-double' : ''}${slamTier >= 2 ? ' is-heavy' : ''}`;
+    primary.style.left = `${cx}px`;
+    primary.style.top = `${cy}px`;
+    layer.appendChild(primary);
+    window.setTimeout(() => primary.remove(), 460);
+
+    // Secondary delayed shockwave ring for punchy table slam feel
+    const secondary = document.createElement('div');
+    secondary.className = `tile-impact-ring is-secondary${slamTier >= 1 ? ' is-double' : ''}${slamTier >= 2 ? ' is-heavy' : ''}`;
+    secondary.style.left = `${cx}px`;
+    secondary.style.top = `${cy}px`;
+    layer.appendChild(secondary);
+    window.setTimeout(() => secondary.remove(), 560);
+
+    // Subtle felt dust / golden sparks radiating from impact point
+    const dustCount = slamTier >= 2 ? 14 : slamTier >= 1 ? 10 : 6;
+    const baseDist = slamTier >= 2 ? 54 : slamTier >= 1 ? 42 : 30;
+    for (let i = 0; i < dustCount; i += 1) {
+      const dot = document.createElement('span');
+      const isGold = slamTier >= 1 && (slamTier >= 2 ? i % 2 === 0 : i % 3 === 0);
+      dot.className = `slam-dust${isGold ? ' is-gold' : ''}`;
+      const size = isGold ? 4 + (i % 3) : 3 + (i % 2) * 1.5;
+      dot.style.width = `${size}px`;
+      dot.style.height = `${size}px`;
+      dot.style.left = `${cx - size / 2}px`;
+      dot.style.top = `${cy - size / 2}px`;
+      layer.appendChild(dot);
+
+      const angle = (Math.PI * 2 * i) / dustCount + (Math.random() - 0.5) * 0.42;
+      const dist = baseDist * (0.65 + Math.random() * 0.65);
+      const tx = Math.cos(angle) * dist;
+      const ty = Math.sin(angle) * dist * 0.78 - (Math.random() * 5);
+      const dur = 260 + Math.round(Math.random() * 140);
+
+      if (typeof dot.animate === 'function') {
+        const anim = dot.animate(
+          [
+            { opacity: isGold ? 0.95 : 0.7, transform: 'translate(0, 0) scale(1.15)' },
+            { opacity: 0, transform: `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(0.25)` },
+          ],
+          { duration: dur, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' }
+        );
+        anim.onfinish = () => dot.remove();
+        anim.oncancel = () => dot.remove();
+        window.setTimeout(() => dot.remove(), dur + 60);
+      } else {
+        dot.remove();
+      }
+    }
+  }
+
+  function jostleNearbyTiles(targetTileEl, cx, cy, slamTier) {
+    const stage = targetTileEl && targetTileEl.closest('.board-stage');
+    if (!stage) return;
+    const maxDist = slamTier >= 2 ? 320 : slamTier >= 1 ? 260 : 210;
+    const maxPush = slamTier >= 2 ? 5.2 : slamTier >= 1 ? 3.8 : 2.2;
+    const maxRot = slamTier >= 2 ? 4.5 : slamTier >= 1 ? 3.2 : 1.8;
+
+    const tiles = stage.querySelectorAll('.domino-tile');
+    tiles.forEach((el) => {
+      if (el === targetTileEl || typeof el.animate !== 'function') return;
+      const r = el.getBoundingClientRect();
+      const ex = r.left + r.width / 2;
+      const ey = r.top + r.height / 2;
+      const dx = ex - cx;
+      const dy = ey - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 4 || dist > maxDist) return;
+
+      const factor = Math.pow(1 - dist / maxDist, 1.35);
+      const nx = dx / dist;
+      const ny = dy / dist;
+      const px = nx * maxPush * factor;
+      const py = (ny * maxPush - 1.2) * factor;
+      const rot = (dx >= 0 ? 1 : -1) * maxRot * factor;
+      const delay = Math.min(70, Math.round(dist * 0.16));
+
+      el.animate(
+        [
+          { transform: 'translate(0, 0) rotate(0deg)' },
+          { transform: `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) rotate(${rot.toFixed(2)}deg)`, offset: 0.32 },
+          { transform: `translate(${(-px * 0.32).toFixed(1)}px, ${(-py * 0.25).toFixed(1)}px) rotate(${(-rot * 0.35).toFixed(2)}deg)`, offset: 0.68 },
+          { transform: 'translate(0, 0) rotate(0deg)' },
+        ],
+        {
+          duration: slamTier >= 1 ? 250 : 200,
+          delay,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        }
+      );
+    });
+  }
+
   /**
-   * Smooth parabolic tile flight + exact pip-preserving 90°/180° rotation
-   * from hand tile (or opponent seat) onto exact board slot.
+   * Whip-slam tile flight + exact pip-preserving 90°/180° rotation
+   * from hand tile (or opponent seat) onto exact board slot, with impact FX.
    */
   function animateTilePlayFlight({
     a,
@@ -377,6 +488,8 @@
     targetTileEl,
     targetOrientation = 'horizontal',
     isDouble = false,
+    isOpening = false,
+    isFinishing = false,
     fromHumanHand = false,
     onImpact,
   }) {
@@ -397,10 +510,11 @@
       return;
     }
 
+    const slamTier = isFinishing ? 2 : (isDouble || isOpening ? 1 : 0);
     const layer = ensureLayer();
     // Hide real board tile until flight clone lands
     targetTileEl.style.opacity = '0';
-    targetTileEl.classList.remove('tile-land');
+    targetTileEl.classList.remove('tile-land', 'is-heavy');
 
     // Natural board tile dimensions (keeps pips razor-sharp via transform scale!)
     const natW = targetOrientation === 'horizontal' ? 68 : 34;
@@ -429,12 +543,13 @@
     const dx = fromCx - toCx;
     const dy = fromCy - toCy;
     const dist = Math.hypot(dx, dy);
-    const arcLift = Math.min(62, Math.max(22, dist * 0.16));
+    const arcLift = Math.min(72, Math.max(28, dist * 0.19)) + (slamTier * 10);
+    const dropHeight = Math.min(48, Math.max(26, 28 + slamTier * 9));
 
     // Match visual start size to the exact hand tile / avatar rect
     const startRefLen = targetOrientation === 'horizontal' ? fromRect.height : fromRect.width;
     const startScale = Math.max(0.68, Math.min(1.65, startRefLen / natW));
-    const apexScale = Math.max(startScale * 1.06, endScale * 1.24);
+    const apexScale = Math.max(startScale * (1.08 + slamTier * 0.04), endScale * (1.3 + slamTier * 0.08));
 
     // Compute exact starting rotation so top/bottom pips match hand tile at t=0
     let startRot = 0;
@@ -453,23 +568,20 @@
 
     layer.appendChild(clone);
 
-    // Clear, easy-to-track flight duration (~360-440ms, matching Higgs Domino reference)
-    const duration = Math.min(440, Math.max(350, Math.round(310 + dist * 0.28)));
+    // Snappy wind-up -> hang -> hard slam drop duration
+    const duration = Math.min(420, Math.max(305, Math.round(268 + dist * 0.25 + slamTier * 18)));
 
     const finishLanding = () => {
       clone.remove();
       targetTileEl.style.opacity = '';
-      targetTileEl.classList.remove('tile-land');
+      targetTileEl.classList.remove('tile-land', 'is-heavy');
       void targetTileEl.offsetWidth;
       targetTileEl.classList.add('tile-land');
+      if (slamTier >= 1) targetTileEl.classList.add('is-heavy');
 
-      // Subtle felt impact ripple ring
-      const ring = document.createElement('div');
-      ring.className = `tile-impact-ring${isDouble ? ' is-double' : ''}`;
-      ring.style.left = `${toCx}px`;
-      ring.style.top = `${toCy}px`;
-      layer.appendChild(ring);
-      window.setTimeout(() => ring.remove(), 420);
+      triggerBoardSlamShake(slamTier);
+      spawnSlamImpactFX(layer, toCx, toCy, slamTier);
+      jostleNearbyTiles(targetTileEl, toCx, toCy, slamTier);
 
       if (onImpact) onImpact();
     };
@@ -480,25 +592,29 @@
           {
             transform: `translate(${dx}px, ${dy}px) rotate(${startRot}deg) scale(${startScale.toFixed(3)})`,
             boxShadow: '0 0 0 2px rgba(255, 233, 166, 0.8), 0 12px 22px rgba(0,0,0,0.52)',
+            easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)',
           },
           {
-            transform: `translate(${dx * 0.48}px, ${dy * 0.48 - arcLift}px) rotate(${(startRot * 0.48).toFixed(1)}deg) scale(${apexScale.toFixed(3)})`,
-            boxShadow: '0 0 0 3px rgba(255, 233, 166, 0.92), 0 24px 38px rgba(0,0,0,0.62)',
-            offset: 0.46,
+            transform: `translate(${(dx * 0.42).toFixed(1)}px, ${(dy * 0.42 - arcLift).toFixed(1)}px) rotate(${(startRot * 0.38).toFixed(1)}deg) scale(${apexScale.toFixed(3)})`,
+            boxShadow: '0 0 0 3px rgba(255, 233, 166, 0.92), 0 28px 42px rgba(0,0,0,0.62)',
+            offset: 0.42,
+            easing: 'cubic-bezier(0.25, 0.46, 0.45, 0.94)',
           },
           {
-            transform: `translate(0, -2px) rotate(0deg) scale(${(endScale * 1.05).toFixed(3)})`,
-            boxShadow: '0 0 0 2px rgba(255, 233, 166, 0.65), 0 8px 16px rgba(0,0,0,0.45)',
-            offset: 0.88,
+            // Brief poised wind-up directly above landing spot before whipping down
+            transform: `translate(${(dx * 0.04).toFixed(1)}px, ${-dropHeight}px) rotate(${(startRot * 0.06).toFixed(1)}deg) scale(${(apexScale * 1.04).toFixed(3)})`,
+            boxShadow: `0 0 0 ${slamTier >= 1 ? 4 : 3}px rgba(255, 233, 166, 0.95), 0 34px 48px rgba(0,0,0,0.66)`,
+            offset: 0.66,
+            easing: 'cubic-bezier(0.7, 0, 0.84, 0)',
           },
           {
-            transform: `translate(0, 0) rotate(0deg) scale(${endScale.toFixed(3)})`,
-            boxShadow: '0 3px 8px rgba(0,0,0,0.38)',
+            // Hard downward slam impact
+            transform: `translate(0, 2px) rotate(0deg) scale(${(endScale * (slamTier >= 1 ? 0.93 : 0.95)).toFixed(3)})`,
+            boxShadow: '0 1px 3px rgba(0,0,0,0.72), 0 0 0 3px rgba(255, 233, 166, 0.85)',
           },
         ],
         {
           duration,
-          easing: 'cubic-bezier(0.2, 0.88, 0.25, 1)',
           fill: 'forwards',
         }
       );
