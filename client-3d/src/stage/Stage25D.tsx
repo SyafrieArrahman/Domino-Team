@@ -1,0 +1,357 @@
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { Board } from '../game/core';
+import type {
+  ArenaId,
+  CameraViewMode,
+  ChainNode,
+  CharacterAnimState,
+  DominoTile,
+} from '../game/types';
+import { DominoBack2D, DominoTile2D } from './DominoTile2D';
+
+interface Stage25DProps {
+  arena: ArenaId;
+  chain: ChainNode[];
+  anchorIndex: number;
+  selectedTile: DominoTile | null;
+  lastPlayedTileId: string | null;
+  showLeftDrop: boolean;
+  showRightDrop: boolean;
+  showCenterDrop: boolean;
+  myHand: DominoTile[];
+  isHumanTurn: boolean;
+  legalTileIds: Set<string>;
+  selectedTileId: string | null;
+  handCounts: [number, number, number, number];
+  activeTurnVisual: number;
+  isPlaying: boolean;
+  animStates: Record<number, CharacterAnimState>;
+  cameraMode: CameraViewMode;
+  slamPulse: number;
+  slamIsHeavy: boolean;
+  onTileClick: (tile: DominoTile) => void;
+  onDropClick: (side: 'left' | 'right' | 'center') => void;
+}
+
+const MAX_BOARD_DISPLAY_W = 540;
+const MAX_BOARD_DISPLAY_H = 260;
+
+function OpponentCardFan({ count, side }: { count: number; side: 'left' | 'top' | 'right' }) {
+  const n = Math.min(7, Math.max(0, count));
+  if (n === 0) return null;
+  const spread = side === 'top' ? 5 : 4;
+  return (
+    <div className={`opp-fan opp-fan-${side}`} aria-hidden="true">
+      {Array.from({ length: n }).map((_, i) => {
+        const offset = i - (n - 1) / 2;
+        const style: CSSProperties = {
+          transform: `translateX(${offset * (side === 'top' ? 14 : 9)}px) rotate(${offset * spread}deg)`,
+          zIndex: i + 1,
+        };
+        return <DominoBack2D key={i} className="opp-fan-tile" style={style} />;
+      })}
+    </div>
+  );
+}
+
+export function Stage25D({
+  arena,
+  chain,
+  anchorIndex,
+  selectedTile,
+  lastPlayedTileId,
+  showLeftDrop,
+  showRightDrop,
+  showCenterDrop,
+  myHand,
+  isHumanTurn,
+  legalTileIds,
+  selectedTileId,
+  handCounts,
+  activeTurnVisual,
+  isPlaying,
+  animStates,
+  cameraMode,
+  slamPulse,
+  slamIsHeavy,
+  onTileClick,
+  onDropClick,
+}: Stage25DProps) {
+  const boardWellRef = useRef<HTMLDivElement | null>(null);
+  const [wellSize, setWellSize] = useState({ w: 540, h: 250 });
+  const [parallax, setParallax] = useState({ x: 0, y: 0 });
+  const [shaking, setShaking] = useState<'none' | 'light' | 'heavy'>('none');
+
+  // Keep domino chain scale tightly matched to the rendered green tablecloth container
+  useEffect(() => {
+    const el = boardWellRef.current;
+    if (!el) return;
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      if (r.width > 40 && r.height > 40) {
+        setWellSize({ w: r.width, h: r.height });
+      }
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [cameraMode]);
+
+  // Brief impact shake on domino drop / Banting
+  useEffect(() => {
+    if (slamPulse === 0) return;
+    setShaking(slamIsHeavy ? 'heavy' : 'light');
+    const t = window.setTimeout(() => setShaking('none'), slamIsHeavy ? 420 : 220);
+    return () => window.clearTimeout(t);
+  }, [slamPulse, slamIsHeavy]);
+
+  // Subtle pointer parallax on wide desktop pointers
+  useEffect(() => {
+    const fine = window.matchMedia?.('(pointer: fine)').matches;
+    if (!fine) return;
+    const onMove = (e: PointerEvent) => {
+      const nx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+      const ny = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
+      setParallax({ x: nx, y: ny });
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => window.removeEventListener('pointermove', onMove);
+  }, []);
+
+  // Canonical domino layout from shared JS core
+  const layout = useMemo(() => {
+    if (chain.length === 0) {
+      return { items: [], leftDrop: null, rightDrop: null, bounds: { minX: -40, maxX: 40, minY: -40, maxY: 40 } };
+    }
+    return Board.placeChainNode(chain, anchorIndex, selectedTile);
+  }, [chain, anchorIndex, selectedTile]);
+
+  const chainTransform = useMemo(() => {
+    if (layout.items.length === 0) {
+      return { scale: 1, cx: 0, cy: 0 };
+    }
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    const expand = (r: { x: number; y: number; w: number; h: number }) => {
+      minX = Math.min(minX, r.x);
+      maxX = Math.max(maxX, r.x + r.w);
+      minY = Math.min(minY, r.y);
+      maxY = Math.max(maxY, r.y + r.h);
+    };
+    layout.items.forEach(expand);
+    if (showLeftDrop && layout.leftDrop) expand(layout.leftDrop);
+    if (showRightDrop && layout.rightDrop) expand(layout.rightDrop);
+
+    const spanX = Math.max(120, maxX - minX + 36);
+    const spanY = Math.max(92, maxY - minY + 32);
+    const availW = Math.max(120, wellSize.w || MAX_BOARD_DISPLAY_W);
+    const availH = Math.max(90, wellSize.h || MAX_BOARD_DISPLAY_H);
+    const scale = Math.min(availW / spanX, availH / spanY, cameraMode === 'top' ? 1.24 : 1.04);
+    const cx = (minX + maxX) / 2;
+    const cy = (minY + maxY) / 2;
+    return { scale, cx, cy };
+  }, [layout, showLeftDrop, showRightDrop, wellSize, cameraMode]);
+
+  const isTopView = cameraMode === 'top';
+  const activeSeat = isPlaying ? activeTurnVisual : -1;
+
+  const charClass = (seat: number) =>
+    [
+      'char-slot',
+      `char-seat-${seat}`,
+      activeSeat === seat ? 'is-active' : 'is-inactive',
+      `anim-${animStates[seat] || 'idle'}`,
+    ].join(' ');
+
+  const bgParallaxStyle: CSSProperties = isTopView
+    ? {}
+    : {
+        transform: `scale(1.04) translate3d(${(-parallax.x * 10).toFixed(1)}px, ${(-parallax.y * 5).toFixed(1)}px, 0)`,
+      };
+
+  const stageShakeClass = shaking === 'heavy' ? 'shake-heavy' : shaking === 'light' ? 'shake-light' : '';
+
+  return (
+    <div className={`stage25d arena-${arena} ${isTopView ? 'mode-top' : 'mode-pov'} ${stageShakeClass}`}>
+      {/* ===== Layer 0: Unified Illustrated Arena Backdrop ===== */}
+      <div className="stage-bg" style={bgParallaxStyle} aria-hidden="true" />
+      <div className="stage-lighting-vignette" aria-hidden="true" />
+
+      {/* ===== Layer 1: Seated Characters + Domino Fans behind Table ===== */}
+      <div className="stage-world">
+        <div className="characters-row" aria-hidden="true">
+          {/* Seat 2: Kakek Darmo (center partner) */}
+          <div className={charClass(2)}>
+            <span className="char-turn-aura" />
+            <img src="/sprites/kakek_darmo.webp" alt="Kakek Darmo" className="char-sprite" draggable={false} />
+            <OpponentCardFan count={handCounts[2]} side="top" />
+          </div>
+
+          {/* Seat 1: Nisa (left opponent) */}
+          <div className={charClass(1)}>
+            <span className="char-turn-aura" />
+            <img src="/sprites/nisa.webp" alt="Nisa" className="char-sprite" draggable={false} />
+            <OpponentCardFan count={handCounts[1]} side="left" />
+          </div>
+
+          {/* Seat 3: Rudi (right opponent) */}
+          <div className={charClass(3)}>
+            <span className="char-turn-aura" />
+            <img src="/sprites/rudi.webp" alt="Rudi" className="char-sprite" draggable={false} />
+            <OpponentCardFan count={handCounts[3]} side="right" />
+          </div>
+        </div>
+
+        {/* ===== Layer 2: 2.5D Perspective Carved-Wood & Green Batik Table ===== */}
+        <div className="table-perspective-wrap">
+          <div className="table-floor-shadow" aria-hidden="true" />
+
+          <div className="table-slab">
+            <div className="table-wood-rim">
+              <div className="table-cloth">
+                {/* Active turn warm edge marker */}
+                {activeSeat >= 0 && (
+                  <span className={`turn-edge-glow seat-${activeSeat}`} aria-hidden="true" />
+                )}
+
+                {/* Subtle batik woven sheen */}
+                <span className="table-cloth-vignette" aria-hidden="true" />
+
+                {/* Tabletop Props: Klepon & Kopi Susu (unified storybook style!) */}
+                <div className="table-prop prop-klepon" aria-hidden="true">
+                  <span className="prop-shadow" />
+                  <img src="/sprites/klepon.webp" alt="" draggable={false} />
+                </div>
+
+                <div className="table-prop prop-kopi" aria-hidden="true">
+                  <span className="prop-shadow" />
+                  <div className="steam-wisps">
+                    <span className="wisp w1" />
+                    <span className="wisp w2" />
+                    <span className="wisp w3" />
+                  </div>
+                  <img src="/sprites/kopi_susu.webp" alt="" draggable={false} />
+                </div>
+
+                {/* Domino Chain Field (auto-scaled to fit nicely inside table cloth) */}
+                <div className="board-well" ref={boardWellRef}>
+                  <div
+                    className="board-chain-origin"
+                    style={{
+                      transform: `scale(${chainTransform.scale}) translate(${-chainTransform.cx}px, ${-chainTransform.cy}px)`,
+                    }}
+                  >
+                    {layout.items.map((item) => (
+                      <div
+                        key={item.node.id}
+                        className={`chain-node-pos ${item.node.id === lastPlayedTileId ? 'is-just-played' : ''}`}
+                        style={{
+                          left: `${item.x + item.w / 2}px`,
+                          top: `${item.y + item.h / 2}px`,
+                          width: `${item.w}px`,
+                          height: `${item.h}px`,
+                        }}
+                      >
+                        <DominoTile2D
+                          a={item.first}
+                          b={item.second}
+                          orient={item.orientation}
+                          isLast={item.node.id === lastPlayedTileId}
+                          className="chain-tile"
+                        />
+                      </div>
+                    ))}
+
+                    {showCenterDrop && (
+                      <button
+                        type="button"
+                        className="drop-slot drop-center"
+                        onClick={() => onDropClick('center')}
+                        aria-label="Letakkan di tengah meja"
+                      >
+                        <span>+</span>
+                      </button>
+                    )}
+
+                    {showLeftDrop && layout.leftDrop && (
+                      <button
+                        type="button"
+                        className="drop-slot drop-left"
+                        style={{
+                          left: `${layout.leftDrop.x + layout.leftDrop.w / 2}px`,
+                          top: `${layout.leftDrop.y + layout.leftDrop.h / 2}px`,
+                          width: `${layout.leftDrop.w}px`,
+                          height: `${layout.leftDrop.h}px`,
+                        }}
+                        onClick={() => onDropClick('left')}
+                        aria-label={`Letakkan di ujung kiri (${layout.leftDrop.pip})`}
+                      >
+                        <span>{layout.leftDrop.pip}</span>
+                      </button>
+                    )}
+
+                    {showRightDrop && layout.rightDrop && (
+                      <button
+                        type="button"
+                        className="drop-slot drop-right"
+                        style={{
+                          left: `${layout.rightDrop.x + layout.rightDrop.w / 2}px`,
+                          top: `${layout.rightDrop.y + layout.rightDrop.h / 2}px`,
+                          width: `${layout.rightDrop.w}px`,
+                          height: `${layout.rightDrop.h}px`,
+                        }}
+                        onClick={() => onDropClick('right')}
+                        aria-label={`Letakkan di ujung kanan (${layout.rightDrop.pip})`}
+                      >
+                        <span>{layout.rightDrop.pip}</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Empty board subtle hint icon */}
+                  {chain.length === 0 && !showCenterDrop && (
+                    <div className="empty-board-mark" aria-hidden="true">
+                      {arena === 'warkop' ? '☕' : '🀱'}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+            {/* Physical wooden slab front thickness edge */}
+            <div className="table-front-lip" aria-hidden="true" />
+          </div>
+        </div>
+      </div>
+
+      {/* ===== Layer 3: Foreground Carved-Teak Player Hand Rack ===== */}
+      <div className={`hand-rack-zone ${isTopView ? 'is-compact' : ''}`}>
+        <div className="hand-rack-tray">
+          <div className="hand-tiles-row">
+            {myHand.map((tile) => {
+              const legal = isHumanTurn && legalTileIds.has(tile.id);
+              const selected = selectedTileId === tile.id;
+              const dimmed = isHumanTurn && !legal;
+              return (
+                <DominoTile2D
+                  key={tile.id}
+                  a={tile.a}
+                  b={tile.b}
+                  orient="vertical"
+                  playable={legal}
+                  selected={selected}
+                  dimmed={dimmed}
+                  className="hand-tile"
+                  onClick={() => onTileClick(tile)}
+                />
+              );
+            })}
+          </div>
+          <div className="hand-rack-front" aria-hidden="true" />
+        </div>
+      </div>
+    </div>
+  );
+}

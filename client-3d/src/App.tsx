@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AI, Engine, Rules, createInitialGameState } from './game/core';
 import { SoundFX } from './game/sound';
-import type { CameraViewMode, CharacterAnimState, DominoTile, GameState } from './game/types';
-import { useAssetManifest } from './scene/AssetSlot';
-import { DominoScene } from './scene/DominoScene';
+import type { ArenaId, CameraViewMode, CharacterAnimState, DominoTile, GameState } from './game/types';
+import { Stage25D } from './stage/Stage25D';
 import { GameHud } from './ui/GameHud';
-import { AssetDebugPanel } from './ui/AssetDebugPanel';
 import { ResultModal } from './ui/ResultModal';
 
 const AI_REPLIES = [
@@ -16,8 +14,18 @@ const AI_REPLIES = [
   'Nah itu dia!',
 ];
 
+function getInitialArena(): ArenaId {
+  try {
+    const param = new URLSearchParams(window.location.search).get('arena');
+    if (param === 'warkop' || param === 'teras') return param;
+    const saved = localStorage.getItem('domino_arena');
+    return saved === 'warkop' ? 'warkop' : 'teras';
+  } catch {
+    return 'teras';
+  }
+}
+
 export function App() {
-  const { manifest, statuses, reload } = useAssetManifest();
   const [gameState, setGameState] = useState<GameState>(() => {
     const s = createInitialGameState();
     Engine.beginSet(s, 1, { teamHasHumanFn: (t: string) => t === 'a' });
@@ -26,21 +34,10 @@ export function App() {
   const [selectedTileId, setSelectedTileId] = useState<string | null>(null);
   const [slamMode, setSlamMode] = useState(false);
   const [muted, setMuted] = useState(false);
+  const [arena, setArena] = useState<ArenaId>(getInitialArena);
   const [cameraMode, setCameraMode] = useState<CameraViewMode>(() => {
     const params = new URLSearchParams(window.location.search);
-    return params.get('cam') === 'orbit' ? 'orbit' : params.get('cam') === 'top' ? 'top' : 'pov';
-  });
-  const [hybridBg, setHybridBg] = useState<boolean>(() => {
-    try {
-      const saved = localStorage.getItem('domino_3d_hybrid_bg');
-      return saved === null ? true : saved === '1';
-    } catch {
-      return true;
-    }
-  });
-  const [debugOpen, setDebugOpen] = useState(() => {
-    const params = new URLSearchParams(window.location.search);
-    return params.get('debug') === '1' || params.get('debug') === 'assets';
+    return params.get('cam') === 'top' ? 'top' : 'pov';
   });
   const [bubbles, setBubbles] = useState<Record<number, string>>({});
   const [animStates, setAnimStates] = useState<Record<number, CharacterAnimState>>({
@@ -48,11 +45,16 @@ export function App() {
     2: 'idle',
     3: 'idle',
   });
-  const [foundAnims, setFoundAnims] = useState<Record<string, string[]>>({});
-  const shakeRef = useRef(0);
+  const [slamPulse, setSlamPulse] = useState(0);
+  const [slamIsHeavy, setSlamIsHeavy] = useState(false);
   const aiTimerRef = useRef<number | null>(null);
 
   const cloneState = (s: GameState): GameState => structuredClone(s);
+
+  const triggerShake = useCallback((heavy: boolean) => {
+    setSlamIsHeavy(heavy);
+    setSlamPulse((n) => n + 1);
+  }, []);
 
   const showBubble = useCallback((seat: number, text: string) => {
     setBubbles((prev) => ({ ...prev, [seat]: text }));
@@ -85,8 +87,7 @@ export function App() {
         if (!res.ok) return prev;
 
         SoundFX.playTilePlace(isSlam);
-        if (isSlam) shakeRef.current = 0.22;
-        else shakeRef.current = Math.max(shakeRef.current, 0.045);
+        triggerShake(Boolean(isSlam || res.finished));
 
         if (seat !== 0) {
           flashAnim(seat, isSlam ? 'banting' : 'play', 950);
@@ -95,14 +96,13 @@ export function App() {
         if (res.finished && res.finishBonus) {
           SoundFX.playOutcome(res.finishBonus.type);
           if (seat !== 0) flashAnim(seat, 'celebrate', 2200);
-          shakeRef.current = 0.26;
         }
         return next;
       });
       setSelectedTileId(null);
       if (seat === 0 && isSlam) setSlamMode(false);
     },
-    [flashAnim]
+    [flashAnim, triggerShake]
   );
 
   const performPass = useCallback(
@@ -119,13 +119,13 @@ export function App() {
         if (seat !== 0) flashAnim(seat, 'pass', 1200);
         if (res.deadlock) {
           SoundFX.playOutcome('kandang');
-          shakeRef.current = 0.22;
+          triggerShake(true);
         }
         return next;
       });
       setSelectedTileId(null);
     },
-    [flashAnim, showBubble]
+    [flashAnim, showBubble, triggerShake]
   );
 
   // Schedule AI turns automatically
@@ -217,6 +217,16 @@ export function App() {
     [selectedTileId, performPlay, slamMode]
   );
 
+  const handleSetArena = (nextArena: ArenaId) => {
+    SoundFX.playClick();
+    setArena(nextArena);
+    try {
+      localStorage.setItem('domino_arena', nextArena);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
   const handleSwitchPartner = () => {
     setGameState((prev) => {
       const next = cloneState(prev);
@@ -258,7 +268,6 @@ export function App() {
       const next = cloneState(prev);
       const hand = next.round.hands[0];
       if (!hand || hand.length <= 1) return prev;
-      // Sort doubles first or ascending total pips, toggling cleanly on repeated taps
       const bySum = [...hand].sort((x, y) => x.a + x.b - (y.a + y.b) || x.a - y.a);
       const alreadyBySum = hand.every((t, i) => t.id === bySum[i].id);
       next.round.hands[0] = alreadyBySum
@@ -291,7 +300,7 @@ export function App() {
         ? legalMoves.length === 0
           ? 'Tidak ada kartu cocok — klik Lewat'
           : selectedTileId
-            ? 'Klik panah Kiri / Kanan di meja'
+            ? 'Klik slot Kiri / Kanan di meja'
             : isEmpty && mandatory !== null
               ? `Giliran Kamu · Wajib Balak ${mandatory}|${mandatory}`
               : 'Giliran Kamu'
@@ -310,9 +319,8 @@ export function App() {
 
   return (
     <main className="app-3d">
-      <DominoScene
-        manifest={manifest}
-        statuses={statuses}
+      <Stage25D
+        arena={arena}
         chain={gameState.round.chain}
         anchorIndex={gameState.round.anchorIndex}
         selectedTile={selectedTile}
@@ -326,13 +334,13 @@ export function App() {
         selectedTileId={selectedTileId}
         handCounts={handCounts}
         activeTurnVisual={gameState.round.currentTurn}
+        isPlaying={gameState.round.phase === 'playing'}
         animStates={animStates}
         cameraMode={cameraMode}
-        hybridBg={hybridBg}
-        shakeRef={shakeRef}
+        slamPulse={slamPulse}
+        slamIsHeavy={slamIsHeavy}
         onTileClick={handleTileClick}
         onDropClick={handleDropClick}
-        onAnimationsFound={(key, names) => setFoundAnims((p) => ({ ...p, [key]: names }))}
       />
 
       <GameHud
@@ -342,47 +350,24 @@ export function App() {
         canSwitchPartner={canSwitchPartner}
         slamMode={slamMode}
         cameraMode={cameraMode}
-        hybridBg={hybridBg}
+        arena={arena}
         muted={muted}
         bubbles={bubbles}
         bannerText={bannerText}
         ends={ends}
         onToggleSlam={() => setSlamMode((s) => !s)}
         onSetCamera={setCameraMode}
-        onToggleHybridBg={() => {
-          setHybridBg((prev) => {
-            const next = !prev;
-            try {
-              localStorage.setItem('domino_3d_hybrid_bg', next ? '1' : '0');
-            } catch {
-              // ignore storage errors
-            }
-            return next;
-          });
-        }}
+        onSetArena={handleSetArena}
         onToggleMute={() => {
           const next = !muted;
           setMuted(next);
           SoundFX.setMuted(next);
         }}
-        onToggleDebug={() => setDebugOpen((d) => !d)}
         onPass={() => performPass(0)}
         onSwitchPartner={handleSwitchPartner}
         onSortHand={handleSortHand}
         onQuickChat={handleQuickChat}
         onRestart={handleRestart}
-      />
-
-      <AssetDebugPanel
-        open={debugOpen}
-        manifest={manifest}
-        statuses={statuses}
-        foundAnims={foundAnims}
-        cameraMode={cameraMode}
-        onClose={() => setDebugOpen(false)}
-        onReload={reload}
-        onSetCamera={setCameraMode}
-        onTriggerAnim={(seat, anim) => flashAnim(seat, anim, 1800)}
       />
 
       <ResultModal

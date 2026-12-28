@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Rules } from '../game/core';
-import type { CameraViewMode, GameState } from '../game/types';
+import type { ArenaId, CameraViewMode, GameState } from '../game/types';
 
 const QUICK_CHATS = [
   'Lewat dulu deh, saya.',
@@ -18,16 +18,15 @@ export function GameHud({
   canSwitchPartner,
   slamMode,
   cameraMode,
-  hybridBg,
+  arena,
   muted,
   bubbles,
   bannerText,
   ends,
   onToggleSlam,
   onSetCamera,
-  onToggleHybridBg,
+  onSetArena,
   onToggleMute,
-  onToggleDebug,
   onPass,
   onSwitchPartner,
   onSortHand,
@@ -40,16 +39,15 @@ export function GameHud({
   canSwitchPartner: boolean;
   slamMode: boolean;
   cameraMode: CameraViewMode;
-  hybridBg: boolean;
+  arena: ArenaId;
   muted: boolean;
   bubbles: Record<number, string>;
   bannerText: string;
   ends: { left: number; right: number } | null;
   onToggleSlam: () => void;
   onSetCamera: (mode: CameraViewMode) => void;
-  onToggleHybridBg: () => void;
+  onSetArena: (arena: ArenaId) => void;
   onToggleMute: () => void;
-  onToggleDebug: () => void;
   onPass: () => void;
   onSwitchPartner: () => void;
   onSortHand: () => void;
@@ -64,8 +62,8 @@ export function GameHud({
   const isMyTurn = isPlaying && state.round.currentTurn === mySeat;
 
   const sideSeats = [
-    { seat: 1, name: state.teams.b.players[0], avatar: '👩', cls: 'side-card-left' },
-    { seat: 3, name: state.teams.b.players[1], avatar: '👦', cls: 'side-card-right' },
+    { seat: 1, name: state.teams.b.players[0], portrait: '/sprites/nisa.webp', cls: 'side-card-left' },
+    { seat: 3, name: state.teams.b.players[1], portrait: '/sprites/rudi.webp', cls: 'side-card-right' },
   ];
 
   const partnerName = state.teams.a.players[1];
@@ -117,26 +115,55 @@ export function GameHud({
           </button>
         </div>
 
-        {/* Clean Settings Popover (tucks Debug, Orbit, Restart neatly away!) */}
+        {/* Clean Settings Popover with Arena Switcher */}
         {menuOpen && (
           <div className="wood-popover menu-popover">
             <div className="menu-group">
-              <small>Sudut Kamera</small>
-              <div className="menu-cam-row">
-                <button className={cameraMode === 'pov' ? 'active' : ''} onClick={() => onSetCamera('pov')}>POV</button>
-                <button className={cameraMode === 'top' ? 'active' : ''} onClick={() => onSetCamera('top')}>Atas</button>
-                <button className={cameraMode === 'orbit' ? 'active' : ''} onClick={() => onSetCamera('orbit')}>Orbit</button>
+              <small>Pilih Arena</small>
+              <div className="menu-cam-row two-col">
+                <button
+                  className={arena === 'teras' ? 'active' : ''}
+                  onClick={() => {
+                    onSetArena('teras');
+                    setMenuOpen(false);
+                  }}
+                >
+                  🏡 Teras RT
+                </button>
+                <button
+                  className={arena === 'warkop' ? 'active' : ''}
+                  onClick={() => {
+                    onSetArena('warkop');
+                    setMenuOpen(false);
+                  }}
+                >
+                  ☕ Warkop
+                </button>
               </div>
             </div>
-            <button
-              className={`menu-item ${hybridBg ? 'active' : ''}`}
-              onClick={() => {
-                onToggleHybridBg();
-                setMenuOpen(false);
-              }}
-            >
-              🖼️ Background: <b>{hybridBg ? '2D Hybrid' : '3D Penuh'}</b>
-            </button>
+            <div className="menu-group">
+              <small>Tampilan Meja</small>
+              <div className="menu-cam-row two-col">
+                <button
+                  className={cameraMode !== 'top' ? 'active' : ''}
+                  onClick={() => {
+                    onSetCamera('pov');
+                    setMenuOpen(false);
+                  }}
+                >
+                  2.5D POV
+                </button>
+                <button
+                  className={cameraMode === 'top' ? 'active' : ''}
+                  onClick={() => {
+                    onSetCamera('top');
+                    setMenuOpen(false);
+                  }}
+                >
+                  Zoom Atas
+                </button>
+              </div>
+            </div>
             <button
               className={`menu-item ${slamMode ? 'active' : ''}`}
               onClick={() => {
@@ -145,15 +172,6 @@ export function GameHud({
               }}
             >
               ✊ Mode Banting: <b>{slamMode ? 'ON' : 'OFF'}</b>
-            </button>
-            <button
-              className="menu-item"
-              onClick={() => {
-                onToggleDebug();
-                setMenuOpen(false);
-              }}
-            >
-              🧩 Inspector Aset .glb
             </button>
             <button
               className="menu-item danger"
@@ -168,7 +186,7 @@ export function GameHud({
         )}
       </header>
 
-      {/* ===== 2. Compact Side Opponent Cards (Left & Right) ===== */}
+      {/* ===== 2. Compact Side Opponent Cards (Real Character Portraits!) ===== */}
       {sideSeats.map((s) => {
         const count = state.round.hands[s.seat]?.length ?? 0;
         const active = isPlaying && state.round.currentTurn === s.seat;
@@ -176,7 +194,9 @@ export function GameHud({
         return (
           <div key={s.seat} className={`side-player-card ${s.cls} ${active ? 'is-turn' : ''}`}>
             <span className="side-count-chip">{count}</span>
-            <span className="side-avatar">{s.avatar}</span>
+            <span className="side-portrait-wrap">
+              <img src={s.portrait} alt={s.name} className="portrait-img" draggable={false} />
+            </span>
             <strong className="side-name">{s.name}</strong>
             <span className="side-stars">★★★</span>
             {bubble && (
@@ -190,7 +210,9 @@ export function GameHud({
 
       {/* ===== 3. Partner Pill (Top-Center above Kakek Darmo) ===== */}
       <div className={`partner-pill ${partnerTurn ? 'is-turn' : ''}`}>
-        <span className="partner-avatar">👴</span>
+        <span className="partner-portrait-wrap">
+          <img src="/sprites/kakek_darmo.webp" alt={partnerName} className="portrait-img" draggable={false} />
+        </span>
         <div className="partner-meta">
           <strong>{partnerName}</strong>
           <span className="side-stars">★★★</span>
@@ -216,7 +238,7 @@ export function GameHud({
         </div>
       )}
 
-      {/* ===== 4. Clean Bottom-Table Control Cluster (above Wooden Rack!) ===== */}
+      {/* ===== 4. Clean Bottom-Table Control Cluster (above Wooden Rack) ===== */}
       <div className="bottom-controls-cluster">
         <div className={`turn-pill ${isMyTurn ? 'my-turn' : ''}`}>{bannerText}</div>
 
