@@ -102,10 +102,12 @@
     // No decorative dominoes: played tiles come only from the live board DOM.
     return g;
   }
+  // Three opponents occupy distinct seats around the table, not a cluster behind it.
+  // North partner faces the POV; side opponents rotate inward toward the playing surface.
   const chars = [
-    makeCharacter({x:0,z:-3.35,shirt:0xc94d37,hair:0xd8cdbb,skinColor:0xd99b76,scale:.88,kind:'elder'}),
-    makeCharacter({x:-1.72,z:-2.65,shirt:0x278654,hair:0x211b19,skinColor:0xe8b58b,turn:.52,scale:.68,kind:'young'}),
-    makeCharacter({x:1.72,z:-2.65,shirt:0xe77829,hair:0x211b19,skinColor:0xe8b58b,turn:-.52,scale:.68,kind:'young'})
+    makeCharacter({x:0,z:-4.45,shirt:0xc94d37,hair:0xd8cdbb,skinColor:0xd99b76,scale:.84,kind:'elder'}),
+    makeCharacter({x:-2.85,z:-.35,shirt:0x278654,hair:0x211b19,skinColor:0xe8b58b,turn:Math.PI/2,scale:.66,kind:'young'}),
+    makeCharacter({x:2.85,z:-.35,shirt:0xe77829,hair:0x211b19,skinColor:0xe8b58b,turn:-Math.PI/2,scale:.66,kind:'young'})
   ];
 
   // First-person forearms and hands at the bottom edge.
