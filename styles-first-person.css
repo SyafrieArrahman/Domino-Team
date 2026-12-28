@@ -1,0 +1,104 @@
+/* First-person tabletop presentation — visual layer only; game DOM and rules stay intact. */
+.app-shell {
+  perspective: 1200px;
+  perspective-origin: 50% 48%;
+}
+.app-shell .tabletop {
+  position: relative;
+  isolation: isolate;
+  transform: rotateX(7deg) scale(1.015);
+  transform-origin: 50% 58%;
+  border: 12px solid #3a2115;
+  border-radius: 34px;
+  background-color: #0d4931;
+  background-image:
+    radial-gradient(ellipse at 50% 42%, rgba(35,119,78,.7), transparent 68%),
+    repeating-linear-gradient(12deg, rgba(255,255,255,.018) 0 1px, transparent 1px 5px),
+    linear-gradient(145deg,#15583b,#092b1e 80%);
+  box-shadow:
+    inset 0 0 0 2px rgba(231,190,107,.34),
+    inset 0 22px 48px rgba(0,0,0,.18),
+    0 18px 0 #24140e,
+    0 28px 48px rgba(0,0,0,.48);
+}
+.app-shell .tabletop::before {
+  content:"";
+  position:absolute;
+  inset:5px;
+  z-index:-1;
+  border:1px solid rgba(235,199,127,.26);
+  border-radius:22px;
+  pointer-events:none;
+}
+.app-shell .seat:not(.seat-south) {
+  border:0;
+  border-radius:16px;
+  background:linear-gradient(155deg,rgba(31,26,22,.96),rgba(8,14,11,.96));
+  box-shadow:0 7px 16px rgba(0,0,0,.42), inset 0 1px rgba(255,255,255,.12);
+  padding:7px 10px;
+}
+.app-shell .seat-north {
+  min-width:150px;
+}
+.app-shell .seat-west,
+.app-shell .seat-east {
+  min-height:112px;
+  width:90px;
+}
+.app-shell .seat:not(.seat-south) .seat-avatar {
+  border-color:rgba(226,190,119,.7);
+  background:linear-gradient(145deg,#59412e,#201810);
+  box-shadow:0 3px 8px #0008;
+}
+.app-shell .seat.active-turn:not(.seat-south) {
+  outline:2px solid #f3d38b;
+  box-shadow:0 0 0 5px rgba(243,211,139,.16),0 10px 22px #0008;
+}
+.app-shell .seat-south {
+  padding:8px 12px 5px;
+  border-radius:18px;
+  background:linear-gradient(180deg,rgba(5,24,16,.05),rgba(3,15,10,.48));
+}
+.app-shell .human-hand {
+  min-height:clamp(92px,15vh,148px);
+  gap:clamp(4px,1vw,12px);
+  padding:10px 8px 12px;
+  perspective:800px;
+}
+.app-shell .human-hand .hand-tile-wrap {
+  transform:translateY(3px) rotateX(-5deg);
+  filter:drop-shadow(0 9px 5px rgba(0,0,0,.42));
+  transition:transform .18s ease,filter .18s ease;
+}
+.app-shell .human-hand .hand-tile-wrap:hover {
+  transform:translateY(-13px) rotateX(-2deg);
+  filter:drop-shadow(0 15px 8px rgba(0,0,0,.48));
+}
+.app-shell .board-arena {
+  min-height:clamp(210px,34vh,430px);
+  border-radius:20px;
+  background:radial-gradient(ellipse at center,rgba(0,0,0,.12),transparent 72%);
+}
+.app-shell .board-stage .domino-tile,
+.app-shell .board-stage .board-tile {
+  filter:drop-shadow(0 5px 3px rgba(0,0,0,.48));
+}
+@media (max-width:700px) {
+  .app-shell .tabletop {
+    transform:rotateX(5deg) scale(1);
+    border-width:8px;
+    border-radius:24px;
+    padding:7px 6px;
+    grid-template-columns:68px minmax(0,1fr) 68px;
+  }
+  .app-shell .seat-west,.app-shell .seat-east {
+    width:62px;
+    padding:5px 3px;
+  }
+  .app-shell .seat-north { min-width:120px; }
+  .app-shell .seat-name { font-size:10px; }
+  .app-shell .board-arena { min-height:190px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .app-shell .human-hand .hand-tile-wrap { transition:none; }
+}
