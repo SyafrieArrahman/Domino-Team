@@ -297,3 +297,155 @@
   border-color:#e8c66f!important;
   box-shadow:0 0 0 2px #f4d98b,0 8px 13px #0009!important;
 }
+
+/* Art direction: Indonesian neighborhood porch at warm dusk. */
+.app-shell.fp-graybox {
+  background:linear-gradient(180deg,#1d2d2a 0%,#6f8d75 48%,#172b20 100%)!important;
+}
+.app-shell.fp-graybox #cartoon3dCanvas { z-index:1; }
+.app-shell.fp-graybox .tabletop {
+  top:48%!important;
+  width:min(96vw,1180px)!important;
+  height:min(76vh,820px)!important;
+  border:0!important;
+  border-radius:28px!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  transform:translate(-50%,-46%) perspective(1050px) rotateX(21deg)!important;
+  z-index:2!important;
+}
+.app-shell.fp-graybox .tabletop::before { display:none!important; }
+.app-shell.fp-graybox .seat:not(.seat-south) {
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  overflow:visible!important;
+  z-index:6!important;
+}
+.app-shell.fp-graybox #seat2 { transform:translateY(-5%); }
+.app-shell.fp-graybox #seat1 { transform:translate(10%,2%); }
+.app-shell.fp-graybox #seat3 { transform:translate(-10%,2%); }
+.app-shell.fp-graybox .seat:not(.seat-south)::before,
+.app-shell.fp-graybox .seat:not(.seat-south)::after { display:none!important; }
+.app-shell.fp-graybox .seat:not(.seat-south) .seat-avatar-wrap,
+.app-shell.fp-graybox .seat:not(.seat-south) .seat-avatar { display:none!important; }
+.app-shell.fp-graybox .seat:not(.seat-south) .seat-name,
+.app-shell.fp-graybox .seat:not(.seat-south) .card-count-badge {
+  position:relative!important;
+  margin:0!important;
+  align-self:flex-start;
+  padding:5px 9px!important;
+  border:1px solid #d7ad69!important;
+  border-radius:999px!important;
+  background:linear-gradient(180deg,#56351feF,#211b16f2)!important;
+  color:#fff0cc!important;
+  font-size:clamp(9px,2.4vw,12px)!important;
+  box-shadow:0 3px 9px #0008!important;
+}
+.app-shell.fp-graybox .seat:not(.seat-south) .seat-name { margin-top:clamp(70px,11vh,118px)!important; }
+.app-shell.fp-graybox .seat:not(.seat-south) .card-count-badge { margin-top:clamp(70px,11vh,118px)!important; }
+.app-shell.fp-graybox .topbar {
+  inset:8px 10px auto!important;
+  min-height:58px;
+  border:2px solid #a66d3d!important;
+  border-radius:22px!important;
+  background:linear-gradient(180deg,#6d4428ed,#35241beF)!important;
+  box-shadow:0 5px 15px #0007,inset 0 1px #f5d6a455!important;
+  backdrop-filter:blur(10px);
+}
+.app-shell.fp-graybox .score-pill,
+.app-shell.fp-graybox .btn-icon,
+.app-shell.fp-graybox .balak-pill {
+  border-color:#c49355!important;
+  background:linear-gradient(180deg,#81502f,#482d20)!important;
+  color:#fff0c9!important;
+  box-shadow:inset 0 1px #ffe0a055,0 3px 6px #0005!important;
+}
+.app-shell.fp-graybox .seat-south {
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  padding:0 8px 8px!important;
+  z-index:12!important;
+}
+.app-shell.fp-graybox .seat-south .south-bar {
+  position:relative;
+  z-index:8;
+}
+.app-shell.fp-graybox .human-hand {
+  position:relative!important;
+  z-index:9!important;
+  display:flex!important;
+  align-items:flex-end!important;
+  justify-content:center!important;
+  gap:clamp(5px,1.1vw,11px)!important;
+  min-height:clamp(128px,20vh,190px)!important;
+  padding:18px 12px 24px!important;
+  margin:0 auto!important;
+  border:2px solid #a77a4b!important;
+  border-radius:24px 24px 13px 13px!important;
+  background:linear-gradient(180deg,#3a4c3bce,#15271fdc)!important;
+  box-shadow:0 12px 25px #0008,inset 0 1px #ffffff35!important;
+  overflow-x:auto!important;
+  overflow-y:visible!important;
+}
+.app-shell.fp-graybox .human-hand::after {
+  content:"";
+  position:absolute;
+  left:8%;right:8%;bottom:5px;height:9px;
+  border-radius:8px;
+  background:linear-gradient(180deg,#d2a36a,#714326);
+  box-shadow:0 3px 0 #3d2417,0 5px 8px #0008;
+  pointer-events:none;
+}
+.app-shell.fp-graybox .human-hand .hand-tile-wrap {
+  z-index:2;
+  transform:none!important;
+  filter:drop-shadow(0 7px 5px #0009)!important;
+}
+.app-shell.fp-graybox .human-hand .domino-tile {
+  width:clamp(36px,8.2vw,58px)!important;
+  height:clamp(78px,17vh,118px)!important;
+  border:2px solid #c4a77a!important;
+  border-radius:9px!important;
+  background:linear-gradient(145deg,#fffdf3 0%,#f1e7d0 72%,#d7c49e 100%)!important;
+  box-shadow:inset 0 2px 3px #fff,0 4px 0 #9d8059,0 8px 12px #0007!important;
+}
+.app-shell.fp-graybox .human-hand .pip.active { background:#29231e!important; }
+.app-shell.fp-graybox .human-hand .domino-divider { background:#9d8764!important; }
+.app-shell.fp-graybox .human-hand .domino-tile.selected {
+  transform:translateY(-10px)!important;
+  outline:2px solid #f4d28b;
+}
+.app-shell.fp-graybox .board-arena {
+  background:transparent!important;
+  border:0!important;
+  z-index:5!important;
+}
+.app-shell.fp-graybox .turn-banner {
+  border:1px solid #d7b16f!important;
+  background:linear-gradient(180deg,#244333ed,#14271feF)!important;
+  color:#ffe7b3!important;
+  box-shadow:0 5px 12px #0007!important;
+}
+@media(max-width:700px) {
+  .app-shell.fp-graybox .tabletop {
+    top:47%!important;
+    width:100vw!important;
+    height:70vh!important;
+    transform:translate(-50%,-46%) perspective(900px) rotateX(17deg)!important;
+  }
+  .app-shell.fp-graybox .seat:not(.seat-south) .seat-name,
+  .app-shell.fp-graybox .seat:not(.seat-south) .card-count-badge {
+    margin-top:clamp(54px,9vh,78px)!important;
+  }
+  .app-shell.fp-graybox .human-hand {
+    min-height:clamp(112px,17vh,150px)!important;
+    padding:12px 7px 20px!important;
+    border-radius:17px 17px 10px 10px!important;
+  }
+  .app-shell.fp-graybox .human-hand .domino-tile {
+    width:clamp(34px,8vw,43px)!important;
+    height:clamp(70px,14vh,90px)!important;
+  }
+}
