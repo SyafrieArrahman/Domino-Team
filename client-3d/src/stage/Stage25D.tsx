@@ -180,33 +180,30 @@ export function Stage25D({
       <div className="stage-bg" style={bgParallaxStyle} aria-hidden="true" />
       <div className="stage-lighting-vignette" aria-hidden="true" />
 
-      {/* ===== Layer 1: Seated Characters + Domino Fans behind Table ===== */}
+      {/* ===== Layer 1 & 2: 2.5D Perspective Table with Characters Seated Around It ===== */}
       <div className="stage-world">
-        <div className="characters-row" aria-hidden="true">
-          {/* Seat 2: Kakek Darmo (center partner) */}
-          <div className={charClass(2)}>
+        <div className="table-perspective-wrap">
+          {/* Seat 2: Kakek Darmo (across, behind far table edge) */}
+          <div className={charClass(2)} aria-hidden="true">
             <span className="char-turn-aura" />
             <img src="/sprites/kakek_darmo.webp" alt="Kakek Darmo" className="char-sprite" draggable={false} />
             <OpponentCardFan count={handCounts[2]} side="top" />
           </div>
 
-          {/* Seat 1: Nisa (left opponent) */}
-          <div className={charClass(1)}>
+          {/* Seat 1: Nisa (seated along LEFT side edge, facing right into table) */}
+          <div className={charClass(1)} aria-hidden="true">
             <span className="char-turn-aura" />
             <img src="/sprites/nisa.webp" alt="Nisa" className="char-sprite" draggable={false} />
             <OpponentCardFan count={handCounts[1]} side="left" />
           </div>
 
-          {/* Seat 3: Rudi (right opponent) */}
-          <div className={charClass(3)}>
+          {/* Seat 3: Rudi (seated along RIGHT side edge, facing left into table) */}
+          <div className={charClass(3)} aria-hidden="true">
             <span className="char-turn-aura" />
             <img src="/sprites/rudi.webp" alt="Rudi" className="char-sprite" draggable={false} />
             <OpponentCardFan count={handCounts[3]} side="right" />
           </div>
-        </div>
 
-        {/* ===== Layer 2: 2.5D Perspective Carved-Wood & Green Batik Table ===== */}
-        <div className="table-perspective-wrap">
           <div className="table-floor-shadow" aria-hidden="true" />
 
           <div className="table-slab">
