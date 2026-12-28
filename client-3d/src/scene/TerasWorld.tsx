@@ -106,6 +106,21 @@ function PorchStandIn() {
         <boxGeometry args={[12.2, 0.24, 3.2]} />
         <meshStandardMaterial color="#45535c" roughness={0.62} />
       </mesh>
+      {/* Hanging warm porch pendant lamp above table */}
+      <group position={[0, 3.05, -0.35]}>
+        <mesh position={[0, 0.72, 0]}>
+          <cylinderGeometry args={[0.014, 0.014, 1.45, 6]} />
+          <meshStandardMaterial color="#272420" roughness={0.8} />
+        </mesh>
+        <mesh position={[0, 0.0, 0]}>
+          <coneGeometry args={[0.42, 0.24, 18, 1, true]} />
+          <meshStandardMaterial color="#2b2d2f" roughness={0.45} side={THREE.DoubleSide} />
+        </mesh>
+        <mesh position={[0, -0.05, 0]}>
+          <sphereGeometry args={[0.1, 12, 10]} />
+          <meshBasicMaterial color="#fff1be" />
+        </mesh>
+      </group>
       {[-4.8, -1.25, 3.35].map((px) => (
         <mesh key={px} position={[px, FLOOR_Y + 2.15, -4.75]} castShadow>
           <boxGeometry args={[0.24, 4.3, 0.24]} />

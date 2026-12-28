@@ -85,11 +85,16 @@ function OpponentCardFan({
 
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
+      {/* Small wooden rack under opponent cards */}
+      <mesh position={[0, 0.145, 0.64]} castShadow receiveShadow>
+        <boxGeometry args={[Math.max(0.45, clamped * spacing + 0.12), 0.05, 0.09]} />
+        <meshStandardMaterial color="#784620" roughness={0.58} />
+      </mesh>
       {Array.from({ length: clamped }).map((_, i) => (
         <mesh
           key={i}
           position={[startX + i * spacing, 0.3, 0.64]}
-          rotation={[0, 0, -(i - (clamped - 1) / 2) * 0.04]}
+          rotation={[0, 0, -(i - (clamped - 1) / 2) * 0.03]}
           castShadow
         >
           <boxGeometry args={[0.15, 0.30, 0.024]} />

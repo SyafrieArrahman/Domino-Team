@@ -244,6 +244,22 @@ export function App() {
     setSelectedTileId(null);
   };
 
+  const handleSortHand = () => {
+    SoundFX.playClick();
+    setGameState((prev) => {
+      const next = cloneState(prev);
+      const hand = next.round.hands[0];
+      if (!hand || hand.length <= 1) return prev;
+      // Sort doubles first or ascending total pips, toggling cleanly on repeated taps
+      const bySum = [...hand].sort((x, y) => x.a + x.b - (y.a + y.b) || x.a - y.a);
+      const alreadyBySum = hand.every((t, i) => t.id === bySum[i].id);
+      next.round.hands[0] = alreadyBySum
+        ? [...hand].sort((x, y) => (y.a === y.b ? 1 : 0) - (x.a === x.b ? 1 : 0) || y.b - x.b || y.a - x.a)
+        : bySum;
+      return next;
+    });
+  };
+
   const handleQuickChat = (text: string) => {
     SoundFX.playClick();
     showBubble(0, text);
@@ -284,10 +300,6 @@ export function App() {
   const canSwitchPartner =
     isHumanTurn && isEmpty && mandatory === null && !mandatoryAny && !gameState.round.openingSwitchUsed;
 
-  const toggleCamera = () => {
-    setCameraMode((prev) => (prev === 'pov' ? 'top' : prev === 'top' ? 'orbit' : 'pov'));
-  };
-
   return (
     <main className="app-3d">
       <DominoScene
@@ -326,7 +338,7 @@ export function App() {
         bannerText={bannerText}
         ends={ends}
         onToggleSlam={() => setSlamMode((s) => !s)}
-        onToggleCamera={toggleCamera}
+        onSetCamera={setCameraMode}
         onToggleMute={() => {
           const next = !muted;
           setMuted(next);
@@ -335,6 +347,7 @@ export function App() {
         onToggleDebug={() => setDebugOpen((d) => !d)}
         onPass={() => performPass(0)}
         onSwitchPartner={handleSwitchPartner}
+        onSortHand={handleSortHand}
         onQuickChat={handleQuickChat}
         onRestart={handleRestart}
       />

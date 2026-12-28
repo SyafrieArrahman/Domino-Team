@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Rules } from '../game/core';
 import type { CameraViewMode, GameState } from '../game/types';
 
 const QUICK_CHATS = [
@@ -22,11 +23,12 @@ export function GameHud({
   bannerText,
   ends,
   onToggleSlam,
-  onToggleCamera,
+  onSetCamera,
   onToggleMute,
   onToggleDebug,
   onPass,
   onSwitchPartner,
+  onSortHand,
   onQuickChat,
   onRestart,
 }: {
@@ -41,155 +43,240 @@ export function GameHud({
   bannerText: string;
   ends: { left: number; right: number } | null;
   onToggleSlam: () => void;
-  onToggleCamera: () => void;
+  onSetCamera: (mode: CameraViewMode) => void;
   onToggleMute: () => void;
   onToggleDebug: () => void;
   onPass: () => void;
   onSwitchPartner: () => void;
+  onSortHand: () => void;
   onQuickChat: (text: string) => void;
   onRestart: () => void;
 }) {
   const [chatOpen, setChatOpen] = useState(false);
-
-  const seatsInfo = [
-    { seat: 1, name: state.teams.b.players[0], avatar: '👩', pos: 'pill-left' },
-    { seat: 2, name: state.teams.a.players[1], avatar: '👴', pos: 'pill-top' },
-    { seat: 3, name: state.teams.b.players[1], avatar: '👦', pos: 'pill-right' },
-    { seat: 0, name: state.teams.a.players[0], avatar: '🧔', pos: 'pill-bottom-left' },
-  ];
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const isPlaying = state.round.phase === 'playing';
+  const balak = Rules.getMandatoryBalak(state.setNumber);
+  const isMyTurn = isPlaying && state.round.currentTurn === mySeat;
+
+  const sideSeats = [
+    { seat: 1, name: state.teams.b.players[0], avatar: '👩', cls: 'side-card-left' },
+    { seat: 3, name: state.teams.b.players[1], avatar: '👦', cls: 'side-card-right' },
+  ];
+
+  const partnerName = state.teams.a.players[1];
+  const partnerCount = state.round.hands[2]?.length ?? 0;
+  const partnerTurn = isPlaying && state.round.currentTurn === 2;
 
   return (
     <div className="hud-layer">
-      {/* Top-left Pause/Reset + Score Bar */}
-      <div className="hud-topbar">
-        <button className="hud-circle-btn" onClick={onRestart} title="Mulai Ulang Set">
-          ↻
-        </button>
+      {/* ===== 1. Warm Carved-Wood Top Header Bar ===== */}
+      <header className="wood-topbar">
+        <div className="wood-pill balak-badge" title="Balak wajib pembuka set">
+          {balak}/{balak}
+        </div>
 
-        <div className="hud-score-pill">
-          <span className="team-tag team-a">
-            <b>{state.teams.a.score}</b> {state.teams.a.name}
+        <div className="wood-pill score-plaque">
+          <span className="score-side">
+            <i className="team-emo">{state.teams.a.avatar}</i>
+            <b>{state.teams.a.score}</b>
           </span>
-          <span className="score-mid">
-            S{state.setNumber}·R{state.roundNumber} · {state.teams.a.matches}-{state.teams.b.matches}
+          <span className="score-center">
+            <strong>{state.teams.a.matches} – {state.teams.b.matches}</strong>
+            <small>S{state.setNumber} · R{state.roundNumber}</small>
           </span>
-          <span className="team-tag team-b">
-            {state.teams.b.name} <b>{state.teams.b.score}</b>
+          <span className="score-side">
+            <b>{state.teams.b.score}</b>
+            <i className="team-emo">{state.teams.b.avatar}</i>
           </span>
         </div>
 
-        <div className="hud-top-actions">
-          <button className="hud-chip-btn" onClick={onToggleCamera} title="Ganti Kamera">
-            {cameraMode === 'pov' ? '🎥 POV' : cameraMode === 'top' ? '📐 Atas' : '🧭 Orbit'}
-          </button>
-          <button className="hud-chip-btn" onClick={onToggleDebug} title="Cek Slot Aset .glb">
-            🧩 Aset
-          </button>
-          <button className="hud-circle-btn" onClick={onToggleMute} title="Audio">
+        <div className="top-btn-pair">
+          <button
+            className="wood-sq-btn"
+            onClick={onToggleMute}
+            aria-label="Audio"
+            title={muted ? 'Aktifkan suara' : 'Bisukan suara'}
+          >
             {muted ? '🔇' : '🔊'}
           </button>
+          <button
+            className={`wood-sq-btn ${menuOpen ? 'active' : ''}`}
+            onClick={() => {
+              setMenuOpen((v) => !v);
+              setChatOpen(false);
+            }}
+            aria-label="Pengaturan"
+            title="Menu & Pengaturan"
+          >
+            ⚙
+          </button>
         </div>
-      </div>
 
-      {/* Player Seat Pills */}
-      {seatsInfo.map((s) => {
+        {/* Clean Settings Popover (tucks Debug, Orbit, Restart neatly away!) */}
+        {menuOpen && (
+          <div className="wood-popover menu-popover">
+            <div className="menu-group">
+              <small>Sudut Kamera</small>
+              <div className="menu-cam-row">
+                <button className={cameraMode === 'pov' ? 'active' : ''} onClick={() => onSetCamera('pov')}>POV</button>
+                <button className={cameraMode === 'top' ? 'active' : ''} onClick={() => onSetCamera('top')}>Atas</button>
+                <button className={cameraMode === 'orbit' ? 'active' : ''} onClick={() => onSetCamera('orbit')}>Orbit</button>
+              </div>
+            </div>
+            <button
+              className={`menu-item ${slamMode ? 'active' : ''}`}
+              onClick={() => {
+                onToggleSlam();
+                setMenuOpen(false);
+              }}
+            >
+              ✊ Mode Banting: <b>{slamMode ? 'ON' : 'OFF'}</b>
+            </button>
+            <button
+              className="menu-item"
+              onClick={() => {
+                onToggleDebug();
+                setMenuOpen(false);
+              }}
+            >
+              🧩 Inspector Aset .glb
+            </button>
+            <button
+              className="menu-item danger"
+              onClick={() => {
+                onRestart();
+                setMenuOpen(false);
+              }}
+            >
+              ↻ Mulai Ulang Set
+            </button>
+          </div>
+        )}
+      </header>
+
+      {/* ===== 2. Compact Side Opponent Cards (Left & Right) ===== */}
+      {sideSeats.map((s) => {
         const count = state.round.hands[s.seat]?.length ?? 0;
         const active = isPlaying && state.round.currentTurn === s.seat;
         const bubble = bubbles[s.seat];
         return (
-          <div key={s.seat} className={`player-pill ${s.pos} ${active ? 'is-turn' : ''}`}>
+          <div key={s.seat} className={`side-player-card ${s.cls} ${active ? 'is-turn' : ''}`}>
+            <span className="side-count-chip">{count}</span>
+            <span className="side-avatar">{s.avatar}</span>
+            <strong className="side-name">{s.name}</strong>
+            <span className="side-stars">★★★</span>
             {bubble && (
-              <div className="speech-bubble">
-                <small>{s.name}</small>
+              <div className="speech-bubble bubble-below">
                 <span>{bubble}</span>
               </div>
             )}
-            <span className="pill-avatar">{s.avatar}</span>
-            <div className="pill-meta">
-              <strong>{s.name}</strong>
-              <span className="pill-stars">★★★</span>
-            </div>
-            <span className="pill-count">{count}</span>
           </div>
         );
       })}
 
-      {/* Center Turn Banner & Open Ends */}
-      <div className="hud-center-banner">
-        <div className="turn-pill">{bannerText}</div>
-        {ends && (
-          <div className="ends-pill">
-            <span>Kiri: <b>{ends.left}</b></span>
-            <span>Kanan: <b>{ends.right}</b></span>
+      {/* ===== 3. Partner Pill (Top-Center above Kakek Darmo) ===== */}
+      <div className={`partner-pill ${partnerTurn ? 'is-turn' : ''}`}>
+        <span className="partner-avatar">👴</span>
+        <div className="partner-meta">
+          <strong>{partnerName}</strong>
+          <span className="side-stars">★★★</span>
+        </div>
+        <span className="partner-count">
+          <i className="mini-tile-icon" aria-hidden="true" />
+          {partnerCount}
+        </span>
+        {bubbles[2] && (
+          <div className="speech-bubble bubble-below">
+            <span>{bubbles[2]}</span>
           </div>
         )}
       </div>
 
-      {/* Bottom-left quick player action buttons */}
-      {isPlaying && state.round.currentTurn === mySeat && (canPass || canSwitchPartner) && (
-        <div className="hud-turn-actions">
+      {/* Player's own speech bubble */}
+      {bubbles[0] && (
+        <div className="player-bubble-anchor">
+          <div className="speech-bubble">
+            <small>{state.teams.a.players[0]}</small>
+            <span>{bubbles[0]}</span>
+          </div>
+        </div>
+      )}
+
+      {/* ===== 4. Clean Bottom-Table Control Cluster (above Wooden Rack!) ===== */}
+      <div className="bottom-controls-cluster">
+        <div className={`turn-pill ${isMyTurn ? 'my-turn' : ''}`}>{bannerText}</div>
+
+        <div className="controls-row">
+          <div className="ujung-pill">
+            <span className="ujung-label">UJUNG</span>
+            <span className="ujung-box">{ends ? ends.left : '–'}</span>
+            <span className="ujung-box">{ends ? ends.right : '–'}</span>
+          </div>
+
+          <button className="ctrl-pill" onClick={onSortHand} title="Urutkan kartu di tangan">
+            ⇅ Urut
+          </button>
+
+          <button
+            className={`ctrl-pill ${cameraMode === 'top' ? 'active' : ''}`}
+            onClick={() => onSetCamera(cameraMode === 'top' ? 'pov' : 'top')}
+            title="Zoom atas / POV"
+          >
+            {cameraMode === 'top' ? '🎥 POV' : '🔍 Zoom'}
+          </button>
+
+          <button
+            className={`ctrl-icon-pill ${slamMode ? 'slam-on' : ''} ${chatOpen ? 'active' : ''}`}
+            onClick={() => {
+              setChatOpen((o) => !o);
+              setMenuOpen(false);
+            }}
+            aria-label="Sapa & Banting"
+            title="Sapa / Chat / Banting"
+          >
+            💬
+          </button>
+
           {canSwitchPartner && (
-            <button className="action-btn secondary" onClick={onSwitchPartner}>
-              🔄 Oper Partner
+            <button className="ctrl-pill oper-btn" onClick={onSwitchPartner}>
+              Oper
             </button>
           )}
           {canPass && (
-            <button className="action-btn danger" onClick={onPass}>
+            <button className="ctrl-pill pass-btn" onClick={onPass}>
               Lewat
             </button>
           )}
         </div>
-      )}
 
-      {/* Bottom-right Sapa + Mood/Banting controls */}
-      <div className="hud-social-dock">
         {chatOpen && (
-          <div className="quick-chat-popover">
-            {QUICK_CHATS.map((text) => (
-              <button
-                key={text}
-                className="chat-chip"
-                onClick={() => {
-                  onQuickChat(text);
-                  setChatOpen(false);
-                }}
-              >
-                {text}
-              </button>
-            ))}
+          <div className="wood-popover chat-popover">
+            <div className="chat-chips-grid">
+              {QUICK_CHATS.map((text) => (
+                <button
+                  key={text}
+                  className="chat-chip"
+                  onClick={() => {
+                    onQuickChat(text);
+                    setChatOpen(false);
+                  }}
+                >
+                  {text}
+                </button>
+              ))}
+            </div>
+            <button
+              className={`slam-toggle-chip ${slamMode ? 'active' : ''}`}
+              onClick={() => {
+                onToggleSlam();
+                setChatOpen(false);
+              }}
+            >
+              ✊ {slamMode ? 'Banting x1 AKTIF' : 'Aktifkan Banting x1'}
+            </button>
           </div>
         )}
-        <button className="sapa-btn" onClick={() => setChatOpen((o) => !o)}>
-          Sapa
-        </button>
-        <div className="mood-row">
-          <button
-            className="mood-btn"
-            onClick={() => onQuickChat('Santai dulu bos!')}
-            title="Kalem"
-          >
-            <span>😌</span>
-            <small>Kalem</small>
-          </button>
-          <button
-            className="mood-btn"
-            onClick={() => onQuickChat('Hati-hati kandang ya!')}
-            title="Usil"
-          >
-            <span>😏</span>
-            <small>Usil</small>
-          </button>
-          <button
-            className={`mood-btn ${slamMode ? 'active' : ''}`}
-            onClick={onToggleSlam}
-            title="Banting kartu berikutnya!"
-          >
-            <span>✊</span>
-            <small>Banting x1</small>
-          </button>
-        </div>
       </div>
     </div>
   );

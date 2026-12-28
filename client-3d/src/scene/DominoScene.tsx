@@ -23,20 +23,25 @@ function CameraRig({
   shakeRef: React.MutableRefObject<number>;
 }) {
   const { camera, size } = useThree();
-  const targetPos = useRef(new THREE.Vector3(0, 2.22, 3.72));
-  const targetLook = useRef(new THREE.Vector3(0, 0.34, -0.58));
-  const curLook = useRef(new THREE.Vector3(0, 0.34, -0.58));
+  const targetPos = useRef(new THREE.Vector3(0, 2.25, 3.85));
+  const targetLook = useRef(new THREE.Vector3(0, 0.3, -0.58));
+  const curLook = useRef(new THREE.Vector3(0, 0.3, -0.58));
+
+  const aspect = size.width / Math.max(1, size.height);
+  // 0 on desktop landscape (aspect >= 1.25), 1 on tall mobile portrait (aspect <= 0.46)
+  const portraitT = Math.min(1, Math.max(0, (1.25 - aspect) / (1.25 - 0.46)));
 
   useEffect(() => {
     const pCamera = camera as THREE.PerspectiveCamera;
-    const aspect = size.width / Math.max(1, size.height);
     if (cameraMode === 'pov') {
-      pCamera.fov = aspect < 0.8 ? 64 : aspect < 1.15 ? 58 : 52;
+      pCamera.fov = 52 + portraitT * 25; // 52° desktop → 77° tall phone
+    } else if (cameraMode === 'top') {
+      pCamera.fov = 50 + portraitT * 18; // 50° desktop → 68° tall phone
     } else {
-      pCamera.fov = aspect < 0.8 ? 62 : 50;
+      pCamera.fov = 52;
     }
     pCamera.updateProjectionMatrix();
-  }, [camera, cameraMode, size]);
+  }, [camera, cameraMode, portraitT]);
 
   useFrame(({ pointer }) => {
     if (cameraMode === 'orbit') {
@@ -49,15 +54,23 @@ function CameraRig({
     }
 
     if (cameraMode === 'top') {
-      targetPos.current.set(0, 4.95, 1.75);
-      targetLook.current.set(0, 0, -0.05);
+      const ty = 4.95 + portraitT * 1.55;
+      const tz = 1.75 + portraitT * 1.05;
+      targetPos.current.set(0, ty, tz);
+      targetLook.current.set(0, 0, -0.15);
     } else {
-      targetPos.current.set(pointer.x * 0.14, 2.22 + pointer.y * 0.05, 3.72);
-      targetLook.current.set(pointer.x * 0.12, 0.34 + pointer.y * 0.07, -0.58);
+      // Pull camera back & higher on narrow portrait so Nisa (left) & Rudi (right) have full side margin
+      const py = 2.25 + portraitT * 1.92;
+      const pz = 3.85 + portraitT * 4.55;
+      const ly = 0.30 + portraitT * 0.14;
+      const lz = -0.58 - portraitT * 0.18;
+      const parallaxScale = 1 - portraitT * 0.82;
+      targetPos.current.set(pointer.x * 0.14 * parallaxScale, py + pointer.y * 0.05 * parallaxScale, pz);
+      targetLook.current.set(pointer.x * 0.12 * parallaxScale, ly + pointer.y * 0.07 * parallaxScale, lz);
     }
 
-    camera.position.lerp(targetPos.current, 0.1);
-    curLook.current.lerp(targetLook.current, 0.1);
+    camera.position.lerp(targetPos.current, 0.12);
+    curLook.current.lerp(targetLook.current, 0.12);
 
     if (shakeRef.current > 0.002) {
       camera.position.x += (Math.random() - 0.5) * shakeRef.current;
