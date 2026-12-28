@@ -9,6 +9,7 @@ const OUT = path.join(ROOT, '.cf-public');
 const PUBLIC_FILES = [
   'index.html',
   'styles.css',
+  'styles-first-person.css',
   'manifest.webmanifest',
   'sw.js',
   'favicon.svg',
