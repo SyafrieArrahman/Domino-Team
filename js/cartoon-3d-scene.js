@@ -47,11 +47,11 @@
   ground.rotation.x = -Math.PI / 2; ground.position.y = -0.18; scene.add(ground);
 
   // Table slab and warm wooden rim.
-  const table = new THREE.Mesh(new THREE.BoxGeometry(7.35, 0.34, 3.65), wood);
+  const table = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.34, 4.45), wood);
   table.position.set(0, 0.92, -0.25); scene.add(table);
-  const felt = new THREE.Mesh(new THREE.BoxGeometry(7.12, 0.035, 3.42), green);
+  const felt = new THREE.Mesh(new THREE.BoxGeometry(6.36, 0.035, 4.21), green);
   felt.position.set(0, 1.105, -0.25); scene.add(felt);
-  const inner = new THREE.Mesh(new THREE.BoxGeometry(6.88, 0.012, 3.18), mat(0x23764b));
+  const inner = new THREE.Mesh(new THREE.BoxGeometry(6.12, 0.012, 3.97), mat(0x23764b));
   inner.position.set(0, 1.128, -0.25); scene.add(inner);
 
   // Tropical silhouettes and warm lanterns give the room depth without heavy assets.
@@ -99,21 +99,13 @@
       arm.position.set(side*.62,1.55,.32); arm.rotation.z=side*.72; g.add(arm);
       sphere(g,faceMat,[side*.95,1.23,.7],[.2,.17,.2],14);
     }
-    // tiny fan of domino backs held in both hands
-    for(let i=0;i<5;i++){
-      const tile = new THREE.Mesh(new THREE.BoxGeometry(.22,.5,.075),mat(0x17131a));
-      tile.position.set((i-2)*.14,1.28,.83); tile.rotation.z=(i-2)*-.07; g.add(tile);
-      const back = new THREE.Mesh(new THREE.BoxGeometry(.17,.44,.014),mat(0x31533e));
-      back.position.set((i-2)*.14,1.28,.88); back.rotation.z=(i-2)*-.07; g.add(back);
-      const inset = new THREE.Mesh(new THREE.BoxGeometry(.125,.37,.008),mat(0x1d3028));
-      inset.position.set((i-2)*.14,1.28,.891); inset.rotation.z=(i-2)*-.07; g.add(inset);
-    }
+    // No decorative dominoes: played tiles come only from the live board DOM.
     return g;
   }
   const chars = [
-    makeCharacter({x:0,z:-3.45,shirt:0xc94d37,hair:0xd8cdbb,skinColor:0xd99b76,scale:1.02,kind:'elder'}),
-    makeCharacter({x:-1.95,z:-1.95,shirt:0x278654,hair:0x211b19,skinColor:0xe8b58b,turn:.52,scale:.76,kind:'young'}),
-    makeCharacter({x:1.95,z:-1.95,shirt:0xe77829,hair:0x211b19,skinColor:0xe8b58b,turn:-.52,scale:.76,kind:'young'})
+    makeCharacter({x:0,z:-3.35,shirt:0xc94d37,hair:0xd8cdbb,skinColor:0xd99b76,scale:.88,kind:'elder'}),
+    makeCharacter({x:-1.72,z:-2.65,shirt:0x278654,hair:0x211b19,skinColor:0xe8b58b,turn:.52,scale:.68,kind:'young'}),
+    makeCharacter({x:1.72,z:-2.65,shirt:0xe77829,hair:0x211b19,skinColor:0xe8b58b,turn:-.52,scale:.68,kind:'young'})
   ];
 
   // First-person forearms and hands at the bottom edge.
