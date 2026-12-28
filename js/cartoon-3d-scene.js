@@ -99,10 +99,12 @@
     }
     // tiny fan of domino backs held in both hands
     for(let i=0;i<5;i++){
-      const tile = new THREE.Mesh(new THREE.BoxGeometry(.2,.48,.07),mat(0xe9d7b3));
+      const tile = new THREE.Mesh(new THREE.BoxGeometry(.22,.5,.075),mat(0x17131a));
       tile.position.set((i-2)*.14,1.28,.83); tile.rotation.z=(i-2)*-.07; g.add(tile);
-      const back = new THREE.Mesh(new THREE.BoxGeometry(.16,.43,.012),mat(0x315a48));
-      back.position.set((i-2)*.14,1.28,.875); back.rotation.z=(i-2)*-.07; g.add(back);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(.17,.44,.014),mat(0x31533e));
+      back.position.set((i-2)*.14,1.28,.88); back.rotation.z=(i-2)*-.07; g.add(back);
+      const inset = new THREE.Mesh(new THREE.BoxGeometry(.125,.37,.008),mat(0x1d3028));
+      inset.position.set((i-2)*.14,1.28,.891); inset.rotation.z=(i-2)*-.07; g.add(inset);
     }
     return g;
   }
