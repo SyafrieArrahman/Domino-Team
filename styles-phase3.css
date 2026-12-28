@@ -1,0 +1,21 @@
+/* Phase 3 — isolated Three.js tabletop foundation. DOM gameplay remains interactive above it. */
+.tabletop {
+  position: relative;
+  isolation: isolate;
+}
+#domino3dScene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+.tabletop > :not(#domino3dScene) {
+  position: relative;
+  z-index: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  #domino3dScene { animation: none; }
+}
