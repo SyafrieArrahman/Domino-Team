@@ -279,12 +279,14 @@ export function TerasWorld({
   statuses,
   activeTurnVisual,
   showCeiling = true,
+  hybridBg = true,
   onAnimationsFound,
 }: {
   manifest: AssetManifest | null;
   statuses: AssetStatusMap;
   activeTurnVisual: number;
   showCeiling?: boolean;
+  hybridBg?: boolean;
   onAnimationsFound?: (key: string, names: string[]) => void;
 }) {
   const s = manifest?.slots || {};
@@ -309,91 +311,108 @@ export function TerasWorld({
 
   return (
     <group>
-      {/* Always keep textured vintage ceramic porch floor & yard ground */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, FLOOR_Y, -1.5]} receiveShadow>
-        <planeGeometry args={[18, 16]} />
-        <meshStandardMaterial map={floorTex} roughness={0.48} />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, FLOOR_Y - 0.04, -6]} receiveShadow>
-        <planeGeometry args={[52, 52]} />
-        <meshStandardMaterial color="#1f3540" roughness={0.95} />
-      </mesh>
+      {hybridBg ? (
+        /* Invisible shadow catcher so 3D table & characters cast soft grounded shadows onto painted 2D floor */
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, FLOOR_Y, -1.0]} receiveShadow>
+          <planeGeometry args={[14, 14]} />
+          <shadowMaterial transparent opacity={0.32} />
+        </mesh>
+      ) : (
+        <>
+          {/* Full 3D background mode */}
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, FLOOR_Y, -1.5]} receiveShadow>
+            <planeGeometry args={[18, 16]} />
+            <meshStandardMaterial map={floorTex} roughness={0.48} />
+          </mesh>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, FLOOR_Y - 0.04, -6]} receiveShadow>
+            <planeGeometry args={[52, 52]} />
+            <meshStandardMaterial color="#1f3540" roughness={0.95} />
+          </mesh>
 
-      {/* Always keep warm POV porch ceiling rafters & hanging lamp */}
-      {showCeiling && (
-        <group>
-          <mesh position={[0, 4.35, -3.2]} rotation={[0.08, 0, 0]}>
-            <boxGeometry args={[14, 0.14, 8.2]} />
-            <meshStandardMaterial color="#875229" emissive="#2c1708" emissiveIntensity={0.65} roughness={0.82} />
-          </mesh>
-          {[-4.2, -2.8, -1.4, 0, 1.4, 2.8, 4.2].map((rx) => (
-            <mesh key={rx} position={[rx, 4.18, -3.2]} rotation={[0.08, 0, 0]}>
-              <boxGeometry args={[0.16, 0.22, 8.2]} />
-              <meshStandardMaterial color="#a66835" emissive="#301a09" emissiveIntensity={0.55} roughness={0.74} />
-            </mesh>
-          ))}
-          <mesh position={[0, 3.62, -4.65]}>
-            <boxGeometry args={[14, 0.22, 0.22]} />
-            <meshStandardMaterial color="#734520" emissive="#241206" emissiveIntensity={0.5} roughness={0.78} />
-          </mesh>
-          <group position={[0, 2.55, -1.6]}>
-            <mesh position={[0, 0.85, 0]}>
-              <cylinderGeometry args={[0.015, 0.015, 1.7, 8]} />
-              <meshStandardMaterial color="#3b3026" roughness={0.7} />
-            </mesh>
-            <mesh position={[0, 0.0, 0]}>
-              <coneGeometry args={[0.42, 0.24, 20, 1, true]} />
-              <meshStandardMaterial color="#323438" roughness={0.42} side={THREE.DoubleSide} />
-            </mesh>
-            <mesh position={[0, -0.05, 0]}>
-              <sphereGeometry args={[0.11, 14, 12]} />
-              <meshBasicMaterial color="#fff1be" />
-            </mesh>
-          </group>
-        </group>
+          {showCeiling && (
+            <group>
+              <mesh position={[0, 4.35, -3.2]} rotation={[0.08, 0, 0]}>
+                <boxGeometry args={[14, 0.14, 8.2]} />
+                <meshStandardMaterial color="#875229" emissive="#2c1708" emissiveIntensity={0.65} roughness={0.82} />
+              </mesh>
+              {[-4.2, -2.8, -1.4, 0, 1.4, 2.8, 4.2].map((rx) => (
+                <mesh key={rx} position={[rx, 4.18, -3.2]} rotation={[0.08, 0, 0]}>
+                  <boxGeometry args={[0.16, 0.22, 8.2]} />
+                  <meshStandardMaterial color="#a66835" emissive="#301a09" emissiveIntensity={0.55} roughness={0.74} />
+                </mesh>
+              ))}
+              <mesh position={[0, 3.62, -4.65]}>
+                <boxGeometry args={[14, 0.22, 0.22]} />
+                <meshStandardMaterial color="#734520" emissive="#241206" emissiveIntensity={0.5} roughness={0.78} />
+              </mesh>
+              <group position={[0, 2.55, -1.6]}>
+                <mesh position={[0, 0.85, 0]}>
+                  <cylinderGeometry args={[0.015, 0.015, 1.7, 8]} />
+                  <meshStandardMaterial color="#3b3026" roughness={0.7} />
+                </mesh>
+                <mesh position={[0, 0.0, 0]}>
+                  <coneGeometry args={[0.42, 0.24, 20, 1, true]} />
+                  <meshStandardMaterial color="#323438" roughness={0.42} side={THREE.DoubleSide} />
+                </mesh>
+                <mesh position={[0, -0.05, 0]}>
+                  <sphereGeometry args={[0.11, 14, 12]} />
+                  <meshBasicMaterial color="#fff1be" />
+                </mesh>
+              </group>
+            </group>
+          )}
+
+          <AssetSlot
+            slotKey="teras_rt05"
+            slot={s.teras_rt05}
+            status={statuses.teras_rt05}
+            fallback={<PorchStandIn showCeiling={false} />}
+            onAnimationsFound={onAnimationsFound}
+          />
+          <AssetSlot
+            slotKey="pohon_pisang_kiri"
+            slot={s.pohon_pisang_kiri}
+            status={statuses.pohon_pisang_kiri}
+            fallback={<BananaTreeStandIn pos={[-4.8, FLOOR_Y, -2.6]} />}
+          />
+          <AssetSlot
+            slotKey="pohon_pisang_kanan"
+            slot={s.pohon_pisang_kanan}
+            status={statuses.pohon_pisang_kanan}
+            fallback={<BananaTreeStandIn pos={[4.5, FLOOR_Y, -2.4]} />}
+          />
+          <AssetSlot
+            slotKey="lampu_jalan"
+            slot={s.lampu_jalan}
+            status={statuses.lampu_jalan}
+            fallback={
+              <group position={[-4.3, FLOOR_Y, -6.2]}>
+                <mesh position={[0, 2.2, 0]}>
+                  <cylinderGeometry args={[0.05, 0.07, 4.4, 8]} />
+                  <meshStandardMaterial color="#3b4952" roughness={0.5} />
+                </mesh>
+                <mesh position={[0.15, 4.35, 0]}>
+                  <sphereGeometry args={[0.18, 12, 10]} />
+                  <meshBasicMaterial color="#eaffd8" />
+                </mesh>
+              </group>
+            }
+          />
+          <AssetSlot
+            slotKey="kucing"
+            slot={s.kucing}
+            status={statuses.kucing}
+            activeAnim="idle"
+            fallback={<CatStandIn pos={[-2.55, FLOOR_Y + 1.09, -4.65]} />}
+          />
+          <AssetSlot
+            slotKey="sangkar_burung"
+            slot={s.sangkar_burung}
+            status={statuses.sangkar_burung}
+            fallback={<BirdcageStandIn pos={[-1.92, FLOOR_Y + 4.1, -3.55]} />}
+          />
+        </>
       )}
-
-      {/* Environment slot */}
-      <AssetSlot
-        slotKey="teras_rt05"
-        slot={s.teras_rt05}
-        status={statuses.teras_rt05}
-        fallback={<PorchStandIn showCeiling={false} />}
-        onAnimationsFound={onAnimationsFound}
-      />
-
-      {/* Banana trees */}
-      <AssetSlot
-        slotKey="pohon_pisang_kiri"
-        slot={s.pohon_pisang_kiri}
-        status={statuses.pohon_pisang_kiri}
-        fallback={<BananaTreeStandIn pos={[-4.8, FLOOR_Y, -2.6]} />}
-      />
-      <AssetSlot
-        slotKey="pohon_pisang_kanan"
-        slot={s.pohon_pisang_kanan}
-        status={statuses.pohon_pisang_kanan}
-        fallback={<BananaTreeStandIn pos={[4.5, FLOOR_Y, -2.4]} />}
-      />
-
-      {/* Streetlamp glow */}
-      <AssetSlot
-        slotKey="lampu_jalan"
-        slot={s.lampu_jalan}
-        status={statuses.lampu_jalan}
-        fallback={
-          <group position={[-4.3, FLOOR_Y, -6.2]}>
-            <mesh position={[0, 2.2, 0]}>
-              <cylinderGeometry args={[0.05, 0.07, 4.4, 8]} />
-              <meshStandardMaterial color="#3b4952" roughness={0.5} />
-            </mesh>
-            <mesh position={[0.15, 4.35, 0]}>
-              <sphereGeometry args={[0.18, 12, 10]} />
-              <meshBasicMaterial color="#eaffd8" />
-            </mesh>
-          </group>
-        }
-      />
 
       {/* Table */}
       <AssetSlot
@@ -433,21 +452,6 @@ export function TerasWorld({
         slot={s.es_jeruk}
         status={statuses.es_jeruk}
         fallback={<GlassStandIn pos={[1.22, 0, -1.48]} color="#f9b024" />}
-      />
-
-      {/* Porch details */}
-      <AssetSlot
-        slotKey="kucing"
-        slot={s.kucing}
-        status={statuses.kucing}
-        activeAnim="idle"
-        fallback={<CatStandIn pos={[-2.55, FLOOR_Y + 1.09, -4.65]} />}
-      />
-      <AssetSlot
-        slotKey="sangkar_burung"
-        slot={s.sangkar_burung}
-        status={statuses.sangkar_burung}
-        fallback={<BirdcageStandIn pos={[-1.92, FLOOR_Y + 4.1, -3.55]} />}
       />
 
       {/* Active turn glowing coaster token */}

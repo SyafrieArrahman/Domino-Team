@@ -30,6 +30,14 @@ export function App() {
     const params = new URLSearchParams(window.location.search);
     return params.get('cam') === 'orbit' ? 'orbit' : params.get('cam') === 'top' ? 'top' : 'pov';
   });
+  const [hybridBg, setHybridBg] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('domino_3d_hybrid_bg');
+      return saved === null ? true : saved === '1';
+    } catch {
+      return true;
+    }
+  });
   const [debugOpen, setDebugOpen] = useState(() => {
     const params = new URLSearchParams(window.location.search);
     return params.get('debug') === '1' || params.get('debug') === 'assets';
@@ -320,6 +328,7 @@ export function App() {
         activeTurnVisual={gameState.round.currentTurn}
         animStates={animStates}
         cameraMode={cameraMode}
+        hybridBg={hybridBg}
         shakeRef={shakeRef}
         onTileClick={handleTileClick}
         onDropClick={handleDropClick}
@@ -333,12 +342,24 @@ export function App() {
         canSwitchPartner={canSwitchPartner}
         slamMode={slamMode}
         cameraMode={cameraMode}
+        hybridBg={hybridBg}
         muted={muted}
         bubbles={bubbles}
         bannerText={bannerText}
         ends={ends}
         onToggleSlam={() => setSlamMode((s) => !s)}
         onSetCamera={setCameraMode}
+        onToggleHybridBg={() => {
+          setHybridBg((prev) => {
+            const next = !prev;
+            try {
+              localStorage.setItem('domino_3d_hybrid_bg', next ? '1' : '0');
+            } catch {
+              // ignore storage errors
+            }
+            return next;
+          });
+        }}
         onToggleMute={() => {
           const next = !muted;
           setMuted(next);

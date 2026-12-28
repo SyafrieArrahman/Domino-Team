@@ -18,12 +18,14 @@ export function GameHud({
   canSwitchPartner,
   slamMode,
   cameraMode,
+  hybridBg,
   muted,
   bubbles,
   bannerText,
   ends,
   onToggleSlam,
   onSetCamera,
+  onToggleHybridBg,
   onToggleMute,
   onToggleDebug,
   onPass,
@@ -38,12 +40,14 @@ export function GameHud({
   canSwitchPartner: boolean;
   slamMode: boolean;
   cameraMode: CameraViewMode;
+  hybridBg: boolean;
   muted: boolean;
   bubbles: Record<number, string>;
   bannerText: string;
   ends: { left: number; right: number } | null;
   onToggleSlam: () => void;
   onSetCamera: (mode: CameraViewMode) => void;
+  onToggleHybridBg: () => void;
   onToggleMute: () => void;
   onToggleDebug: () => void;
   onPass: () => void;
@@ -124,6 +128,15 @@ export function GameHud({
                 <button className={cameraMode === 'orbit' ? 'active' : ''} onClick={() => onSetCamera('orbit')}>Orbit</button>
               </div>
             </div>
+            <button
+              className={`menu-item ${hybridBg ? 'active' : ''}`}
+              onClick={() => {
+                onToggleHybridBg();
+                setMenuOpen(false);
+              }}
+            >
+              🖼️ Background: <b>{hybridBg ? '2D Hybrid' : '3D Penuh'}</b>
+            </button>
             <button
               className={`menu-item ${slamMode ? 'active' : ''}`}
               onClick={() => {

@@ -33,6 +33,37 @@ body,
   position: fixed;
   inset: 0;
   z-index: 1;
+  background: #132534;
+}
+
+.hybrid-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background-color: #132534;
+  background-image: url('/bg/teras_rt05_desktop.webp');
+  background-size: cover;
+  background-position: center 48%;
+  background-repeat: no-repeat;
+  transition: filter 0.35s ease, opacity 0.35s ease, transform 0.35s ease;
+  pointer-events: none;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .hybrid-backdrop {
+    background-image: url('/bg/teras_rt05_mobile.webp');
+    background-position: center center;
+  }
+}
+
+.hybrid-backdrop.is-dimmed {
+  filter: blur(8px) brightness(0.42);
+  transform: scale(1.06);
+}
+
+.canvas-wrap canvas {
+  position: relative;
+  z-index: 1;
 }
 
 .hud-layer {

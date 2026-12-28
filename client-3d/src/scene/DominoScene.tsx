@@ -116,6 +116,7 @@ export function DominoScene({
   activeTurnVisual,
   animStates,
   cameraMode,
+  hybridBg,
   shakeRef,
   onTileClick,
   onDropClick,
@@ -138,6 +139,7 @@ export function DominoScene({
   activeTurnVisual: number;
   animStates: Record<number, CharacterAnimState>;
   cameraMode: CameraViewMode;
+  hybridBg: boolean;
   shakeRef: React.MutableRefObject<number>;
   onTileClick: (tile: DominoTile) => void;
   onDropClick: (side: 'left' | 'right' | 'center') => void;
@@ -145,19 +147,26 @@ export function DominoScene({
 }) {
   return (
     <div className="canvas-wrap">
+      {hybridBg && (
+        <div
+          className={`hybrid-backdrop ${cameraMode !== 'pov' ? 'is-dimmed' : ''}`}
+          aria-hidden="true"
+        />
+      )}
       <Canvas
         shadows="percentage"
         dpr={[1, 1.5]}
         camera={{ position: [0, 2.22, 3.72], fov: 52, near: 0.1, far: 100 }}
         gl={{
+          alpha: true,
           antialias: true,
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.12,
         }}
       >
-        <color attach="background" args={['#1d3a4f']} />
-        <fogExp2 attach="fog" args={['#2b5163', 0.032]} />
+        {!hybridBg && <color attach="background" args={['#1d3a4f']} />}
+        {!hybridBg && <fogExp2 attach="fog" args={['#2b5163', 0.032]} />}
 
         {/* Lightweight baked PBR reflections (rendered once at startup) */}
         <Environment resolution={64} frames={1}>
@@ -190,6 +199,7 @@ export function DominoScene({
           statuses={statuses}
           activeTurnVisual={activeTurnVisual}
           showCeiling={cameraMode === 'pov'}
+          hybridBg={hybridBg}
           onAnimationsFound={onAnimationsFound}
         />
 
