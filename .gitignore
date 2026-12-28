@@ -1,5 +1,7 @@
 node_modules/
 server/node_modules/
+client-3d/node_modules/
+client-3d/dist/
 .cf-public/
 .wrangler/
 .DS_Store

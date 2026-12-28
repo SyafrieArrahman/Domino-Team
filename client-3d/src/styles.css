@@ -1,0 +1,600 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#root,
+.app-3d {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #132534;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  color: #f4f7f9;
+  user-select: none;
+}
+
+.canvas-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+}
+
+.hud-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.hud-layer button,
+.hud-layer .quick-chat-popover {
+  pointer-events: auto;
+}
+
+/* Top bar */
+.hud-topbar {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.hud-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hud-circle-btn,
+.hud-chip-btn {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(18, 25, 34, 0.72);
+  backdrop-filter: blur(8px);
+  color: #f3f7fb;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.hud-circle-btn {
+  width: 38px;
+  height: 38px;
+  font-size: 16px;
+  display: grid;
+  place-items: center;
+}
+
+.hud-circle-btn.sm {
+  width: 30px;
+  height: 30px;
+  font-size: 16px;
+}
+
+.hud-chip-btn {
+  height: 36px;
+  padding: 0 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.hud-circle-btn:hover,
+.hud-chip-btn:hover {
+  background: rgba(34, 48, 64, 0.9);
+  transform: translateY(-1px);
+}
+
+.hud-score-pill {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(15, 22, 30, 0.76);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(10px);
+  font-size: 13px;
+}
+
+.team-tag b {
+  font-size: 15px;
+  color: #ffd95e;
+}
+
+.score-mid {
+  color: rgba(226, 236, 244, 0.75);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Reference-style player pills */
+.player-pill {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 8px;
+  border-radius: 999px;
+  background: rgba(16, 22, 30, 0.78);
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.player-pill.is-turn {
+  border-color: #ffd95e;
+  box-shadow: 0 0 0 2px rgba(255, 217, 94, 0.25), 0 8px 24px rgba(0, 0, 0, 0.36);
+}
+
+.pill-left {
+  top: 64px;
+  left: 16px;
+}
+
+.pill-top {
+  top: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.pill-right {
+  top: 64px;
+  right: 16px;
+}
+
+.pill-bottom-left {
+  bottom: 24px;
+  left: 18px;
+}
+
+.pill-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+}
+
+.pill-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.pill-meta strong {
+  font-size: 13px;
+}
+
+.pill-stars {
+  font-size: 9px;
+  color: #f6c954;
+  letter-spacing: 1px;
+}
+
+.pill-count {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.12);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Comic white speech bubble */
+.speech-bubble {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 140px;
+  max-width: 230px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: #fff9ee;
+  color: #1d2228;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  white-space: normal;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.pill-top .speech-bubble,
+.pill-left .speech-bubble,
+.pill-right .speech-bubble {
+  bottom: auto;
+  top: calc(100% + 10px);
+}
+
+.speech-bubble small {
+  font-size: 10px;
+  color: #6b7280;
+  font-weight: 700;
+}
+
+/* Center turn banner */
+.hud-center-banner {
+  position: absolute;
+  bottom: 205px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.turn-pill {
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgba(15, 22, 30, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 13px;
+  font-weight: 600;
+  backdrop-filter: blur(8px);
+}
+
+.ends-pill {
+  display: flex;
+  gap: 10px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(15, 22, 30, 0.6);
+  font-size: 11px;
+  color: rgba(235, 245, 255, 0.86);
+}
+
+.ends-pill b {
+  color: #6bf6ff;
+}
+
+/* Turn action buttons (Lewat / Oper Partner) */
+.hud-turn-actions {
+  position: absolute;
+  bottom: 78px;
+  left: 18px;
+  display: flex;
+  gap: 8px;
+}
+
+.action-btn {
+  padding: 9px 16px;
+  border: none;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+}
+
+.action-btn.danger {
+  background: #e1524a;
+  color: #fff;
+}
+
+.action-btn.secondary {
+  background: #2e8a73;
+  color: #fff;
+}
+
+/* Bottom-right Sapa + Mood dock */
+.hud-social-dock {
+  position: absolute;
+  right: 16px;
+  bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.sapa-btn {
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(18, 26, 36, 0.8);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+
+.mood-row {
+  display: flex;
+  gap: 8px;
+}
+
+.mood-btn {
+  width: 56px;
+  height: 54px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(18, 26, 36, 0.78);
+  color: #f3f7fb;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+
+.mood-btn span {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.mood-btn small {
+  font-size: 9.5px;
+  font-weight: 600;
+}
+
+.mood-btn.active {
+  border-color: #ffd95e;
+  background: rgba(184, 118, 22, 0.85);
+}
+
+.quick-chat-popover {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: 260px;
+  padding: 10px;
+  border-radius: 14px;
+  background: rgba(16, 23, 32, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(10px);
+}
+
+.chat-chip {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+/* Asset Debug Inspector */
+.debug-panel {
+  position: fixed;
+  top: 62px;
+  right: 14px;
+  bottom: 14px;
+  width: 340px;
+  max-width: calc(100vw - 28px);
+  z-index: 30;
+  background: rgba(14, 20, 28, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 16px;
+  backdrop-filter: blur(12px);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+}
+
+.debug-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.debug-head h3 {
+  font-size: 15px;
+}
+
+.debug-head small {
+  color: #93a7b8;
+  font-size: 11.5px;
+}
+
+.debug-row,
+.debug-anim-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.debug-row button,
+.debug-anim-bar button {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.07);
+  color: #eef4f8;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.debug-row button.active {
+  background: #d9a028;
+  color: #16181c;
+  font-weight: 700;
+}
+
+.debug-anim-bar span {
+  font-size: 11px;
+  color: #9cb0c0;
+}
+
+.reload-btn {
+  margin-left: auto;
+  background: rgba(46, 138, 115, 0.45) !important;
+}
+
+.debug-slot-list {
+  list-style: none;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  padding-right: 4px;
+}
+
+.slot-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.slot-item > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.slot-item strong {
+  display: block;
+  font-size: 12px;
+}
+
+.slot-item code {
+  display: block;
+  font-size: 10px;
+  color: #92adc2;
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+
+.anim-tags {
+  display: block;
+  font-size: 10px;
+  color: #7ee5b2;
+  margin-top: 2px;
+}
+
+.slot-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.slot-badge.loaded {
+  background: rgba(46, 204, 113, 0.2);
+  color: #5ff09b;
+}
+
+.slot-badge.missing,
+.slot-badge.error {
+  background: rgba(255, 196, 84, 0.14);
+  color: #ffd37d;
+}
+
+.debug-hint {
+  font-size: 11px;
+  color: #9bb0c1;
+  line-height: 1.4;
+}
+
+/* Result modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(8, 12, 18, 0.62);
+  backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.result-card {
+  width: 360px;
+  max-width: 100%;
+  background: #17222f;
+  border: 1px solid rgba(255, 217, 94, 0.35);
+  border-radius: 20px;
+  padding: 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+.result-badge {
+  align-self: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 217, 94, 0.18);
+  color: #ffd95e;
+  font-weight: 800;
+  font-size: 12px;
+}
+
+.result-scores {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.result-scores strong {
+  display: block;
+  font-size: 32px;
+  color: #ffd95e;
+}
+
+.starter-row {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.btn-gold {
+  padding: 10px 18px;
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f3c44b, #df9c22);
+  color: #1b1710;
+  font-weight: 800;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+@media (max-width: 720px) {
+  .hud-score-pill {
+    display: none;
+  }
+  .hud-center-banner {
+    bottom: 200px;
+  }
+  .mood-btn {
+    width: 48px;
+    height: 48px;
+  }
+}

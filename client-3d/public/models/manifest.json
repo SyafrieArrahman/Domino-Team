@@ -1,0 +1,123 @@
+{
+  "version": 1,
+  "description": "Manifest slot aset 3D (.glb) Domino Team — Teras RT 05. Taruh file .glb di path yang sesuai lalu refresh browser.",
+  "slots": {
+    "nisa": {
+      "url": "/models/characters/nisa.glb",
+      "label": "Nisa (Kursi Kiri)",
+      "position": [-2.25, -1.65, -0.25],
+      "rotation": [0, 1.32, 0],
+      "scale": 1.0,
+      "animations": ["idle", "think", "play", "banting", "pass", "celebrate", "laugh"]
+    },
+    "kakek_darmo": {
+      "url": "/models/characters/kakek_darmo.glb",
+      "label": "Kakek Darmo (Partner / Atas)",
+      "position": [0, -1.65, -2.28],
+      "rotation": [0, 0, 0],
+      "scale": 1.0,
+      "animations": ["idle", "think", "play", "banting", "pass", "celebrate", "laugh"]
+    },
+    "rudi": {
+      "url": "/models/characters/rudi.glb",
+      "label": "Rudi (Kursi Kanan)",
+      "position": [2.25, -1.65, -0.25],
+      "rotation": [0, -1.32, 0],
+      "scale": 1.0,
+      "animations": ["idle", "think", "play", "banting", "pass", "celebrate", "laugh"]
+    },
+    "player_hands": {
+      "url": "/models/characters/player_hands.glb",
+      "label": "Tangan Pemain (POV)",
+      "position": [0, -0.58, -1.95],
+      "rotation": [0, 0, 0],
+      "scale": 1.0,
+      "animations": ["idle", "pick", "play", "banting"]
+    },
+    "teras_rt05": {
+      "url": "/models/environment/teras_rt05.glb",
+      "label": "Environment Teras Rumah Ketua RT 05",
+      "position": [0, -1.65, -4.6],
+      "rotation": [0, 0, 0],
+      "scale": 1.0
+    },
+    "pohon_pisang_kiri": {
+      "url": "/models/environment/pohon_pisang.glb",
+      "label": "Pohon Pisang Berbuah (Kiri)",
+      "position": [-4.8, -1.65, -2.6],
+      "rotation": [0, 0.5, 0],
+      "scale": 1.0
+    },
+    "pohon_pisang_kanan": {
+      "url": "/models/environment/pohon_pisang.glb",
+      "label": "Pohon Pisang Berbuah (Kanan)",
+      "position": [4.5, -1.65, -2.4],
+      "rotation": [0, -0.9, 0],
+      "scale": 1.0
+    },
+    "lampu_jalan": {
+      "url": "/models/environment/lampu_jalan.glb",
+      "label": "Lampu Jalan Gang",
+      "position": [-4.3, -1.65, -6.2],
+      "rotation": [0, 0, 0],
+      "scale": 1.0
+    },
+    "meja_domino": {
+      "url": "/models/props/meja_domino.glb",
+      "label": "Meja Domino + Taplak Hijau",
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "scale": 1.0
+    },
+    "klepon": {
+      "url": "/models/props/klepon.glb",
+      "label": "Piring Klepon",
+      "position": [-1.32, 0.0, 1.32],
+      "rotation": [0, 0.25, 0],
+      "scale": 1.0
+    },
+    "kopi_susu": {
+      "url": "/models/props/kopi_susu.glb",
+      "label": "Cangkir Kopi Susu (Pemain)",
+      "position": [1.35, 0.0, 1.28],
+      "rotation": [0, -0.4, 0],
+      "scale": 1.0
+    },
+    "kopi_tubruk": {
+      "url": "/models/props/kopi_tubruk.glb",
+      "label": "Cangkir Kopi Tubruk (Kakek)",
+      "position": [-0.78, 0.0, -1.52],
+      "rotation": [0, 0.6, 0],
+      "scale": 1.0
+    },
+    "es_susu": {
+      "url": "/models/props/es_susu.glb",
+      "label": "Gelas Es Susu (Nisa)",
+      "position": [-1.38, 0.0, -1.45],
+      "rotation": [0, 0, 0],
+      "scale": 1.0
+    },
+    "es_jeruk": {
+      "url": "/models/props/es_jeruk.glb",
+      "label": "Gelas Es Jeruk (Rudi)",
+      "position": [1.22, 0.0, -1.48],
+      "rotation": [0, 0, 0],
+      "scale": 1.0
+    },
+    "kucing": {
+      "url": "/models/props/kucing.glb",
+      "label": "Kucing Abu di Pagar",
+      "position": [-2.55, -0.56, -4.65],
+      "rotation": [0, 0.35, 0],
+      "scale": 1.0,
+      "animations": ["idle"]
+    },
+    "sangkar_burung": {
+      "url": "/models/props/sangkar_burung.glb",
+      "label": "Sangkar Burung Gantung",
+      "position": [-1.92, 2.35, -3.55],
+      "rotation": [0, 0, 0],
+      "scale": 1.0
+    }
+  }
+}
