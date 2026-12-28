@@ -205,6 +205,26 @@
   const plate= new THREE.Mesh(new THREE.CylinderGeometry(.52,.52,.07,28),mat(0xf1e6d1));plate.position.set(-3.15,1.31,.55);scene.add(plate);
   for(let i=0;i<4;i++){const snack=new THREE.Mesh(new THREE.SphereGeometry(.17,12,8),mat(0xc58a39));snack.scale.set(1,.45,.7);snack.position.set(-3.35+(i%2)*.4,1.39,.4+Math.floor(i/2)*.3);scene.add(snack);}
 
+
+  // Character identity details: the partner reads as a friendly grandfather.
+  const elder=chars[0], glassesMat=mat(0x594638,.32), beardMat=mat(0xe4d8c4);
+  for(const side of [-1,1]){
+    const rim=new THREE.Mesh(new THREE.TorusGeometry(.19,.025,8,24),glassesMat);
+    rim.position.set(side*.25,2.78,.64);elder.add(rim);
+    const brow=new THREE.Mesh(new THREE.CapsuleGeometry(.035,.18,3,8),beardMat);
+    brow.position.set(side*.3,2.98,.58);brow.rotation.z=side*.15;elder.add(brow);
+  }
+  const bridge=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.18,8),glassesMat);
+  bridge.rotation.z=Math.PI/2;bridge.position.set(0,2.78,.65);elder.add(bridge);
+  sphere(elder,beardMat,[0,2.28,.49],[.34,.22,.24],18);
+  for(let y=1.55;y<1.9;y+=.16){const button=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),mat(0xf2c48b));button.position.set(0,y,.53);elder.add(button);}
+  // Wooden card rack in the player's foreground.
+  const rackWood=mat(0x8c522e,.5), rackTrim=mat(0xc28b4e,.42);
+  box(5.5,.22,.24,rackWood,0,1.12,3.35,scene);
+  box(5.5,.07,.28,rackTrim,0,1.26,3.35,scene);
+  box(.16,.25,.72,rackWood,-2.67,1.18,3.22,scene);
+  box(.16,.25,.72,rackWood,2.67,1.18,3.22,scene);
+
   const resize=()=>{
     const w=Math.max(1,shell.clientWidth),h=Math.max(1,shell.clientHeight);
     renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix();
