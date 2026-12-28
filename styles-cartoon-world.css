@@ -128,3 +128,73 @@
 .app-shell.fp-graybox .seat-south { z-index:5; }
 .app-shell.fp-graybox .topbar { z-index:8; }
 .app-shell.fp-graybox .human-hand { position:relative; z-index:7; }
+
+/* Domino tiles — closer to the reference game's dark enamel + bright pips. */
+.app-shell.fp-graybox .human-hand {
+  gap:clamp(4px, .8vw, 10px);
+  min-height:clamp(112px,19vh,168px);
+  padding:10px 14px 18px;
+  align-items:flex-end;
+  overflow-x:auto;
+  overflow-y:visible;
+  perspective:1100px;
+}
+.app-shell.fp-graybox .human-hand .hand-tile-wrap {
+  flex:0 0 auto;
+  transform:rotateX(8deg) rotateZ(var(--hand-tilt,0deg));
+  transform-origin:bottom center;
+  filter:drop-shadow(0 9px 6px rgba(0,0,0,.58));
+}
+.app-shell.fp-graybox .human-hand .domino-tile {
+  width:clamp(38px,4.4vw,54px);
+  height:clamp(78px,9.4vw,104px);
+  padding:5px;
+  border:1.5px solid #8d7657;
+  border-radius:8px;
+  background:linear-gradient(145deg,#29202d 0%,#15121b 62%,#090b12 100%);
+  box-shadow:inset 0 1px 1px #ffffff2b,inset 0 -3px 5px #0008,0 3px 0 #08070b;
+}
+.app-shell.fp-graybox .human-hand .domino-half {
+  padding:3px;
+}
+.app-shell.fp-graybox .human-hand .domino-divider {
+  height:1px;
+  background:linear-gradient(90deg,transparent,#c6a66d 18%,#c6a66d 82%,transparent);
+  opacity:.9;
+}
+.app-shell.fp-graybox .human-hand .pip.active {
+  width:clamp(6px,.72vw,9px);
+  height:clamp(6px,.72vw,9px);
+  background:var(--tile-pip,#d9a5e9);
+  box-shadow:0 0 5px color-mix(in srgb,var(--tile-pip,#d9a5e9) 45%,transparent),inset 0 1px 1px #ffffff75;
+}
+.app-shell.fp-graybox .human-hand .hand-tile-wrap:nth-child(4n+1) { --tile-pip:#d99ae8; }
+.app-shell.fp-graybox .human-hand .hand-tile-wrap:nth-child(4n+2) { --tile-pip:#e7a4d8; }
+.app-shell.fp-graybox .human-hand .hand-tile-wrap:nth-child(4n+3) { --tile-pip:#9ed9e8; }
+.app-shell.fp-graybox .human-hand .hand-tile-wrap:nth-child(4n) { --tile-pip:#a9d88c; }
+.app-shell.fp-graybox .human-hand .domino-tile.playable {
+  border-color:#e9c77a;
+  box-shadow:inset 0 1px 1px #ffffff2b,0 0 0 1px #e9c77a88,0 5px 0 #08070b,0 8px 16px #0008;
+}
+.app-shell.fp-graybox .human-hand .domino-tile.selected {
+  transform:translateY(-12px);
+  border-color:#fff0b6;
+  box-shadow:0 0 0 2px #ffe29a,0 9px 18px #000b;
+}
+.app-shell.fp-graybox .board-arena .domino-tile {
+  border-color:#d0b987;
+  background:linear-gradient(145deg,#fff7e5,#d9c9a9);
+  box-shadow:0 3px 0 #8c7958,0 5px 10px #0008;
+}
+.app-shell.fp-graybox .board-arena .pip.active {
+  background:#242027;
+}
+@media(max-width:700px) {
+  .app-shell.fp-graybox .human-hand { gap:4px; padding:8px 7px 14px; }
+  .app-shell.fp-graybox .human-hand .domino-tile {
+    width:clamp(34px,8.8vw,43px);
+    height:clamp(70px,18vw,84px);
+    padding:4px;
+  }
+  .app-shell.fp-graybox .human-hand .pip.active { width:6px;height:6px; }
+}
