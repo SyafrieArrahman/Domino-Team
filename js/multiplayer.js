@@ -8,9 +8,8 @@
   const ACTIVE_ROOM_TTL_MS = 15 * 60 * 1000;
   const MAX_COLD_START_ATTEMPTS = 12;
   const STALE_GAMEPLAY_TYPES = new Set(['play', 'pass', 'switch_starter']);
-  // Isi URL permanen Render.com kamu di sini setelah deploy (mis. 'wss://domino-team-server.onrender.com/ws')
-  // supaya GitHub Pages otomatis terhubung tanpa perlu setting manual.
-  const DEFAULT_CLOUD_WS_URL = '';
+  // URL permanen Cloudflare Workers untuk auto-connect dari GitHub Pages / PWA
+  const DEFAULT_CLOUD_WS_URL = 'wss://domino-team.syafriearrahman.workers.dev/ws';
 
   let socket = null;
   let sessionServerUrl = '';
