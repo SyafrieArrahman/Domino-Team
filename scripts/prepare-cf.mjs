@@ -10,6 +10,7 @@ const PUBLIC_FILES = [
   'index.html',
   'styles.css',
   'styles-first-person.css',
+  'styles-graybox-pov.css',
   'manifest.webmanifest',
   'sw.js',
   'favicon.svg',
