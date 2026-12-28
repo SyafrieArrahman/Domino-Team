@@ -34,9 +34,9 @@ function CameraRig({
   useEffect(() => {
     const pCamera = camera as THREE.PerspectiveCamera;
     if (cameraMode === 'pov') {
-      pCamera.fov = 52 + portraitT * 16; // 52° desktop → 68° portrait sweet spot
+      pCamera.fov = 52 + portraitT * 20; // 52° desktop → 72° close portrait POV
     } else if (cameraMode === 'top') {
-      pCamera.fov = 50 + portraitT * 14; // 50° desktop → 64° portrait
+      pCamera.fov = 50 + portraitT * 18; // 50° desktop → 68° portrait top view
     } else {
       pCamera.fov = 52;
     }
@@ -54,16 +54,16 @@ function CameraRig({
     }
 
     if (cameraMode === 'top') {
-      const ty = 4.95 + portraitT * 1.1;
-      const tz = 1.75 + portraitT * 0.65;
+      const ty = 4.95 + portraitT * 0.8;
+      const tz = 1.75 + portraitT * 0.45;
       targetPos.current.set(0, ty, tz);
-      targetLook.current.set(0, 0, -0.15);
+      targetLook.current.set(0, 0, -0.1);
     } else {
-      // Sweet spot portrait framing: table fills width cleanly & Nisa/Rudi both stay in frame
-      const py = 2.25 + portraitT * 0.68;
-      const pz = 3.85 + portraitT * 3.10;
-      const ly = 0.30 - portraitT * 0.02;
-      const lz = -0.58 - portraitT * 0.36;
+      // Closer seated POV on portrait so the domino table fills the screen big & clear
+      const py = 2.25 + portraitT * 0.25;
+      const pz = 3.85 + portraitT * 1.35;
+      const ly = 0.30 - portraitT * 0.04;
+      const lz = -0.58 - portraitT * 0.12;
       const parallaxScale = 1 - portraitT * 0.82;
       targetPos.current.set(pointer.x * 0.14 * parallaxScale, py + pointer.y * 0.05 * parallaxScale, pz);
       targetLook.current.set(pointer.x * 0.12 * parallaxScale, ly + pointer.y * 0.07 * parallaxScale, lz);
