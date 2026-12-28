@@ -473,3 +473,37 @@
     transform:translateY(clamp(30px,5vh,64px));
   }
 }
+
+
+/* Keep the live DOM domino chain above the Three.js tabletop mesh. */
+.app-shell.fp-graybox {
+  isolation:isolate;
+}
+.app-shell.fp-graybox #cartoon3dCanvas {
+  z-index:0!important;
+}
+.app-shell.fp-graybox .tabletop {
+  position:relative!important;
+  z-index:2!important;
+  isolation:isolate;
+}
+.app-shell.fp-graybox .board-arena {
+  position:relative!important;
+  z-index:30!important;
+  overflow:visible!important;
+  transform:translateY(clamp(8px,2vh,24px))!important;
+}
+.app-shell.fp-graybox .board-stage {
+  z-index:31!important;
+  isolation:isolate;
+}
+.app-shell.fp-graybox .board-stage .domino-tile,
+.app-shell.fp-graybox .board-stage .drop-zone {
+  z-index:32!important;
+  position:absolute!important;
+  opacity:1!important;
+  visibility:visible!important;
+}
+.app-shell.fp-graybox .board-empty {
+  z-index:32!important;
+}
