@@ -47,11 +47,11 @@
   ground.rotation.x = -Math.PI / 2; ground.position.y = -0.18; scene.add(ground);
 
   // Table slab and warm wooden rim.
-  const table = new THREE.Mesh(new THREE.BoxGeometry(8.3, 0.34, 4.9), wood);
+  const table = new THREE.Mesh(new THREE.BoxGeometry(7.35, 0.34, 3.65), wood);
   table.position.set(0, 0.92, -0.25); scene.add(table);
-  const felt = new THREE.Mesh(new THREE.BoxGeometry(8.05, 0.035, 4.65), green);
+  const felt = new THREE.Mesh(new THREE.BoxGeometry(7.12, 0.035, 3.42), green);
   felt.position.set(0, 1.105, -0.25); scene.add(felt);
-  const inner = new THREE.Mesh(new THREE.BoxGeometry(7.78, 0.012, 4.38), mat(0x23764b));
+  const inner = new THREE.Mesh(new THREE.BoxGeometry(6.88, 0.012, 3.18), mat(0x23764b));
   inner.position.set(0, 1.128, -0.25); scene.add(inner);
 
   // Tropical silhouettes and warm lanterns give the room depth without heavy assets.
