@@ -125,9 +125,9 @@ export function PlayerHand3D({
     const visibleW = visibleH * aspect;
 
     // Fit full wooden rack + all tiles cleanly inside viewport on every screen size
-    const targetFillW = aspect < 0.85 ? 0.84 : 0.56;
-    const scale = Math.min(1.05, Math.max(0.55, (visibleW * targetFillW) / rackWidth));
-    const yOffset = aspect < 0.85 ? -visibleH * 0.345 : -visibleH * 0.34;
+    const targetFillW = aspect < 0.85 ? 0.90 : 0.56;
+    const scale = Math.min(1.06, Math.max(0.58, (visibleW * targetFillW) / rackWidth));
+    const yOffset = aspect < 0.85 ? -visibleH * 0.378 : -visibleH * 0.34;
 
     forward.set(0, 0, -1).applyQuaternion(camera.quaternion);
     up.set(0, 1, 0).applyQuaternion(camera.quaternion);

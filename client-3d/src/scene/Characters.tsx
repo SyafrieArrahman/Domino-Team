@@ -1,5 +1,5 @@
 import { useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import type { Group } from 'three';
 import type { AssetManifest, AssetStatusMap, CharacterAnimState } from '../game/types';
 import { AssetSlot } from './AssetSlot';
@@ -122,6 +122,12 @@ export function Characters({
 }) {
   const s = manifest?.slots || {};
 
+  const { size } = useThree();
+  const aspect = size.width / Math.max(1, size.height);
+  const portraitT = Math.min(1, Math.max(0, (1.1 - aspect) / (1.1 - 0.46)));
+  const sideZ = -0.25 - portraitT * 0.78;
+  const sideX = 2.25 - portraitT * 0.24;
+
   const seats: Array<{
     vs: number;
     key: 'nisa' | 'kakek_darmo' | 'rudi';
@@ -135,9 +141,9 @@ export function Characters({
     {
       vs: 1,
       key: 'nisa',
-      pos: [-2.25, -1.65, -0.25],
-      fanPos: [-2.25, 0.0, -0.25],
-      ry: 1.32,
+      pos: [-sideX, -1.65, sideZ],
+      fanPos: [-sideX, 0.0, sideZ],
+      ry: 1.32 - portraitT * 0.32,
       shirt: '#1fa06c',
       hair: '#17171f',
     },
@@ -154,9 +160,9 @@ export function Characters({
     {
       vs: 3,
       key: 'rudi',
-      pos: [2.25, -1.65, -0.25],
-      fanPos: [2.25, 0.0, -0.25],
-      ry: -1.32,
+      pos: [sideX, -1.65, sideZ],
+      fanPos: [sideX, 0.0, sideZ],
+      ry: -1.32 + portraitT * 0.32,
       shirt: '#f7721b',
       hair: '#17171f',
     },

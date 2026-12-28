@@ -54,7 +54,7 @@ function TableStandIn() {
   );
 }
 
-function PorchStandIn() {
+function PorchStandIn({ showCeiling }: { showCeiling: boolean }) {
   const floorTex = useMemo(() => getCeramicFloorTexture(), []);
   const signTex = useMemo(() => getRTSignTexture(), []);
 
@@ -101,26 +101,47 @@ function PorchStandIn() {
         <boxGeometry args={[1.18, 0.62, 0.05]} />
         <meshStandardMaterial map={signTex} roughness={0.35} />
       </mesh>
-      {/* Porch roof eaves & pillars */}
+      {/* Porch roof eaves & warm wooden ceiling rafters (hidden in Top/Orbit views) */}
       <mesh position={[0.3, FLOOR_Y + 4.3, -4.2]}>
         <boxGeometry args={[12.2, 0.24, 3.2]} />
         <meshStandardMaterial color="#45535c" roughness={0.62} />
       </mesh>
-      {/* Hanging warm porch pendant lamp above table */}
-      <group position={[0, 3.05, -0.35]}>
-        <mesh position={[0, 0.72, 0]}>
-          <cylinderGeometry args={[0.014, 0.014, 1.45, 6]} />
-          <meshStandardMaterial color="#272420" roughness={0.8} />
-        </mesh>
-        <mesh position={[0, 0.0, 0]}>
-          <coneGeometry args={[0.42, 0.24, 18, 1, true]} />
-          <meshStandardMaterial color="#2b2d2f" roughness={0.45} side={THREE.DoubleSide} />
-        </mesh>
-        <mesh position={[0, -0.05, 0]}>
-          <sphereGeometry args={[0.1, 12, 10]} />
-          <meshBasicMaterial color="#fff1be" />
-        </mesh>
-      </group>
+      {showCeiling && (
+        <group>
+          <mesh position={[0, 4.35, -3.2]} rotation={[0.08, 0, 0]}>
+            <boxGeometry args={[14, 0.14, 8.2]} />
+            <meshStandardMaterial color="#875229" emissive="#2c1708" emissiveIntensity={0.65} roughness={0.82} />
+          </mesh>
+          {[-4.2, -2.8, -1.4, 0, 1.4, 2.8, 4.2].map((rx) => (
+            <mesh key={rx} position={[rx, 4.18, -3.2]} rotation={[0.08, 0, 0]}>
+              <boxGeometry args={[0.16, 0.22, 8.2]} />
+              <meshStandardMaterial color="#a66835" emissive="#301a09" emissiveIntensity={0.55} roughness={0.74} />
+            </mesh>
+          ))}
+          {/* Horizontal wooden fascia beam */}
+          <mesh position={[0, 3.62, -4.65]}>
+            <boxGeometry args={[14, 0.22, 0.22]} />
+            <meshStandardMaterial color="#734520" emissive="#241206" emissiveIntensity={0.5} roughness={0.78} />
+          </mesh>
+        </group>
+      )}
+      {/* Hanging warm porch pendant lamp above table back */}
+      {showCeiling && (
+        <group position={[0, 2.55, -1.6]}>
+          <mesh position={[0, 0.85, 0]}>
+            <cylinderGeometry args={[0.015, 0.015, 1.7, 8]} />
+            <meshStandardMaterial color="#3b3026" roughness={0.7} />
+          </mesh>
+          <mesh position={[0, 0.0, 0]}>
+            <coneGeometry args={[0.42, 0.24, 20, 1, true]} />
+            <meshStandardMaterial color="#323438" roughness={0.42} side={THREE.DoubleSide} />
+          </mesh>
+          <mesh position={[0, -0.05, 0]}>
+            <sphereGeometry args={[0.11, 14, 12]} />
+            <meshBasicMaterial color="#fff1be" />
+          </mesh>
+        </group>
+      )}
       {[-4.8, -1.25, 3.35].map((px) => (
         <mesh key={px} position={[px, FLOOR_Y + 2.15, -4.75]} castShadow>
           <boxGeometry args={[0.24, 4.3, 0.24]} />
@@ -257,11 +278,13 @@ export function TerasWorld({
   manifest,
   statuses,
   activeTurnVisual,
+  showCeiling = true,
   onAnimationsFound,
 }: {
   manifest: AssetManifest | null;
   statuses: AssetStatusMap;
   activeTurnVisual: number;
+  showCeiling?: boolean;
   onAnimationsFound?: (key: string, names: string[]) => void;
 }) {
   const s = manifest?.slots || {};
@@ -289,7 +312,7 @@ export function TerasWorld({
         slotKey="teras_rt05"
         slot={s.teras_rt05}
         status={statuses.teras_rt05}
-        fallback={<PorchStandIn />}
+        fallback={<PorchStandIn showCeiling={showCeiling} />}
         onAnimationsFound={onAnimationsFound}
       />
 

@@ -34,9 +34,9 @@ function CameraRig({
   useEffect(() => {
     const pCamera = camera as THREE.PerspectiveCamera;
     if (cameraMode === 'pov') {
-      pCamera.fov = 52 + portraitT * 25; // 52° desktop → 77° tall phone
+      pCamera.fov = 52 + portraitT * 16; // 52° desktop → 68° portrait sweet spot
     } else if (cameraMode === 'top') {
-      pCamera.fov = 50 + portraitT * 18; // 50° desktop → 68° tall phone
+      pCamera.fov = 50 + portraitT * 14; // 50° desktop → 64° portrait
     } else {
       pCamera.fov = 52;
     }
@@ -54,16 +54,16 @@ function CameraRig({
     }
 
     if (cameraMode === 'top') {
-      const ty = 4.95 + portraitT * 1.55;
-      const tz = 1.75 + portraitT * 1.05;
+      const ty = 4.95 + portraitT * 1.1;
+      const tz = 1.75 + portraitT * 0.65;
       targetPos.current.set(0, ty, tz);
       targetLook.current.set(0, 0, -0.15);
     } else {
-      // Pull camera back & higher on narrow portrait so Nisa (left) & Rudi (right) have full side margin
-      const py = 2.25 + portraitT * 1.92;
-      const pz = 3.85 + portraitT * 4.55;
-      const ly = 0.30 + portraitT * 0.14;
-      const lz = -0.58 - portraitT * 0.18;
+      // Sweet spot portrait framing: table fills width cleanly & Nisa/Rudi both stay in frame
+      const py = 2.25 + portraitT * 0.68;
+      const pz = 3.85 + portraitT * 3.10;
+      const ly = 0.30 - portraitT * 0.02;
+      const lz = -0.58 - portraitT * 0.36;
       const parallaxScale = 1 - portraitT * 0.82;
       targetPos.current.set(pointer.x * 0.14 * parallaxScale, py + pointer.y * 0.05 * parallaxScale, pz);
       targetLook.current.set(pointer.x * 0.12 * parallaxScale, ly + pointer.y * 0.07 * parallaxScale, lz);
@@ -186,6 +186,7 @@ export function DominoScene({
           manifest={manifest}
           statuses={statuses}
           activeTurnVisual={activeTurnVisual}
+          showCeiling={cameraMode === 'pov'}
           onAnimationsFound={onAnimationsFound}
         />
 
