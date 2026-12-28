@@ -1,0 +1,21 @@
+# Lampu Jalan Gang (classic Indonesian neighborhood streetlamp post)
+base = revolve([
+  (0.0, 0.0),
+  (0.18, 0.0),
+  (0.16, 0.14),
+  (0.11, 0.26),
+  (0.09, 0.72),
+  (0.068, 0.78),
+  (0.0, 0.78)
+], segs=16) | smooth(35) | mat("pole_iron", color=(0.22, 0.27, 0.31), metallic=0.65, roughness=0.45)
+
+pole = cyl(0.056, 3.65, segs=14) | move(0, 0, 2.55) | smooth(35) | mat("pole_iron", color=(0.22, 0.27, 0.31), metallic=0.65, roughness=0.45)
+
+arm = tube([
+  (0.0, 0.0, 4.30),
+  (0.18, 0.0, 4.56),
+  (0.45, 0.0, 4.58)
+], r=0.028) | smooth(35) | mat("pole_iron", color=(0.22, 0.27, 0.31), metallic=0.65, roughness=0.45)
+
+shade = cone(0.24, 0.075, 0.15, segs=18) | move(0.45, 0.0, 4.50) | smooth(40) | mat("lamp_shade", color=(0.28, 0.34, 0.38), metallic=0.55, roughness=0.4)
+bulb = sphere(0.125, segs=14, rings=10) | move(0.45, 0.0, 4.38) | smooth(50) | mat("lamp_glow", color=(0.94, 1.0, 0.84), emissive=(0.88, 1.0, 0.76), roughness=0.15)

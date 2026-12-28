@@ -1,0 +1,64 @@
+# Teras Rumah Ketua RT 05 (back wall, open doorway, wooden door, warm living room with coral sofa & retro TV, porch railing, potted plants, RT 05 sign)
+# Note: Porch sits behind Y=+0.2 so doorway faces -Y in Sculta (which becomes +Z in glTF/Three.js!)
+
+wall_left = box(5.2, 0.34, 4.4) | move(-3.2, 0.4, 2.2) | mat("wall_cream", color=(0.86, 0.85, 0.80), roughness=0.86)
+wall_right = box(5.2, 0.34, 4.4) | move(3.9, 0.4, 2.2) | mat("wall_cream", color=(0.86, 0.85, 0.80), roughness=0.86)
+wall_top = box(2.6, 0.34, 1.35) | move(0.35, 0.4, 3.72) | mat("wall_cream", color=(0.86, 0.85, 0.80), roughness=0.86)
+
+# Door frame & swung-open teak door
+frame_l = box(0.14, 0.42, 3.05) | move(-0.68, 0.4, 1.525) | mat("wood_teak", color=(0.44, 0.27, 0.13), roughness=0.62)
+frame_r = box(0.14, 0.42, 3.05) | move(1.38, 0.4, 1.525) | mat("wood_teak", color=(0.44, 0.27, 0.13), roughness=0.62)
+frame_t = box(2.2, 0.42, 0.14) | move(0.35, 0.4, 3.08) | mat("wood_teak", color=(0.44, 0.27, 0.13), roughness=0.62)
+door = box(0.10, 1.25, 2.96) | rot(0, 0, -18) | move(1.16, 1.05, 1.48) | mat("wood_door", color=(0.50, 0.30, 0.15), roughness=0.58)
+knob = sphere(0.042, segs=10, rings=8) | move(0.95, 1.52, 1.32) | mat("brass", color=(0.86, 0.68, 0.28), metallic=0.8, roughness=0.25)
+
+# Porch pillars
+pillar_l = box(0.28, 0.28, 4.4) | move(-4.8, 0.0, 2.2) | mat("wall_cream", color=(0.88, 0.87, 0.83), roughness=0.82)
+pillar_m = box(0.28, 0.28, 4.4) | move(-1.25, 0.0, 2.2) | mat("wall_cream", color=(0.88, 0.87, 0.83), roughness=0.82)
+pillar_r = box(0.28, 0.28, 4.4) | move(3.35, 0.0, 2.2) | mat("wall_cream", color=(0.88, 0.87, 0.83), roughness=0.82)
+
+# White wooden porch railing + vertical pickets
+rail_top = box(3.45, 0.16, 0.09) | bevel("all", 0.012, 1) | move(-3.0, 0.0, 1.06) | mat("rail_white", color=(0.90, 0.93, 0.95), roughness=0.52)
+rail_bot = box(3.45, 0.14, 0.07) | move(-3.0, 0.0, 0.14) | mat("rail_white", color=(0.90, 0.93, 0.95), roughness=0.55)
+pickets = union([box(0.065, 0.065, 0.92) | move(-4.52 + i * 0.275, 0.0, 0.58) for i in range(12)]) | mat("rail_white", color=(0.90, 0.93, 0.95), roughness=0.55)
+
+# Warm lit living room interior visible through doorway
+room_floor = box(4.6, 3.8, 0.06) | move(0.35, 2.4, 0.03) | mat("room_floor", color=(0.84, 0.70, 0.54), roughness=0.6)
+room_back = box(4.8, 0.16, 4.2) | move(0.35, 4.2, 2.1) | mat("room_wall", color=(0.95, 0.86, 0.64), emissive=(0.24, 0.16, 0.06), roughness=0.88)
+
+# Coral-pink sofa + cushions
+sofa_base = box(2.15, 0.82, 0.48) | bevel("all", 0.06, 2) | move(0.55, 3.3, 0.28) | mat("sofa_coral", color=(0.90, 0.48, 0.45), roughness=0.78)
+sofa_back = box(2.15, 0.26, 0.72) | bevel("all", 0.06, 2) | move(0.55, 3.65, 0.78) | mat("sofa_coral", color=(0.90, 0.48, 0.45), roughness=0.78)
+sofa_arm_l = box(0.22, 0.82, 0.62) | bevel("all", 0.04, 2) | move(-0.46, 3.3, 0.48) | mat("sofa_coral", color=(0.88, 0.45, 0.42), roughness=0.78)
+sofa_arm_r = box(0.22, 0.82, 0.62) | bevel("all", 0.04, 2) | move(1.56, 3.3, 0.48) | mat("sofa_coral", color=(0.88, 0.45, 0.42), roughness=0.78)
+pillow = box(0.36, 0.14, 0.34) | bevel("all", 0.04, 2) | rot(10, 0, 15) | move(0.05, 3.45, 0.72) | mat("pillow_cream", color=(0.98, 0.90, 0.74), roughness=0.82)
+
+# Framed wall paintings inside living room
+art1_frame = box(0.64, 0.06, 0.54) | move(0.10, 4.08, 2.35) | mat("frame_wood", color=(0.36, 0.22, 0.12), roughness=0.6)
+art1_canvas = box(0.52, 0.02, 0.42) | move(0.10, 4.04, 2.35) | mat("art_teal", color=(0.56, 0.72, 0.74), roughness=0.7)
+art2_frame = box(0.50, 0.06, 0.58) | move(0.96, 4.08, 2.25) | mat("frame_wood", color=(0.36, 0.22, 0.12), roughness=0.6)
+art2_canvas = box(0.38, 0.02, 0.46) | move(0.96, 4.04, 2.25) | mat("art_warm", color=(0.86, 0.62, 0.42), roughness=0.7)
+
+# Retro TV stand & TV silhouette inside room
+tv_table = box(0.82, 0.48, 0.62) | move(-0.62, 3.25, 0.31) | mat("wood_teak", color=(0.44, 0.27, 0.13), roughness=0.65)
+tv_box = box(0.64, 0.42, 0.50) | bevel("all", 0.03, 1) | move(-0.62, 3.22, 0.87) | mat("tv_body", color=(0.24, 0.28, 0.31), roughness=0.45)
+tv_screen = box(0.46, 0.02, 0.34) | move(-0.62, 3.00, 0.88) | mat("tv_glow", color=(0.68, 0.84, 0.92), emissive=(0.18, 0.28, 0.34), roughness=0.18)
+
+# Green enamel signboard "KETUA RT 05" with crisp extruded 3D text!
+sign_plate = box(1.22, 0.05, 0.64) | bevel("all", 0.015, 1) | move(2.38, 0.20, 2.55) | mat("sign_green", color=(0.12, 0.33, 0.23), roughness=0.35)
+sign_border = box(1.14, 0.055, 0.56) | move(2.38, 0.195, 2.55) | cut(box(1.06, 0.12, 0.48) | move(2.38, 0.195, 2.55)) | mat("sign_white", color=(0.95, 0.97, 0.94), roughness=0.35)
+txt_ketua = text3d("KETUA", height=0.17, depth=0.022) | rot(90, 0, 0) | move(2.38, 0.165, 2.66) | mat("sign_white", color=(0.98, 0.99, 0.98), roughness=0.3)
+txt_rt05 = text3d("RT 05", height=0.19, depth=0.022) | rot(90, 0, 0) | move(2.38, 0.165, 2.41) | mat("sign_white", color=(0.98, 0.99, 0.98), roughness=0.3)
+
+# Potted plants flanking porch
+def pot_body(px, py, pz, s=1.0) = cone(0.13 * s, 0.19 * s, 0.28 * s, segs=12) | move(px, py, pz + 0.14 * s)
+def pot_leaves(px, py, pz, s=1.0) = union([cone(0.068 * s, 0.008 * s, 0.58 * s, segs=5) | rot(18 * sin(k * 1.05), 18 * cos(k * 1.05), 0) | move(px + 0.06 * s * cos(k * 1.05), py + 0.06 * s * sin(k * 1.05), pz + 0.50 * s) for k in range(6)])
+
+pot_rail_l = pot_body(-3.72, 0.0, 1.10, 0.78) | mat("pot_terra", color=(0.62, 0.31, 0.24), roughness=0.72)
+leaf_rail_l = pot_leaves(-3.72, 0.0, 1.10, 0.78) | mat("leaf", color=(0.23, 0.56, 0.28), roughness=0.62)
+pot_rail_r = pot_body(-1.72, 0.0, 1.10, 0.72) | mat("pot_blue", color=(0.26, 0.43, 0.65), roughness=0.72)
+leaf_rail_r = pot_leaves(-1.72, 0.0, 1.10, 0.72) | mat("leaf", color=(0.23, 0.56, 0.28), roughness=0.62)
+pot_floor_l = pot_body(-3.95, -0.75, 0.0, 1.18) | mat("pot_terra", color=(0.62, 0.31, 0.24), roughness=0.72)
+leaf_floor_l = pot_leaves(-3.95, -0.75, 0.0, 1.18) | mat("leaf", color=(0.23, 0.56, 0.28), roughness=0.62)
+pot_floor_r = pot_body(3.35, -0.55, 0.0, 1.32) | mat("pot_blue", color=(0.26, 0.43, 0.65), roughness=0.72)
+leaf_floor_r = pot_leaves(3.35, -0.55, 0.0, 1.32) | mat("leaf", color=(0.23, 0.56, 0.28), roughness=0.62)

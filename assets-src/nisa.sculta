@@ -1,0 +1,64 @@
+# Nisa (stylized Indonesian woman — short glossy black bob hair, emerald green polka-dot hoodie, seated facing -Y => +Z in Three.js)
+# Base at Z=0 (chair legs), head center at Z=2.72 matching table height (Z=1.65)
+
+# Wooden chair
+chair_seat = box(0.76, 0.72, 0.08) | bevel("all", 0.02, 1) | move(0, 0.08, 0.88) | mat("wood_chair", color=(0.38, 0.23, 0.12), roughness=0.7)
+chair_back = box(0.76, 0.09, 0.92) | bevel("all", 0.02, 1) | move(0, 0.42, 1.38) | mat("wood_chair", color=(0.38, 0.23, 0.12), roughness=0.7)
+chair_legs = union([box(0.08, 0.08, 0.88) | move(sx, sy, 0.44) for sx in [-0.30, 0.30] for sy in [-0.20, 0.36]]) | mat("wood_chair", color=(0.32, 0.19, 0.10), roughness=0.72)
+
+# Pants & seated hips
+hips = box(0.60, 0.46, 0.30) | bevel("all", 0.10, 2) | move(0, 0.05, 1.08) | mat("pants", color=(0.16, 0.20, 0.26), roughness=0.78)
+thigh_l = cyl(0.145, 0.56, segs=14) | rot(90, 0, 0) | move(-0.18, -0.22, 1.05) | mat("pants", color=(0.16, 0.20, 0.26), roughness=0.78)
+thigh_r = cyl(0.145, 0.56, segs=14) | rot(90, 0, 0) | move(0.18, -0.22, 1.05) | mat("pants", color=(0.16, 0.20, 0.26), roughness=0.78)
+
+# Emerald green hoodie torso + hood rim
+torso = loft([
+  (1.18, [(0.34 * cos(k * 2 * pi / 18), 0.27 * sin(k * 2 * pi / 18)) for k in range(18)]),
+  (1.62, [(0.37 * cos(k * 2 * pi / 18), 0.29 * sin(k * 2 * pi / 18)) for k in range(18)]),
+  (2.10, [(0.39 * cos(k * 2 * pi / 18), 0.28 * sin(k * 2 * pi / 18)) for k in range(18)]),
+  (2.26, [(0.24 * cos(k * 2 * pi / 18), 0.20 * sin(k * 2 * pi / 18)) for k in range(18)])
+], t=0) | move(0, 0.04, 0) | smooth(50) | mat("hoodie_green", color=(0.12, 0.62, 0.42), roughness=0.72)
+
+hood_rim = torus(0.24, 0.065, segs=22, rings=10) | rot(10, 0, 0) | move(0, 0.08, 2.24) | smooth(50) | mat("hoodie_green_dk", color=(0.10, 0.52, 0.36), roughness=0.74)
+
+# Crisp white polka dots across front/sides of hoodie!
+_dot_pts = [
+  (-0.18, -0.24, 1.98), (0.0, -0.25, 2.02), (0.18, -0.24, 1.98),
+  (-0.27, -0.18, 1.82), (-0.09, -0.26, 1.82), (0.09, -0.26, 1.82), (0.27, -0.18, 1.82),
+  (-0.18, -0.25, 1.64), (0.0, -0.26, 1.64), (0.18, -0.25, 1.64),
+  (-0.28, -0.16, 1.48), (-0.09, -0.25, 1.46), (0.09, -0.25, 1.46), (0.28, -0.16, 1.48),
+  (-0.36, 0.0, 1.88), (0.36, 0.0, 1.88), (-0.35, 0.02, 1.62), (0.35, 0.02, 1.62)
+]
+dots = union([sphere(0.032, segs=10, rings=8) | scale(1.0, 0.55, 1.0) | move(x, y, z) for (x, y, z) in _dot_pts]) | mat("polka_white", color=(0.94, 0.98, 0.95), roughness=0.68)
+
+# Bent arms reaching toward domino rack
+arm_l = tube([(-0.36, 0.02, 2.02), (-0.49, -0.18, 1.72), (-0.42, -0.58, 1.86)], r=0.105) | smooth(45) | mat("hoodie_green", color=(0.12, 0.62, 0.42), roughness=0.72)
+arm_r = tube([(0.36, 0.02, 2.02), (0.49, -0.18, 1.72), (0.42, -0.58, 1.86)], r=0.105) | smooth(45) | mat("hoodie_green", color=(0.12, 0.62, 0.42), roughness=0.72)
+hand_l = sphere(0.092, segs=14, rings=10) | scale(1.0, 1.15, 0.9) | move(-0.42, -0.60, 1.88) | smooth(50) | mat("skin", color=(0.86, 0.64, 0.46), roughness=0.52)
+hand_r = sphere(0.092, segs=14, rings=10) | scale(1.0, 1.15, 0.9) | move(0.42, -0.60, 1.88) | smooth(50) | mat("skin", color=(0.86, 0.64, 0.46), roughness=0.52)
+
+# Neck & sculpted stylized head
+neck = cyl(0.115, 0.24, segs=16) | move(0, 0.0, 2.34) | smooth(45) | mat("skin", color=(0.86, 0.64, 0.46), roughness=0.52)
+head = sphere(0.41, segs=26, rings=20) | scale(0.98, 0.94, 1.04) | move(0, -0.02, 2.74) | smooth(55) | mat("skin", color=(0.86, 0.64, 0.46), roughness=0.52)
+nose = sphere(0.068, segs=12, rings=10) | scale(0.88, 1.12, 0.85) | move(0, -0.40, 2.70) | smooth(50) | mat("skin", color=(0.84, 0.61, 0.43), roughness=0.52)
+ear_l = sphere(0.08, segs=12, rings=10) | scale(0.55, 0.72, 1.08) | move(-0.39, 0.0, 2.72) | mat("skin", color=(0.86, 0.64, 0.46), roughness=0.52)
+ear_r = sphere(0.08, segs=12, rings=10) | scale(0.55, 0.72, 1.08) | move(0.39, 0.0, 2.72) | mat("skin", color=(0.86, 0.64, 0.46), roughness=0.52)
+
+# Glossy eyes + pupils + highlights + eyebrows + smile
+sclera = union([sphere(0.082, segs=14, rings=10) | scale(1.0, 0.56, 1.08) | move(ex, -0.355, 2.81) for ex in [-0.145, 0.145]]) | smooth(50) | mat("eye_white", color=(0.98, 0.98, 0.99), roughness=0.14)
+pupils = union([sphere(0.044, segs=12, rings=10) | move(ex, -0.398, 2.81) for ex in [-0.145, 0.145]]) | mat("pupil", color=(0.10, 0.08, 0.12), roughness=0.08)
+glints = union([sphere(0.015, segs=8, rings=6) | move(ex + 0.018, -0.428, 2.832) for ex in [-0.145, 0.145]]) | mat("glint", color=(1.0, 1.0, 1.0), emissive=(0.4, 0.4, 0.4), roughness=0.1)
+brow_l = box(0.14, 0.04, 0.036) | bevel("all", 0.01, 1) | rot(0, -10, 0) | move(-0.148, -0.365, 2.93) | mat("hair", color=(0.09, 0.09, 0.12), roughness=0.45)
+brow_r = box(0.14, 0.04, 0.036) | bevel("all", 0.01, 1) | rot(0, 10, 0) | move(0.148, -0.365, 2.93) | mat("hair", color=(0.09, 0.09, 0.12), roughness=0.45)
+smile = arc_tube(center=(0.0, -0.365, 2.61), rx=0.10, rz=0.055, start=200, end=340, r=0.016, segs=14) | mat("mouth", color=(0.56, 0.24, 0.22), roughness=0.4)
+
+# Glossy short black bob haircut with full back + rounded bangs framing face
+hair_top = sphere(0.455, segs=26, rings=18) | scale(1.04, 1.02, 0.92) | move(0, 0.05, 2.87) | smooth(55) | mat("hair", color=(0.09, 0.09, 0.12), roughness=0.32)
+hair_back = loft([
+  (2.40, [(0.48 * cos(k * 2 * pi / 18), 0.42 * sin(k * 2 * pi / 18)) for k in range(18)]),
+  (2.74, [(0.47 * cos(k * 2 * pi / 18), 0.44 * sin(k * 2 * pi / 18)) for k in range(18)]),
+  (3.02, [(0.40 * cos(k * 2 * pi / 18), 0.38 * sin(k * 2 * pi / 18)) for k in range(18)])
+], t=0) | cut(box(0.72, 0.48, 0.62) | move(0, -0.34, 2.68)) | move(0, 0.06, 0) | smooth(50) | mat("hair", color=(0.09, 0.09, 0.12), roughness=0.32)
+bang_l = sphere(0.19, segs=16, rings=12) | scale(0.95, 0.72, 1.25) | move(-0.34, -0.14, 2.74) | smooth(50) | mat("hair", color=(0.09, 0.09, 0.12), roughness=0.32)
+bang_r = sphere(0.19, segs=16, rings=12) | scale(0.95, 0.72, 1.25) | move(0.34, -0.14, 2.74) | smooth(50) | mat("hair", color=(0.09, 0.09, 0.12), roughness=0.32)
+bang_top = sphere(0.37, segs=20, rings=14) | scale(1.04, 0.50, 0.44) | move(0, -0.24, 3.14) | smooth(50) | mat("hair", color=(0.09, 0.09, 0.12), roughness=0.32)

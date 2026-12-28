@@ -1,0 +1,32 @@
+# Sangkar Burung Bambu Gantung (traditional Indonesian round hanging birdcage with songbird inside)
+base_rim = revolve([
+  (0.0, 0.0),
+  (0.24, 0.0),
+  (0.28, 0.025),
+  (0.295, 0.095),
+  (0.275, 0.115),
+  (0.245, 0.10),
+  (0.24, 0.045),
+  (0.0, 0.045)
+], segs=28) | smooth(40) | mat("bamboo_dark", color=(0.56, 0.36, 0.18), roughness=0.6)
+
+mid_ring = torus(0.282, 0.013, segs=28, rings=10) | move(0, 0, 0.50) | smooth(45) | mat("bamboo", color=(0.74, 0.54, 0.28), roughness=0.55)
+low_ring = torus(0.282, 0.012, segs=28, rings=10) | move(0, 0, 0.28) | smooth(45) | mat("bamboo", color=(0.74, 0.54, 0.28), roughness=0.55)
+
+# Vertical bamboo bars around cylinder
+bars = union([cyl(0.0065, 0.42, segs=8) | move(0.28 * cos(k * 2 * pi / 18), 0.28 * sin(k * 2 * pi / 18), 0.30) for k in range(18)]) | mat("bamboo_bar", color=(0.78, 0.58, 0.32), roughness=0.52)
+
+# Dome ribs curving up to finial
+dome_ribs = union([arc_tube(center=(0.0, 0.0, 0.50), rx=0.28, rz=0.24, start=0, end=180, r=0.007, segs=16) | rot(0, 0, k * 30) for k in range(6)]) | mat("bamboo", color=(0.74, 0.54, 0.28), roughness=0.52)
+
+# Wooden top cap + hook + hanging cord
+cap = cyl(0.075, 0.06, segs=16) | move(0, 0, 0.74) | smooth(40) | mat("bamboo_dark", color=(0.52, 0.33, 0.16), roughness=0.58)
+hook = torus(0.045, 0.008, segs=16, rings=8) | rot(90, 0, 0) | move(0, 0, 0.81) | mat("brass", color=(0.82, 0.66, 0.28), metallic=0.8, roughness=0.3)
+cord = cyl(0.009, 0.55, segs=8) | move(0, 0, 1.12) | mat("rope", color=(0.58, 0.46, 0.30), roughness=0.85)
+
+# Perch stick & cute songbird inside
+perch = cyl(0.011, 0.52, segs=10) | rot(0, 90, 0) | move(0, 0, 0.26) | mat("bamboo_dark", color=(0.52, 0.33, 0.16), roughness=0.7)
+bird_body = sphere(0.068, segs=14, rings=10) | scale(0.9, 1.35, 0.92) | move(0, 0, 0.32) | smooth(50) | mat("bird_brown", color=(0.50, 0.36, 0.22), roughness=0.68)
+bird_head = sphere(0.045, segs=12, rings=10) | move(0, 0.065, 0.375) | smooth(50) | mat("bird_dark", color=(0.30, 0.21, 0.14), roughness=0.65)
+bird_beak = cone(0.016, 0.002, 0.042, segs=8) | rot(-90, 0, 0) | move(0, 0.115, 0.372) | mat("beak", color=(0.88, 0.68, 0.24), roughness=0.4)
+bird_tail = box(0.036, 0.095, 0.014) | rot(-25, 0, 0) | move(0, -0.095, 0.30) | mat("bird_dark", color=(0.30, 0.21, 0.14), roughness=0.65)

@@ -1,0 +1,28 @@
+# Kucing Kampung Abu-abu (cute sitting grey tabby cat for porch railing)
+body = sphere(0.145, segs=18, rings=14) | scale(0.96, 1.08, 1.35) | move(0, 0.0, 0.20) | smooth(50) | mat("cat_grey", color=(0.48, 0.54, 0.58), roughness=0.78)
+belly = sphere(0.105, segs=14, rings=12) | scale(0.88, 0.62, 1.1) | move(0, 0.09, 0.19) | smooth(50) | mat("cat_cream", color=(0.84, 0.86, 0.86), roughness=0.82)
+
+# Front legs seated cleanly
+leg_l = cyl(0.038, 0.20, segs=12) | move(-0.068, 0.10, 0.10) | smooth(45) | mat("cat_grey", color=(0.48, 0.54, 0.58), roughness=0.78)
+leg_r = cyl(0.038, 0.20, segs=12) | move(0.068, 0.10, 0.10) | smooth(45) | mat("cat_grey", color=(0.48, 0.54, 0.58), roughness=0.78)
+paw_l = sphere(0.042, segs=12, rings=8) | scale(0.95, 1.25, 0.65) | move(-0.068, 0.115, 0.025) | smooth(45) | mat("cat_cream", color=(0.84, 0.86, 0.86), roughness=0.82)
+paw_r = sphere(0.042, segs=12, rings=8) | scale(0.95, 1.25, 0.65) | move(0.068, 0.115, 0.025) | smooth(45) | mat("cat_cream", color=(0.84, 0.86, 0.86), roughness=0.82)
+
+# Head + cheeks + ears + eyes + nose
+head = sphere(0.135, segs=20, rings=16) | scale(1.06, 0.96, 0.94) | move(0, 0.055, 0.43) | smooth(50) | mat("cat_grey", color=(0.48, 0.54, 0.58), roughness=0.78)
+ear_l = cone(0.052, 0.008, 0.115, segs=4) | rot(0, -18, 0) | move(-0.088, 0.045, 0.555) | mat("cat_grey", color=(0.44, 0.49, 0.53), roughness=0.78)
+ear_r = cone(0.052, 0.008, 0.115, segs=4) | rot(0, 18, 0) | move(0.088, 0.045, 0.555) | mat("cat_grey", color=(0.44, 0.49, 0.53), roughness=0.78)
+muzzle = sphere(0.055, segs=12, rings=10) | scale(1.1, 0.65, 0.72) | move(0, 0.165, 0.405) | smooth(45) | mat("cat_cream", color=(0.84, 0.86, 0.86), roughness=0.8)
+nose = sphere(0.017, segs=8, rings=6) | move(0, 0.198, 0.422) | mat("nose_pink", color=(0.86, 0.54, 0.58), roughness=0.45)
+eye_l = sphere(0.024, segs=10, rings=8) | move(-0.052, 0.162, 0.455) | mat("cat_eye", color=(0.82, 0.92, 0.44), emissive=(0.15, 0.2, 0.05), roughness=0.15)
+eye_r = sphere(0.024, segs=10, rings=8) | move(0.052, 0.162, 0.455) | mat("cat_eye", color=(0.82, 0.92, 0.44), emissive=(0.15, 0.2, 0.05), roughness=0.15)
+pupil_l = sphere(0.012, segs=8, rings=6) | move(-0.052, 0.181, 0.455) | mat("pupil", color=(0.08, 0.08, 0.08), roughness=0.1)
+pupil_r = sphere(0.012, segs=8, rings=6) | move(0.052, 0.181, 0.455) | mat("pupil", color=(0.08, 0.08, 0.08), roughness=0.1)
+
+# Curved fluffy tail
+tail = tube([
+  (0.0, -0.10, 0.08),
+  (0.08, -0.20, 0.12),
+  (0.16, -0.22, 0.24),
+  (0.18, -0.16, 0.36)
+], r=0.028) | smooth(45) | mat("cat_dark", color=(0.35, 0.40, 0.44), roughness=0.8)

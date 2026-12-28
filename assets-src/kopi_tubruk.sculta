@@ -1,0 +1,27 @@
+# Cangkir Kopi Tubruk (small classic white warung cup + dark black coffee)
+saucer = revolve([
+  (0.0, 0.0),
+  (0.11, 0.0),
+  (0.122, 0.010),
+  (0.165, 0.030),
+  (0.168, 0.036),
+  (0.158, 0.038),
+  (0.108, 0.014),
+  (0.0, 0.013)
+], segs=32) | smooth(45) | mat("porcelain", color=(0.94, 0.95, 0.96), roughness=0.2)
+
+cup = revolve([
+  (0.0, 0.014),
+  (0.070, 0.014),
+  (0.078, 0.032),
+  (0.095, 0.138),
+  (0.098, 0.152),
+  (0.088, 0.154),
+  (0.082, 0.140),
+  (0.068, 0.034),
+  (0.0, 0.030)
+], segs=30) | smooth(45) | mat("porcelain", color=(0.94, 0.95, 0.96), roughness=0.2)
+
+trim_band = torus(0.094, 0.005, segs=30, rings=8) | move(0, 0, 0.136) | smooth(45) | mat("green_trim", color=(0.18, 0.50, 0.34), roughness=0.28)
+handle = arc_tube(center=(0.088, 0.0, 0.090), rx=0.042, rz=0.044, start=-80, end=80, r=0.012, segs=16) | smooth(45) | mat("porcelain", color=(0.94, 0.95, 0.96), roughness=0.2)
+coffee = cyl(0.085, 0.014, segs=26) | move(0, 0, 0.134) | mat("black_coffee", color=(0.12, 0.07, 0.04), roughness=0.1)

@@ -1,0 +1,31 @@
+# Cangkir Kopi Susu (pastel teal ceramic cup + cream saucer + frothy caramel coffee)
+saucer = revolve([
+  (0.0, 0.0),
+  (0.135, 0.0),
+  (0.148, 0.012),
+  (0.205, 0.036),
+  (0.212, 0.042),
+  (0.204, 0.046),
+  (0.18, 0.036),
+  (0.125, 0.015),
+  (0.0, 0.014)
+], segs=36) | smooth(45) | mat("saucer_cream", color=(0.96, 0.91, 0.74), roughness=0.22)
+
+cup = revolve([
+  (0.0, 0.015),
+  (0.088, 0.015),
+  (0.095, 0.032),
+  (0.118, 0.145),
+  (0.122, 0.195),
+  (0.112, 0.198),
+  (0.106, 0.188),
+  (0.084, 0.038),
+  (0.0, 0.034)
+], segs=32) | smooth(45) | mat("cup_teal", color=(0.42, 0.80, 0.78), roughness=0.2)
+
+handle = arc_tube(center=(0.112, 0.0, 0.114), rx=0.052, rz=0.056, start=-82, end=82, r=0.0145, segs=18) | smooth(45) | mat("cup_teal", color=(0.42, 0.80, 0.78), roughness=0.2)
+
+coffee = cyl(0.106, 0.016, segs=28) | move(0, 0, 0.174) | smooth(45) | mat("kopi_susu", color=(0.76, 0.48, 0.22), roughness=0.14)
+
+foam_ring = torus(0.055, 0.014, segs=24, rings=10) | scale(1.0, 1.0, 0.4) | move(0, 0, 0.181) | smooth(45) | mat("foam", color=(0.96, 0.91, 0.82), roughness=0.55)
+foam_heart = sphere(0.028, segs=14, rings=10) | scale(1.1, 0.9, 0.35) | move(0, 0, 0.181) | smooth(45) | mat("foam", color=(0.96, 0.91, 0.82), roughness=0.55)

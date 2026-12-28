@@ -305,14 +305,60 @@ export function TerasWorld({
     mat.emissiveIntensity = 0.8 + Math.sin(clock.elapsedTime * 4) * 0.28;
   });
 
+  const floorTex = useMemo(() => getCeramicFloorTexture(), []);
+
   return (
     <group>
+      {/* Always keep textured vintage ceramic porch floor & yard ground */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, FLOOR_Y, -1.5]} receiveShadow>
+        <planeGeometry args={[18, 16]} />
+        <meshStandardMaterial map={floorTex} roughness={0.48} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, FLOOR_Y - 0.04, -6]} receiveShadow>
+        <planeGeometry args={[52, 52]} />
+        <meshStandardMaterial color="#1f3540" roughness={0.95} />
+      </mesh>
+
+      {/* Always keep warm POV porch ceiling rafters & hanging lamp */}
+      {showCeiling && (
+        <group>
+          <mesh position={[0, 4.35, -3.2]} rotation={[0.08, 0, 0]}>
+            <boxGeometry args={[14, 0.14, 8.2]} />
+            <meshStandardMaterial color="#875229" emissive="#2c1708" emissiveIntensity={0.65} roughness={0.82} />
+          </mesh>
+          {[-4.2, -2.8, -1.4, 0, 1.4, 2.8, 4.2].map((rx) => (
+            <mesh key={rx} position={[rx, 4.18, -3.2]} rotation={[0.08, 0, 0]}>
+              <boxGeometry args={[0.16, 0.22, 8.2]} />
+              <meshStandardMaterial color="#a66835" emissive="#301a09" emissiveIntensity={0.55} roughness={0.74} />
+            </mesh>
+          ))}
+          <mesh position={[0, 3.62, -4.65]}>
+            <boxGeometry args={[14, 0.22, 0.22]} />
+            <meshStandardMaterial color="#734520" emissive="#241206" emissiveIntensity={0.5} roughness={0.78} />
+          </mesh>
+          <group position={[0, 2.55, -1.6]}>
+            <mesh position={[0, 0.85, 0]}>
+              <cylinderGeometry args={[0.015, 0.015, 1.7, 8]} />
+              <meshStandardMaterial color="#3b3026" roughness={0.7} />
+            </mesh>
+            <mesh position={[0, 0.0, 0]}>
+              <coneGeometry args={[0.42, 0.24, 20, 1, true]} />
+              <meshStandardMaterial color="#323438" roughness={0.42} side={THREE.DoubleSide} />
+            </mesh>
+            <mesh position={[0, -0.05, 0]}>
+              <sphereGeometry args={[0.11, 14, 12]} />
+              <meshBasicMaterial color="#fff1be" />
+            </mesh>
+          </group>
+        </group>
+      )}
+
       {/* Environment slot */}
       <AssetSlot
         slotKey="teras_rt05"
         slot={s.teras_rt05}
         status={statuses.teras_rt05}
-        fallback={<PorchStandIn showCeiling={showCeiling} />}
+        fallback={<PorchStandIn showCeiling={false} />}
         onAnimationsFound={onAnimationsFound}
       />
 

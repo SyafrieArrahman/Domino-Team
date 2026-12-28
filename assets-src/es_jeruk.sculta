@@ -1,0 +1,19 @@
+# Gelas Es Jeruk (tall glass with orange juice, ice cubes, lime slice, green straw)
+glass = revolve([
+  (0.0, 0.0),
+  (0.072, 0.0),
+  (0.076, 0.018),
+  (0.095, 0.32),
+  (0.092, 0.332),
+  (0.086, 0.322),
+  (0.068, 0.025),
+  (0.0, 0.022)
+], segs=28) | smooth(45) | mat("clear_glass", color=(0.90, 0.97, 1.0), alpha=0.34, roughness=0.08)
+
+juice = cyl(0.078, 0.23, segs=24) | move(0, 0, 0.138) | smooth(45) | mat("orange_juice", color=(0.98, 0.64, 0.12), roughness=0.18)
+
+ice1 = box(0.048, 0.048, 0.044) | bevel("all", 0.006, 1) | rot(18, 22, 12) | move(-0.02, 0.01, 0.25) | mat("ice", color=(0.92, 0.98, 1.0), alpha=0.65, roughness=0.08)
+ice2 = box(0.046, 0.046, 0.042) | bevel("all", 0.006, 1) | rot(-14, 30, -18) | move(0.026, -0.018, 0.235) | mat("ice", color=(0.92, 0.98, 1.0), alpha=0.65, roughness=0.08)
+
+lemon = cyl(0.056, 0.014, segs=20) | rot(65, 25, 0) | move(0.084, 0.01, 0.32) | mat("lemon", color=(0.96, 0.86, 0.22), roughness=0.45)
+straw = cyl(0.0095, 0.43, segs=12) | rot(0, -14, 0) | move(-0.015, 0.0, 0.22) | mat("straw_green", color=(0.24, 0.72, 0.30), roughness=0.35)

@@ -1,0 +1,16 @@
+# Gelas Es Susu (tall glass with creamy milk drink, ice cubes, red straw)
+glass = revolve([
+  (0.0, 0.0),
+  (0.072, 0.0),
+  (0.076, 0.018),
+  (0.095, 0.32),
+  (0.092, 0.332),
+  (0.086, 0.322),
+  (0.068, 0.025),
+  (0.0, 0.022)
+], segs=28) | smooth(45) | mat("clear_glass", color=(0.92, 0.97, 1.0), alpha=0.34, roughness=0.08)
+
+milk = cyl(0.078, 0.23, segs=24) | move(0, 0, 0.138) | smooth(45) | mat("milk", color=(0.98, 0.94, 0.85), roughness=0.22)
+
+ice1 = box(0.048, 0.046, 0.044) | bevel("all", 0.006, 1) | rot(15, -20, 10) | move(0.02, 0.012, 0.248) | mat("ice", color=(0.94, 0.98, 1.0), alpha=0.65, roughness=0.08)
+straw = cyl(0.0095, 0.43, segs=12) | rot(0, 13, 0) | move(0.015, 0.0, 0.22) | mat("straw_red", color=(0.88, 0.26, 0.28), roughness=0.35)

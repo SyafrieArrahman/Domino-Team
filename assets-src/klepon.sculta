@@ -1,0 +1,39 @@
+# Piring Klepon (white ceramic plate with blue rim + pandan green klepon balls dusted with coconut)
+# All units in meters (pivot base => Y = 0 sits cleanly on table)
+
+plate_body = revolve([
+  (0.0, 0.0),
+  (0.18, 0.0),
+  (0.20, 0.014),
+  (0.27, 0.044),
+  (0.295, 0.052),
+  (0.29, 0.058),
+  (0.258, 0.048),
+  (0.185, 0.018),
+  (0.0, 0.016)
+], segs=36) | smooth(45) | mat("ceramic_white", color=(0.95, 0.97, 0.99), roughness=0.18)
+
+plate_rim = torus(0.29, 0.0085, segs=36, rings=12) | move(0, 0, 0.055) | smooth(45) | mat("ceramic_blue", color=(0.24, 0.45, 0.72), roughness=0.22)
+
+# Base ring of 6 pandan klepon + middle 3 + top 1
+_k_pts = [
+  (0.095, 0.0, 0.074),
+  (0.047, 0.082, 0.074),
+  (-0.048, 0.082, 0.074),
+  (-0.096, 0.0, 0.074),
+  (-0.048, -0.082, 0.074),
+  (0.047, -0.082, 0.074),
+  (0.050, 0.028, 0.155),
+  (-0.050, 0.028, 0.155),
+  (0.0, -0.056, 0.155),
+  (0.0, 0.0, 0.232)
+]
+klepon_balls = union([sphere(0.058, segs=18, rings=12) | move(x, y, z) | smooth(50) for (x, y, z) in _k_pts]) | mat("pandan", color=(0.44, 0.76, 0.25), roughness=0.48)
+
+# Grated coconut flecks around top klepon layer
+_c_pts = [
+  (0.032, 0.01, 0.278), (-0.025, 0.022, 0.275), (0.008, -0.034, 0.272),
+  (0.08, 0.035, 0.195), (-0.072, 0.042, 0.198), (0.01, -0.082, 0.194),
+  (0.115, -0.01, 0.118), (-0.112, 0.018, 0.118), (0.045, 0.105, 0.118), (-0.052, -0.10, 0.118)
+]
+coconut = union([sphere(0.012, segs=8, rings=6) | scale(1.4, 0.9, 0.55) | move(x, y, z) for (x, y, z) in _c_pts]) | mat("coconut", color=(0.96, 0.97, 0.93), roughness=0.88)

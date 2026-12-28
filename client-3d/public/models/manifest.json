@@ -37,7 +37,7 @@
     "teras_rt05": {
       "url": "/models/environment/teras_rt05.glb",
       "label": "Environment Teras Rumah Ketua RT 05",
-      "position": [0, -1.65, -4.6],
+      "position": [0, -1.65, -4.95],
       "rotation": [0, 0, 0],
       "scale": 1.0
     },
@@ -107,15 +107,15 @@
     "kucing": {
       "url": "/models/props/kucing.glb",
       "label": "Kucing Abu di Pagar",
-      "position": [-2.55, -0.56, -4.65],
-      "rotation": [0, 0.35, 0],
+      "position": [-2.55, -0.54, -4.95],
+      "rotation": [0, 3.45, 0],
       "scale": 1.0,
       "animations": ["idle"]
     },
     "sangkar_burung": {
       "url": "/models/props/sangkar_burung.glb",
       "label": "Sangkar Burung Gantung",
-      "position": [-1.92, 2.35, -3.55],
+      "position": [-1.92, 1.35, -3.55],
       "rotation": [0, 0, 0],
       "scale": 1.0
     }
