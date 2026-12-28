@@ -28,8 +28,8 @@
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0x8bb8a3, 13, 28);
   const camera = new THREE.PerspectiveCamera(38, shell.clientWidth / shell.clientHeight, 0.1, 60);
-  camera.position.set(0, 7.4, 11.8);
-  camera.lookAt(0, 1.15, -0.25);
+  camera.position.set(0, 6.7, 12.6);
+  camera.lookAt(0, 1.55, -1.05);
 
   scene.add(new THREE.HemisphereLight(0xdff7ff, 0x4d6043, 2.0));
   const sun = new THREE.DirectionalLight(0xffe3b2, 3.1);
@@ -110,8 +110,8 @@
   }
   const chars = [
     makeCharacter({x:0,z:-3.45,shirt:0xd6533e,hair:0xddd1bd,skinColor:0xd99b76,scale:1.05}),
-    makeCharacter({x:-4.15,z:-.5,shirt:0x218b62,hair:0x211b19,skinColor:0xe8b58b,turn:.55,scale:.9}),
-    makeCharacter({x:4.15,z:-.5,shirt:0xe77829,hair:0x211b19,skinColor:0xe8b58b,turn:-.55,scale:.9})
+    makeCharacter({x:-2.85,z:-1.35,shirt:0x218b62,hair:0x211b19,skinColor:0xe8b58b,turn:.28,scale:.86}),
+    makeCharacter({x:2.85,z:-1.35,shirt:0xe77829,hair:0x211b19,skinColor:0xe8b58b,turn:-.28,scale:.86})
   ];
 
   // First-person forearms and hands at the bottom edge.
