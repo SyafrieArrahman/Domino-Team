@@ -22,12 +22,15 @@ Lalu buka `http://localhost:3001` (atau domain VPS setelah dipasang reverse prox
 - Parameter `?server=` pada link invite hanya berlaku untuk sesi tersebut dan tidak menimpa server default yang disimpan pemain.
 - Pilih kursi **Tim A** atau **Tim B** di lobby. Kursi kosong otomatis dijalankan **Bot AI**.
 
-### 3. Deploy Server Mabar Gratis di Render.com (Tanpa VPS)
-Repo ini sudah menyertakan Blueprint [render.yaml](render.yaml) (region **Singapore**, plan **Free**):
-1. Login ke [render.com](https://render.com) menggunakan akun GitHub.
-2. Klik **New + → Blueprint**, lalu pilih repo `SyafrieArrahman/Domino-Team` dan klik **Apply**.
-3. Setelah deploy selesai (hijau / Live), salin URL Render kamu (contoh: `https://domino-team-server.onrender.com`).
-4. Buka game di GitHub Pages → tab **Mabar Online** → klik **⚙ Server** → tempel URL tersebut (otomatis diubah ke `wss://.../ws`), atau isi `DEFAULT_CLOUD_WS_URL` di `js/multiplayer.js` supaya permanen untuk semua pemain.
+### 3. Deploy Gratis di Cloudflare Workers + Durable Objects (Tanpa VPS & Tanpa Kartu Kredit)
+Repo ini sudah siap 1-klik di **Cloudflare Workers Free Plan** (`wrangler.toml` + `cloudflare/worker.js` memakai Durable Object SQLite `DominoHub` + Static Assets Edge):
+1. Login ke [dash.cloudflare.com](https://dash.cloudflare.com) (gratis, tanpa kartu kredit).
+2. Buka **Compute (Workers & Pages) → Create → Workers → Connect to Git**.
+3. Pilih repo `SyafrieArrahman/Domino-Team` → biarkan **Build command** default/kosong (otomatis dijalankan dari `wrangler.toml`: `node scripts/prepare-cf.mjs`) dan **Deploy command** `npx wrangler deploy` → klik **Deploy**.
+4. Setelah aktif, langsung main di URL `https://domino-team.<subdomain>.workers.dev` (web + WebSocket `/ws` menyatu di 1 domain tanpa cold start!).
+
+### 4. Alternatif: Deploy Server Mabar di Render.com
+Repo ini juga menyertakan Blueprint [render.yaml](render.yaml) (region **Singapore**, plan **Free**).
 
 ## Fitur Utama
 

@@ -1,4 +1,6 @@
 node_modules/
 server/node_modules/
+.cf-public/
+.wrangler/
 .DS_Store
 *.log
