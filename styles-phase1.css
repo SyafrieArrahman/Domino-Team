@@ -1,0 +1,117 @@
+/* Phase 1 — tactile domino table, ivory tiles and compact wooden hand rack.
+   Lightweight CSS-generated textile pattern: no external image or runtime texture cost. */
+.app-shell .tabletop {
+  position: relative;
+  isolation: isolate;
+  border: 9px solid #4a2818;
+  border-radius: 17px;
+  background-color: #0c5039;
+  background-image:
+    radial-gradient(ellipse at center, rgba(255,232,168,.10), transparent 68%),
+    radial-gradient(circle, rgba(226,194,117,.78) 1.05px, transparent 1.55px),
+    radial-gradient(circle, rgba(226,194,117,.48) .8px, transparent 1.45px),
+    repeating-linear-gradient(45deg, transparent 0 9px, rgba(225,194,125,.11) 9px 10px, transparent 10px 19px),
+    linear-gradient(145deg,#126246,#073b2a 72%);
+  background-size: auto, 15px 15px, 15px 15px, 38px 38px, auto;
+  background-position: center, 0 0, 7.5px 7.5px, center, center;
+  box-shadow:
+    inset 0 0 0 2px rgba(218,174,91,.8),
+    inset 0 12px 26px rgba(255,231,175,.08),
+    inset 0 -18px 32px rgba(0,0,0,.3),
+    0 9px 0 #2a170f,
+    0 18px 28px rgba(0,0,0,.34);
+}
+
+/* Ivory porcelain dominoes: rounded silhouette, layered bevel and recessed-looking pips. */
+.app-shell .domino-tile {
+  position: relative;
+  border: 1px solid #bca77b;
+  border-radius: 8px;
+  background:
+    linear-gradient(135deg,rgba(255,255,255,.95),transparent 34%),
+    linear-gradient(160deg,#fffbed 0%,#eee3c7 58%,#d7c59d 100%);
+  box-shadow:
+    inset 1px 1px 0 rgba(255,255,255,.95),
+    inset -2px -3px 0 rgba(151,127,83,.2),
+    0 2px 0 #a48e61,
+    0 5px 8px rgba(0,0,0,.28);
+}
+.app-shell .domino-tile::after {
+  content:"";
+  position:absolute;
+  inset:2px;
+  border:1px solid rgba(255,255,255,.36);
+  border-radius:6px;
+  pointer-events:none;
+}
+.app-shell .domino-divider {
+  background:linear-gradient(90deg,#a18c62,#e2d3ad 48%,#9a855d);
+  box-shadow:0 1px 1px rgba(255,255,255,.5);
+}
+.app-shell .pip.active {
+  background:radial-gradient(circle at 32% 28%,#45443d 0 14%,#171914 48%,#050705 100%);
+  box-shadow:inset 1px 1px 1px rgba(0,0,0,.8),0 1px 0 rgba(255,255,255,.55);
+}
+.app-shell .domino-tile.playable {
+  border-color:#e5c879;
+  box-shadow:
+    inset 1px 1px 0 rgba(255,255,255,.95),
+    inset -2px -3px 0 rgba(151,127,83,.2),
+    0 2px 0 #a48e61,
+    0 0 0 1px rgba(255,225,145,.42),
+    0 6px 12px rgba(0,0,0,.35);
+}
+.app-shell .domino-tile.selected {
+  box-shadow:0 3px 0 #94783f,0 0 0 2px #ffe6a0,0 0 16px rgba(255,216,115,.48),0 12px 18px rgba(0,0,0,.38);
+}
+
+/* Open ends receive a restrained warm edge light. */
+.app-shell .open-ends-indicator {
+  border-color:rgba(235,197,112,.8);
+  box-shadow:0 0 0 1px rgba(255,225,153,.08),0 0 12px rgba(255,207,105,.13);
+}
+.app-shell .end-box {
+  border-color:#e5c879;
+  box-shadow:0 2px 0 #8e6b31,0 0 9px rgba(255,221,135,.2);
+}
+
+/* Static wooden card rail behind the live hand; tile buttons remain fully interactive. */
+.app-shell .human-hand {
+  position:relative;
+  isolation:isolate;
+  min-height:106px;
+  margin:5px 5px 2px;
+  padding:13px 10px 17px;
+  gap:clamp(4px,1.2vw,10px);
+  border:2px solid #9a7040;
+  border-radius:15px 15px 11px 11px;
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.13),transparent 22%),
+    linear-gradient(160deg,#254735,#102b20 65%,#0a2118);
+  box-shadow:
+    inset 0 2px 5px rgba(255,255,255,.13),
+    inset 0 -5px 10px rgba(0,0,0,.25),
+    0 4px 0 #57331e,
+    0 10px 20px rgba(0,0,0,.25);
+}
+.app-shell .human-hand::after {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  left:7%;right:7%;bottom:5px;height:8px;
+  border:1px solid #9b7041;
+  border-radius:999px;
+  background:linear-gradient(180deg,#c28a4c,#70401f);
+  box-shadow:0 2px 3px rgba(0,0,0,.35);
+  pointer-events:none;
+}
+.app-shell .human-hand .domino-tile {
+  filter:drop-shadow(0 2px 2px rgba(0,0,0,.16));
+}
+@media(max-width:600px) {
+  .app-shell .tabletop { border-width:6px; border-radius:13px; }
+  .app-shell .human-hand { min-height:98px; padding:10px 6px 15px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .app-shell .domino-tile { transition:none!important; }
+}
