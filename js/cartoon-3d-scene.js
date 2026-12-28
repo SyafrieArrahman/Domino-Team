@@ -19,6 +19,8 @@
   shell.prepend(canvas);
 
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
   renderer.setSize(shell.clientWidth, shell.clientHeight, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -27,13 +29,13 @@
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0x8bb8a3, 13, 28);
-  const camera = new THREE.PerspectiveCamera(38, shell.clientWidth / shell.clientHeight, 0.1, 60);
-  camera.position.set(0, 6.7, 12.6);
-  camera.lookAt(0, 1.55, -1.05);
+  const camera = new THREE.PerspectiveCamera(48, shell.clientWidth / shell.clientHeight, 0.1, 70);
+  camera.position.set(0, 7.2, 13.8);
+  camera.lookAt(0, 1.75, -1.25);
 
   scene.add(new THREE.HemisphereLight(0xdff7ff, 0x4d6043, 2.0));
-  const sun = new THREE.DirectionalLight(0xffe3b2, 3.1);
-  sun.position.set(-4, 9, 6); scene.add(sun);
+  const sun = new THREE.DirectionalLight(0xffd9a1, 2.5);
+  sun.position.set(-4, 9, 6); sun.castShadow = true; sun.shadow.mapSize.set(1024,1024); scene.add(sun);
   const fill = new THREE.DirectionalLight(0x9ed9ff, 1.1);
   fill.position.set(5, 5, -5); scene.add(fill);
 
@@ -109,9 +111,9 @@
     return g;
   }
   const chars = [
-    makeCharacter({x:0,z:-3.45,shirt:0xd6533e,hair:0xddd1bd,skinColor:0xd99b76,scale:1.05}),
-    makeCharacter({x:-2.85,z:-1.35,shirt:0x218b62,hair:0x211b19,skinColor:0xe8b58b,turn:.28,scale:.86}),
-    makeCharacter({x:2.85,z:-1.35,shirt:0xe77829,hair:0x211b19,skinColor:0xe8b58b,turn:-.28,scale:.86})
+    makeCharacter({x:0,z:-3.45,shirt:0xc94d37,hair:0xd8cdbb,skinColor:0xd99b76,scale:1.02,kind:'elder'}),
+    makeCharacter({x:-1.95,z:-1.95,shirt:0x278654,hair:0x211b19,skinColor:0xe8b58b,turn:.52,scale:.76,kind:'young'}),
+    makeCharacter({x:1.95,z:-1.95,shirt:0xe77829,hair:0x211b19,skinColor:0xe8b58b,turn:-.52,scale:.76,kind:'young'})
   ];
 
   // First-person forearms and hands at the bottom edge.
@@ -122,6 +124,86 @@
     arm.position.set(side*1.25,.55,-.05); arm.rotation.z=side*-.62; player.add(arm);
     sphere(player,handMat,[side*.72,.7,-.38],[.42,.2,.3],18);
   }
+
+
+  // Indonesian evening porch environment and tactile batik tablecloth.
+  const canvasTexture = (draw, w=512, h=512) => {
+    const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+    const ctx=cv.getContext('2d'); draw(ctx,w,h);
+    const tex=new THREE.CanvasTexture(cv); tex.colorSpace=THREE.SRGBColorSpace;
+    tex.wrapS=tex.wrapT=THREE.RepeatWrapping; tex.anisotropy=4; return tex;
+  };
+  const batikTex=canvasTexture((ctx,w,h)=>{
+    ctx.fillStyle='#176044';ctx.fillRect(0,0,w,h);
+    for(let y=12;y<h;y+=48) for(let x=12;x<w;x+=48){
+      ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI/4);
+      ctx.strokeStyle='#b7bd72';ctx.lineWidth=2;ctx.globalAlpha=.68;
+      ctx.strokeRect(-11,-11,22,22);ctx.beginPath();ctx.ellipse(0,0,5,13,0,0,Math.PI*2);ctx.stroke();
+      ctx.beginPath();ctx.arc(0,0,3,0,Math.PI*2);ctx.fillStyle='#e2d69a';ctx.fill();
+      ctx.beginPath();ctx.moveTo(-15,0);ctx.quadraticCurveTo(0,-18,15,0);ctx.quadraticCurveTo(0,18,-15,0);ctx.stroke();
+      ctx.restore();
+    }
+  });
+  batikTex.repeat.set(3,2);
+  felt.material=new THREE.MeshStandardMaterial({map:batikTex,roughness:.96});
+  inner.material=new THREE.MeshStandardMaterial({map:batikTex,roughness:1});
+
+  const box=(w,h,d,material,x,y,z,parent=scene)=>{
+    const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+    m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+  };
+  const woodLight=mat(0x9a6138), woodDark=mat(0x4b2d20), plaster=mat(0xbca17a), tileMat=mat(0x8b6245);
+  // Rear wall, side posts, porch roof and rafters.
+  box(13,5,.28,plaster,0,3.45,-6.0);
+  box(.28,5,.32,woodDark,-5.6,3.3,-5.75); box(.28,5,.32,woodDark,5.6,3.3,-5.75);
+  box(12.2,.22,.35,woodDark,0,5.9,-5.72);
+  for(let x=-5.2;x<=5.21;x+=1.3) box(.12,.18,5.5,woodLight,x,5.6,-3.1);
+  box(12.5,.22,5.8,woodDark,0,6.05,-3.0);
+  // Floorboards and a warm interior doorway.
+  const floor=box(12,.12,8,tileMat,0,.02,-6.1);
+  for(let x=-5.5;x<5.6;x+=.8) box(.018,.012,7.7,woodDark,x,.09,-6.1);
+  box(2.5,3.8,.18,woodDark,3.6,2.15,-5.78);
+  box(2.15,3.45,.08,mat(0xdbc59a),3.6,2.18,-5.66);
+  box(.95,2.2,.08,woodLight,3.95,1.85,-5.58);
+  // Porch railing and posts frame the tropical garden outside.
+  for(const x of [-5.1,-3.5,3.5,5.1]) box(.16,2.0,.18,woodLight,x,1.15,-4.95);
+  box(10.5,.18,.22,woodDark,0,1.95,-4.95);
+  box(10.5,.12,.18,woodLight,0,.65,-4.95);
+  // Hanging lanterns with warm emissive bulbs.
+  function lantern(x,y,z,scale=1){
+    const metal=mat(0x4c3526,.5), glow=new THREE.MeshStandardMaterial({color:0xffd58b,emissive:0xffb94d,emissiveIntensity:2.1});
+    const cable=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.55*scale,8),metal);cable.position.set(x,y+.5*scale,z);scene.add(cable);
+    const shade=new THREE.Mesh(new THREE.CylinderGeometry(.34*scale,.48*scale,.22*scale,16,1,true),metal);shade.position.set(x,y+.12*scale,z);scene.add(shade);
+    const bulb=new THREE.Mesh(new THREE.SphereGeometry(.16*scale,16,12),glow);bulb.position.set(x,y-.05*scale,z);scene.add(bulb);
+    const light=new THREE.PointLight(0xffc878,1.7*scale,7*scale);light.position.copy(bulb.position);scene.add(light);
+  }
+  lantern(0,5.05,-3.5,1.15);lantern(-4.5,3.8,-4.4,.72);lantern(5.0,3.8,-4.4,.72);
+  // Bird cage, wall sign and framed wall art.
+  const cageMat=mat(0x5a3d28,.55);
+  const cage=new THREE.Group();cage.position.set(-3.9,3.25,-5.35);scene.add(cage);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.52,.035,8,24),cageMat);ring.rotation.x=Math.PI/2;cage.add(ring);
+  for(let i=0;i<12;i++){const a=i*Math.PI/6;const bar=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,1.25,6),cageMat);bar.position.set(Math.cos(a)*.48,-.05,Math.sin(a)*.48);cage.add(bar);}
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(.5,.42,.12,20),woodLight);base.position.y=-.68;cage.add(base);
+  const sign=box(1.45,.72,.08,mat(0x315f48),4.8,3.25,-5.45);sign.rotation.z=-.03;
+  box(1.55,.82,.05,woodDark,4.8,3.25,-5.5);
+  for(const x of [1.7,2.65]){box(.55,.75,.08,woodLight,x,3.5,-5.58);box(.42,.6,.04,mat(0xd9c7a4),x,3.5,-5.51);}
+  // Potted tropical plants on the veranda.
+  function plant(x,z,s=1){
+    const pot=mat(0x9b5e3d),leaf=mat(0x367d45),leaf2=mat(0x64a34e);
+    const p=new THREE.Mesh(new THREE.CylinderGeometry(.25*s,.18*s,.42*s,12),pot);p.position.set(x,.3*s,z);scene.add(p);
+    for(let i=0;i<7;i++){const a=i*Math.PI*2/7;const l=new THREE.Mesh(new THREE.ConeGeometry(.18*s,.95*s,7),i%2?leaf:leaf2);l.position.set(x+Math.cos(a)*.32*s,.9*s,z+Math.sin(a)*.32*s);l.rotation.z=Math.cos(a)*.65;l.rotation.x=Math.sin(a)*.65;scene.add(l);}
+  }
+  plant(-4.8,-4.0,1.2);plant(4.7,-4.1,1.1);plant(2.8,-5.0,.8);plant(-2.5,-5.0,.85);
+  // Coffee cups and a small plate of fritters make the table feel lived-in.
+  const cupMat=mat(0xf1e5cf), coffeeMat=mat(0x4a2a19);
+  function cup(x,z){
+    const cup=new THREE.Mesh(new THREE.CylinderGeometry(.22,.18,.22,20),cupMat);cup.position.set(x,1.34,z);scene.add(cup);
+    const coffee=new THREE.Mesh(new THREE.CircleGeometry(.17,20),coffeeMat);coffee.rotation.x=-Math.PI/2;coffee.position.set(x,1.455,z);scene.add(coffee);
+    const handle=new THREE.Mesh(new THREE.TorusGeometry(.12,.035,8,16),cupMat);handle.position.set(x+.23,1.36,z);scene.add(handle);
+  }
+  cup(-2.9,-1.85);cup(2.9,-1.85);
+  const plate= new THREE.Mesh(new THREE.CylinderGeometry(.52,.52,.07,28),mat(0xf1e6d1));plate.position.set(-3.15,1.31,.55);scene.add(plate);
+  for(let i=0;i<4;i++){const snack=new THREE.Mesh(new THREE.SphereGeometry(.17,12,8),mat(0xc58a39));snack.scale.set(1,.45,.7);snack.position.set(-3.35+(i%2)*.4,1.39,.4+Math.floor(i/2)*.3);scene.add(snack);}
 
   const resize=()=>{
     const w=Math.max(1,shell.clientWidth),h=Math.max(1,shell.clientHeight);
