@@ -11,6 +11,7 @@ const PUBLIC_FILES = [
   'styles.css',
   'styles-first-person.css',
   'styles-graybox-pov.css',
+  'styles-cartoon-world.css',
   'manifest.webmanifest',
   'sw.js',
   'favicon.svg',
