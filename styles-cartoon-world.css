@@ -273,3 +273,27 @@
   }
   .app-shell.fp-graybox .human-hand .pip.active { width:5px;height:5px; }
 }
+
+/* Restore the original ivory domino faces — only polish the bevel and shadow. */
+.app-shell.fp-graybox .human-hand .domino-tile {
+  background:linear-gradient(145deg,#fffdf4 0%,#f0e7d2 68%,#d9c9a8 100%)!important;
+  border:1.5px solid #c6ad7d!important;
+  border-radius:7px!important;
+  box-shadow:inset 0 1px 2px #fff,0 3px 0 #a18c68,0 6px 9px #0007!important;
+}
+.app-shell.fp-graybox .human-hand .pip.active {
+  background:#25232a!important;
+  box-shadow:inset 0 1px 1px #ffffff45!important;
+}
+.app-shell.fp-graybox .human-hand .domino-divider {
+  background:linear-gradient(90deg,transparent,#b7a27b 15%,#b7a27b 85%,transparent)!important;
+}
+.app-shell.fp-graybox .human-hand .domino-tile.playable {
+  border-color:#c6ad7d!important;
+  box-shadow:inset 0 1px 2px #fff,0 3px 0 #a18c68,0 6px 9px #0007!important;
+}
+.app-shell.fp-graybox .human-hand .domino-tile.selected {
+  transform:translateY(-8px)!important;
+  border-color:#e8c66f!important;
+  box-shadow:0 0 0 2px #f4d98b,0 8px 13px #0009!important;
+}
