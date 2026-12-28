@@ -1,6 +1,8 @@
 import React, { Component, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useAnimations, useGLTF } from '@react-three/drei';
+import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Group } from 'three';
 import type { AssetManifest, AssetSlotConfig, AssetStatusMap, CharacterAnimState } from '../game/types';
 
@@ -81,6 +83,105 @@ class ModelErrorBoundary extends Component<
   }
 }
 
+function materialBatchKey(mat: THREE.Material): string {
+  const std = mat as THREE.MeshStandardMaterial;
+  const col = std.color ? std.color.getHexString() : 'none';
+  const em = std.emissive ? std.emissive.getHexString() : 'none';
+  const mapId = std.map ? std.map.uuid : 'nomap';
+  return `${mat.type}|${col}|${em}|${(std.roughness ?? 0.5).toFixed(2)}|${(std.metalness ?? 0).toFixed(2)}|${(mat.opacity ?? 1).toFixed(2)}|${mat.transparent ? 1 : 0}|${mapId}`;
+}
+
+function optimizeStaticScene(source: THREE.Object3D): THREE.Group {
+  const cloned = cloneSkinned(source);
+  cloned.updateMatrixWorld(true);
+
+  let hasSkinned = false;
+  const buckets = new Map<string, { mat: THREE.Material; geos: THREE.BufferGeometry[] }>();
+  const meshCount = { total: 0 };
+
+  cloned.traverse((obj) => {
+    if ((obj as THREE.SkinnedMesh).isSkinnedMesh) hasSkinned = true;
+    if ((obj as THREE.Mesh).isMesh) meshCount.total += 1;
+  });
+
+  if (hasSkinned || meshCount.total <= 2) {
+    cloned.traverse((obj) => {
+      const m = obj as THREE.Mesh;
+      if (m.isMesh) {
+        const mat = Array.isArray(m.material) ? m.material[0] : m.material;
+        m.castShadow = !mat?.transparent;
+        m.receiveShadow = true;
+      }
+    });
+    const wrap = new THREE.Group();
+    wrap.add(cloned);
+    return wrap;
+  }
+
+  let aborted = false;
+  cloned.traverse((obj) => {
+    if (aborted) return;
+    const m = obj as THREE.Mesh;
+    if (!m.isMesh) return;
+    if (Array.isArray(m.material)) {
+      aborted = true;
+      return;
+    }
+    const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+    geo.applyMatrix4(m.matrixWorld);
+    if (!geo.getAttribute('normal')) geo.computeVertexNormals();
+    // Keep only position + normal (+ uv when present uniformly later) for safe merge
+    for (const attr of Object.keys(geo.attributes)) {
+      if (attr !== 'position' && attr !== 'normal' && attr !== 'uv') {
+        geo.deleteAttribute(attr);
+      }
+    }
+    const key = materialBatchKey(m.material);
+    const bucket = buckets.get(key);
+    if (bucket) bucket.geos.push(geo);
+    else buckets.set(key, { mat: m.material, geos: [geo] });
+  });
+
+  if (aborted || buckets.size === 0) {
+    cloned.traverse((obj) => {
+      const m = obj as THREE.Mesh;
+      if (m.isMesh) {
+        const mat = Array.isArray(m.material) ? m.material[0] : m.material;
+        m.castShadow = !mat?.transparent;
+        m.receiveShadow = true;
+      }
+    });
+    const wrap = new THREE.Group();
+    wrap.add(cloned);
+    return wrap;
+  }
+
+  const mergedGroup = new THREE.Group();
+  for (const { mat, geos } of buckets.values()) {
+    const allHaveUv = geos.every((g) => Boolean(g.getAttribute('uv')));
+    if (!allHaveUv) {
+      geos.forEach((g) => {
+        if (g.getAttribute('uv')) g.deleteAttribute('uv');
+      });
+    }
+    const merged = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
+    if (!merged) {
+      geos.forEach((g) => {
+        const mesh = new THREE.Mesh(g, mat);
+        mesh.castShadow = !mat.transparent;
+        mesh.receiveShadow = true;
+        mergedGroup.add(mesh);
+      });
+      continue;
+    }
+    const mesh = new THREE.Mesh(merged, mat);
+    mesh.castShadow = !mat.transparent;
+    mesh.receiveShadow = true;
+    mergedGroup.add(mesh);
+  }
+  return mergedGroup;
+}
+
 function LoadedGltf({
   slot,
   activeAnim = 'idle',
@@ -94,16 +195,20 @@ function LoadedGltf({
   const groupRef = useRef<Group>(null);
 
   const clonedScene = useMemo(() => {
+    if (gltf.animations.length === 0) {
+      return optimizeStaticScene(gltf.scene);
+    }
     const c = cloneSkinned(gltf.scene);
     c.traverse((obj: unknown) => {
-      const m = obj as { isMesh?: boolean; castShadow?: boolean; receiveShadow?: boolean };
+      const m = obj as THREE.Mesh;
       if (m.isMesh) {
-        m.castShadow = true;
+        const mat = Array.isArray(m.material) ? m.material[0] : m.material;
+        m.castShadow = !mat?.transparent;
         m.receiveShadow = true;
       }
     });
     return c;
-  }, [gltf.scene]);
+  }, [gltf.scene, gltf.animations.length]);
 
   const { actions, names } = useAnimations(gltf.animations, groupRef);
 

@@ -146,41 +146,44 @@ export function DominoScene({
   return (
     <div className="canvas-wrap">
       <Canvas
-        shadows
-        dpr={[1, 2]}
+        shadows="percentage"
+        dpr={[1, 1.5]}
         camera={{ position: [0, 2.22, 3.72], fov: 52, near: 0.1, far: 100 }}
         gl={{
           antialias: true,
+          powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.08,
+          toneMappingExposure: 1.12,
         }}
       >
         <color attach="background" args={['#1d3a4f']} />
         <fogExp2 attach="fog" args={['#2b5163', 0.032]} />
 
-        {/* Subtle PBR reflections without external HDR download */}
-        <Environment resolution={128} frames={1}>
-          <Lightformer form="ring" intensity={1.6} color="#ffe3b3" position={[0, 5, 1]} rotation={[Math.PI / 2, 0, 0]} scale={6} />
-          <Lightformer form="rect" intensity={0.9} color="#7bc0e8" position={[6, 4, -5]} rotation={[0, -Math.PI / 3, 0]} scale={[8, 4, 1]} />
-          <Lightformer form="rect" intensity={1.1} color="#ffbe70" position={[0, 1.5, -8]} scale={[4, 3, 1]} />
+        {/* Lightweight baked PBR reflections (rendered once at startup) */}
+        <Environment resolution={64} frames={1}>
+          <Lightformer form="ring" intensity={1.7} color="#ffe3b3" position={[0, 5, 1]} rotation={[Math.PI / 2, 0, 0]} scale={6} />
+          <Lightformer form="rect" intensity={1.0} color="#7bc0e8" position={[6, 4, -5]} rotation={[0, -Math.PI / 3, 0]} scale={[8, 4, 1]} />
+          <Lightformer form="rect" intensity={1.2} color="#ffbe70" position={[0, 1.5, -8]} scale={[4, 3, 1]} />
         </Environment>
 
-        {/* Lighting rig: night exterior + warm porch lamp + golden interior doorway */}
-        <hemisphereLight args={['#a4d0ec', '#3b4d3e', 0.85]} />
-        <pointLight
-          position={[0, 3.55, 0.55]}
-          intensity={18}
-          distance={16}
-          decay={1.4}
-          color="#ffe5b8"
+        {/* Optimized 3-light rig: cool night hemi + 1 shadow-casting key dirLight + 1 warm doorway fill */}
+        <hemisphereLight args={['#a9d5f0', '#3d4f3f', 1.05]} />
+        <directionalLight
+          position={[2.8, 6.2, 3.4]}
+          intensity={1.65}
+          color="#ffe9c8"
           castShadow
           shadow-mapSize={[1024, 1024]}
           shadow-bias={-0.0005}
+          shadow-normalBias={0.03}
+          shadow-camera-near={1}
+          shadow-camera-far={18}
+          shadow-camera-left={-5.5}
+          shadow-camera-right={5.5}
+          shadow-camera-top={5.5}
+          shadow-camera-bottom={-5.5}
         />
-        <pointLight position={[0.35, 1.35, -6.5]} intensity={14} distance={12} decay={1.5} color="#ffcb7a" />
-        <pointLight position={[-4.2, 2.8, -6.1]} intensity={8} distance={14} decay={1.5} color="#d9ffe0" />
-        <directionalLight position={[5, 6, -4]} intensity={0.75} color="#9bd2f5" />
-        <directionalLight position={[0, 3.2, 5.2]} intensity={0.55} color="#fff1dc" />
+        <pointLight position={[0.35, 1.35, -6.2]} intensity={14} distance={14} decay={1.5} color="#ffcb7a" />
 
         <TerasWorld
           manifest={manifest}
@@ -219,7 +222,8 @@ export function DominoScene({
           onTileClick={onTileClick}
         />
 
-        <ContactShadows position={[0, 0.005, 0]} opacity={0.35} scale={5} blur={1.8} far={2} />
+        {/* Baked once (frames={1}) instead of re-rendering 60x/sec */}
+        <ContactShadows frames={1} resolution={256} position={[0, 0.005, 0]} opacity={0.32} scale={5} blur={1.8} far={2} />
         <CameraRig cameraMode={cameraMode} shakeRef={shakeRef} />
       </Canvas>
     </div>
