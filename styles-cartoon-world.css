@@ -198,3 +198,78 @@
   }
   .app-shell.fp-graybox .human-hand .pip.active { width:6px;height:6px; }
 }
+
+/* Interaction-safe hand layout: keep wrapper geometry identical to the visible card.
+   Drag/reorder logic measures .hand-tile-wrap, so decorative transforms belong nowhere
+   on that wrapper; otherwise the hit target and drag ghost drift away from the card. */
+.app-shell.fp-graybox .human-hand {
+  display:flex;
+  justify-content:center;
+  align-items:flex-end;
+  flex-wrap:nowrap;
+  gap:clamp(4px,1vw,9px);
+  width:100%;
+  min-width:0;
+  min-height:clamp(104px,17vh,142px);
+  padding:8px 8px 12px;
+  overflow-x:auto;
+  overflow-y:visible;
+  perspective:none;
+  touch-action:pan-y;
+}
+.app-shell.fp-graybox .human-hand .hand-tile-wrap {
+  position:relative;
+  flex:0 0 auto;
+  margin:0;
+  transform:none!important;
+  transform-origin:center bottom;
+  filter:drop-shadow(0 5px 4px rgba(0,0,0,.48));
+  touch-action:pan-y;
+}
+.app-shell.fp-graybox .human-hand .domino-tile {
+  display:flex;
+  flex-direction:column;
+  width:clamp(36px,4.2vw,46px);
+  height:clamp(72px,8.5vw,88px);
+  padding:4px;
+  margin:0;
+  box-sizing:border-box;
+  border:1.5px solid #a98d60;
+  border-radius:7px;
+  background:linear-gradient(145deg,#28212e 0%,#17131e 70%,#0d0b12 100%);
+  box-shadow:inset 0 1px 1px #ffffff26,inset 0 -3px 5px #0008,0 3px 0 #08070b;
+  cursor:pointer;
+}
+.app-shell.fp-graybox .human-hand .domino-tile.selected {
+  transform:translateY(-9px);
+  border-color:#ffe7a0;
+  box-shadow:0 0 0 2px #ffe29a,0 8px 14px #000b;
+}
+.app-shell.fp-graybox .human-hand .domino-tile:focus-visible {
+  outline:3px solid #fff0ad;
+  outline-offset:3px;
+}
+.app-shell.fp-graybox .human-hand .domino-half {
+  min-height:0;
+  flex:1 1 0;
+  padding:2px;
+}
+.app-shell.fp-graybox .human-hand .pip.active {
+  width:clamp(5px,.65vw,7px);
+  height:clamp(5px,.65vw,7px);
+}
+@media(max-width:700px) {
+  .app-shell.fp-graybox .human-hand {
+    justify-content:center;
+    gap:4px;
+    padding:6px 5px 10px;
+    min-height:clamp(94px,15vh,122px);
+  }
+  .app-shell.fp-graybox .human-hand .hand-tile-wrap { transform:none!important; }
+  .app-shell.fp-graybox .human-hand .domino-tile {
+    width:clamp(34px,8.4vw,40px);
+    height:clamp(68px,16.8vw,80px);
+    padding:3px;
+  }
+  .app-shell.fp-graybox .human-hand .pip.active { width:5px;height:5px; }
+}
