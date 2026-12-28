@@ -449,3 +449,27 @@
     height:clamp(70px,14vh,90px)!important;
   }
 }
+
+
+/* Gameplay board must sit on the visible tabletop, not across the characters. */
+.app-shell.fp-graybox .board-arena {
+  position:relative;
+  z-index:6;
+  transform:translateY(clamp(34px,6vh,88px));
+  min-height:clamp(130px,22vh,260px);
+  height:100%;
+  max-width:78%;
+  justify-self:center;
+  align-self:center;
+}
+.app-shell.fp-graybox .board-stage .domino-tile {
+  position:absolute;
+  z-index:2;
+  transform:translateZ(0);
+}
+@media(max-width:700px) {
+  .app-shell.fp-graybox .board-arena {
+    max-width:84%;
+    transform:translateY(clamp(30px,5vh,64px));
+  }
+}
