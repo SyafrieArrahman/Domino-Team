@@ -102,3 +102,29 @@
   .app-shell.fp-graybox .seat:not(.seat-south)::before { width:76px;height:94px; }
   .app-shell.fp-graybox .seat:not(.seat-south)::after { width:42px;height:48px; }
 }
+
+/* Actual Three.js scene sits beneath the existing interactive game controls. */
+.app-shell.fp-graybox { position:relative; }
+.app-shell.fp-graybox #cartoon3dCanvas {
+  position:absolute; inset:0; z-index:1;
+  width:100%; height:100%; display:block;
+  pointer-events:none;
+}
+.app-shell.fp-graybox .tabletop {
+  z-index:2;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+.app-shell.fp-graybox .tabletop::before { display:none; }
+.app-shell.fp-graybox .seat:not(.seat-south) {
+  z-index:4;
+  background:transparent!important;
+}
+.app-shell.fp-graybox .seat:not(.seat-south)::before,
+.app-shell.fp-graybox .seat:not(.seat-south)::after { display:none; }
+.app-shell.fp-graybox .seat:not(.seat-south) .seat-avatar-wrap { display:none; }
+.app-shell.fp-graybox .board-arena { z-index:3; background:transparent!important; border:0!important; }
+.app-shell.fp-graybox .seat-south { z-index:5; }
+.app-shell.fp-graybox .topbar { z-index:8; }
+.app-shell.fp-graybox .human-hand { position:relative; z-index:7; }
