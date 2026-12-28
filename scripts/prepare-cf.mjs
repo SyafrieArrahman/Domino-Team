@@ -10,6 +10,7 @@ const PUBLIC_FILES = [
   'index.html',
   'styles.css',
   'styles-phase1.css',
+  'styles-phase2.css',
   'manifest.webmanifest',
   'sw.js',
   'favicon.svg',
