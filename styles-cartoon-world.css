@@ -1,0 +1,104 @@
+/* Stylized 3D cartoon art-direction pass for Domino Team.
+   Keeps the existing game DOM and rules intact; character geometry is still a CSS stand-in. */
+.app-shell.fp-graybox {
+  --cartoon-sky:#8bc5c2;
+  background:
+    radial-gradient(ellipse at 50% 28%,rgba(255,241,191,.75),transparent 28%),
+    radial-gradient(ellipse at 8% 55%,#5a9b68 0 9%,transparent 25%),
+    radial-gradient(ellipse at 94% 52%,#4e9364 0 10%,transparent 27%),
+    linear-gradient(180deg,#7fb9b0 0%,#b6d3b0 31%,#557b61 58%,#1b3327 100%);
+}
+.app-shell.fp-graybox::before {
+  inset:0;
+  opacity:.95;
+  background:
+    radial-gradient(ellipse at 7% 30%,#d6e8ad 0 2%,transparent 2.8%),
+    radial-gradient(ellipse at 13% 39%,#2e684a 0 5%,transparent 8%),
+    radial-gradient(ellipse at 90% 34%,#d8e7ad 0 2%,transparent 3%),
+    radial-gradient(ellipse at 96% 43%,#326b4c 0 6%,transparent 9%),
+    radial-gradient(ellipse at 50% 12%,rgba(255,250,221,.75),transparent 23%),
+    linear-gradient(90deg,rgba(15,47,37,.2),transparent 22%,transparent 78%,rgba(15,47,37,.2));
+}
+.app-shell.fp-graybox .tabletop {
+  border-color:#70452b;
+  background:
+    repeating-linear-gradient(32deg,rgba(255,255,255,.035) 0 2px,transparent 2px 8px),
+    radial-gradient(ellipse at 50% 45%,#31875a,#145238 76%);
+  box-shadow:0 17px 0 #4a2d1e,0 35px 55px #07150eaa,
+    inset 0 0 0 3px #d4a86b,inset 0 0 0 8px #5a3824,inset 0 0 35px #061b12aa;
+}
+.app-shell.fp-graybox .tabletop::before {
+  border:2px solid rgba(240,202,132,.46);
+  box-shadow:inset 0 0 24px #06281955;
+}
+.app-shell.fp-graybox .seat:not(.seat-south)::before {
+  width:clamp(112px,15vw,190px);
+  height:clamp(112px,15vw,190px);
+  top:48%;
+  border-radius:48% 48% 22% 22%;
+  clip-path:polygon(16% 0,84% 0,100% 35%,91% 100%,9% 100%,0 35%);
+  background:
+    radial-gradient(ellipse at 50% 5%,rgba(255,255,255,.32),transparent 28%),
+    linear-gradient(110deg,var(--char-shadow,#245b49),var(--char-main,#3b9a72) 42%,var(--char-shadow,#245b49));
+  box-shadow:inset 0 10px 16px #ffffff2a,0 18px 18px #10291d88;
+}
+.app-shell.fp-graybox #seat2 { --char-main:#d65a45; --char-shadow:#873b32; }
+.app-shell.fp-graybox #seat1 { --char-main:#edb24f; --char-shadow:#a96929; }
+.app-shell.fp-graybox #seat3 { --char-main:#3994a0; --char-shadow:#205565; }
+.app-shell.fp-graybox .seat:not(.seat-south)::after {
+  width:clamp(54px,6.8vw,82px);
+  height:clamp(58px,7.2vw,88px);
+  top:-12%;
+  border-radius:47% 47% 44% 44%;
+  background:
+    radial-gradient(ellipse at 35% 34%,#fff 0 5%,transparent 6%),
+    radial-gradient(ellipse at 65% 34%,#fff 0 5%,transparent 6%),
+    radial-gradient(ellipse at 35% 37%,#34271f 0 2.2%,transparent 3%),
+    radial-gradient(ellipse at 65% 37%,#34271f 0 2.2%,transparent 3%),
+    radial-gradient(ellipse at 50% 62%,#b85f50 0 5%,transparent 6%),
+    radial-gradient(ellipse at 50% 46%,#e7b68f 0 58%,#b87d5c 76%,#774a3b 100%);
+  box-shadow:0 7px 12px #0008,inset -5px -7px 10px #71462d44;
+}
+.app-shell.fp-graybox #seat2::after {
+  box-shadow:0 -8px 0 4px #e4d9c8,0 7px 12px #0008,inset -5px -7px 10px #71462d44;
+}
+.app-shell.fp-graybox #seat1::after {
+  box-shadow:0 -10px 0 4px #34251d,0 7px 12px #0008,inset -5px -7px 10px #71462d44;
+}
+.app-shell.fp-graybox #seat3::after {
+  box-shadow:0 -10px 0 5px #27221f,0 7px 12px #0008,inset -5px -7px 10px #71462d44;
+}
+.app-shell.fp-graybox .seat:not(.seat-south) .seat-avatar-wrap { display:none; }
+.app-shell.fp-graybox .seat:not(.seat-south) .seat-name,
+.app-shell.fp-graybox .seat:not(.seat-south) .card-count-badge {
+  padding:4px 8px;
+  border:1px solid #f2d69a88;
+  border-radius:999px;
+  background:linear-gradient(180deg,#26382edb,#101b16e8);
+  box-shadow:0 3px 8px #0006;
+  color:#fff5d9;
+  font-size:clamp(9px,1vw,12px);
+}
+.app-shell.fp-graybox .seat.active-turn:not(.seat-south) {
+  filter:drop-shadow(0 0 13px #fff0a4);
+}
+.app-shell.fp-graybox .board-arena {
+  border:1px solid #f4d59b66;
+  background:radial-gradient(ellipse at center,#0b2c1b22,transparent 72%);
+}
+.app-shell.fp-graybox .human-hand .hand-tile-wrap {
+  filter:drop-shadow(0 8px 5px #0009);
+}
+.app-shell.fp-graybox .human-hand .domino-tile {
+  border:1px solid #e5d7b7;
+  border-radius:7px;
+  background:linear-gradient(145deg,#fff8e8,#d9c9a9);
+  box-shadow:inset 0 1px #fff,0 3px 0 #8d795d;
+}
+.app-shell.fp-graybox .seat-south {
+  background:linear-gradient(180deg,transparent,#0b2117a8)!important;
+}
+@media(max-width:700px) {
+  .app-shell.fp-graybox .seat:not(.seat-south)::before { width:76px;height:94px; }
+  .app-shell.fp-graybox .seat:not(.seat-south)::after { width:42px;height:48px; }
+}
