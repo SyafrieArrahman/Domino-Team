@@ -7,6 +7,13 @@ import type {
   CharacterAnimState,
   DominoTile,
 } from '../game/types';
+import {
+  AmbientMotes,
+  ComicCallout,
+  ImpactBurst,
+  type ComicCalloutEvent,
+  type ImpactBurstEvent,
+} from './ComicVfx';
 import { DominoBack2D, DominoTile2D } from './DominoTile2D';
 
 interface Stage25DProps {
@@ -29,6 +36,8 @@ interface Stage25DProps {
   cameraMode: CameraViewMode;
   slamPulse: number;
   slamIsHeavy: boolean;
+  burstKind: ImpactBurstEvent['kind'];
+  callout: ComicCalloutEvent | null;
   onTileClick: (tile: DominoTile) => void;
   onDropClick: (side: 'left' | 'right' | 'center') => void;
 }
@@ -74,6 +83,8 @@ export function Stage25D({
   cameraMode,
   slamPulse,
   slamIsHeavy,
+  burstKind,
+  callout,
   onTileClick,
   onDropClick,
 }: Stage25DProps) {
@@ -81,6 +92,7 @@ export function Stage25D({
   const [wellSize, setWellSize] = useState({ w: 540, h: 250 });
   const [parallax, setParallax] = useState({ x: 0, y: 0 });
   const [shaking, setShaking] = useState<'none' | 'light' | 'heavy'>('none');
+  const [activeBurst, setActiveBurst] = useState<ImpactBurstEvent | null>(null);
 
   // Keep domino chain scale tightly matched to the rendered green tablecloth container
   useEffect(() => {
@@ -126,6 +138,24 @@ export function Stage25D({
     }
     return Board.placeChainNode(chain, anchorIndex, selectedTile);
   }, [chain, anchorIndex, selectedTile]);
+
+  // Trigger comic impact burst at exact center coordinates of the newly placed domino
+  useEffect(() => {
+    if (!lastPlayedTileId || slamPulse === 0) return;
+    const landed = layout.items.find((it) => it.node.id === lastPlayedTileId);
+    if (!landed) return;
+    const burst: ImpactBurstEvent = {
+      id: slamPulse,
+      x: landed.x + landed.w / 2,
+      y: landed.y + landed.h / 2,
+      kind: burstKind,
+    };
+    setActiveBurst(burst);
+    const t = window.setTimeout(() => {
+      setActiveBurst((cur) => (cur?.id === burst.id ? null : cur));
+    }, burstKind === 'normal' ? 520 : 880);
+    return () => window.clearTimeout(t);
+  }, [slamPulse, lastPlayedTileId, burstKind, layout.items]);
 
   const chainTransform = useMemo(() => {
     if (layout.items.length === 0) {
@@ -176,9 +206,10 @@ export function Stage25D({
 
   return (
     <div className={`stage25d arena-${arena} ${isTopView ? 'mode-top' : 'mode-pov'} ${stageShakeClass}`}>
-      {/* ===== Layer 0: Unified Illustrated Arena Backdrop ===== */}
+      {/* ===== Layer 0: Unified Illustrated Arena Backdrop + Ambient Motes ===== */}
       <div className="stage-bg" style={bgParallaxStyle} aria-hidden="true" />
       <div className="stage-lighting-vignette" aria-hidden="true" />
+      <AmbientMotes />
 
       {/* ===== Layer 1 & 2: 2.5D Perspective Table with Characters Seated Around It ===== */}
       <div className="stage-world">
@@ -190,17 +221,21 @@ export function Stage25D({
             <OpponentCardFan count={handCounts[2]} side="top" />
           </div>
 
-          {/* Seat 1: Nisa (seated along LEFT side edge, facing right into table) */}
+          {/* Seat 1: Nisa (seated along LEFT side edge, grounded on warm terrace stool accent) */}
           <div className={charClass(1)} aria-hidden="true">
             <span className="char-turn-aura" />
+            <span className="side-chair-shadow" />
             <img src="/sprites/nisa.webp" alt="Nisa" className="char-sprite" draggable={false} />
+            <span className="side-chair-rail" />
             <OpponentCardFan count={handCounts[1]} side="left" />
           </div>
 
-          {/* Seat 3: Rudi (seated along RIGHT side edge, facing left into table) */}
+          {/* Seat 3: Rudi (seated along RIGHT side edge, grounded on warm terrace stool accent) */}
           <div className={charClass(3)} aria-hidden="true">
             <span className="char-turn-aura" />
+            <span className="side-chair-shadow" />
             <img src="/sprites/rudi.webp" alt="Rudi" className="char-sprite" draggable={false} />
+            <span className="side-chair-rail" />
             <OpponentCardFan count={handCounts[3]} side="right" />
           </div>
 
@@ -262,6 +297,9 @@ export function Stage25D({
                       </div>
                     ))}
 
+                    {/* Tarkam-style comic impact burst (ring + dust + stars!) */}
+                    {activeBurst && <ImpactBurst burst={activeBurst} />}
+
                     {showCenterDrop && (
                       <button
                         type="button"
@@ -322,6 +360,9 @@ export function Stage25D({
           </div>
         </div>
       </div>
+
+      {/* ===== Tarkam-Style Bold Comic Callout Banner ===== */}
+      {callout && <ComicCallout callout={callout} />}
 
       {/* ===== Layer 3: Foreground Carved-Teak Player Hand Rack ===== */}
       <div className={`hand-rack-zone ${isTopView ? 'is-compact' : ''}`}>

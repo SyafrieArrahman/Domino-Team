@@ -3,6 +3,7 @@ import { AI, Engine, Rules, createInitialGameState } from './game/core';
 import { SoundFX } from './game/sound';
 import type { ArenaId, CameraViewMode, CharacterAnimState, DominoTile, GameState } from './game/types';
 import { Stage25D } from './stage/Stage25D';
+import type { ComicCalloutEvent, ImpactBurstEvent } from './stage/ComicVfx';
 import { GameHud } from './ui/GameHud';
 import { ResultModal } from './ui/ResultModal';
 
@@ -47,12 +48,33 @@ export function App() {
   });
   const [slamPulse, setSlamPulse] = useState(0);
   const [slamIsHeavy, setSlamIsHeavy] = useState(false);
+  const [burstKind, setBurstKind] = useState<ImpactBurstEvent['kind']>('normal');
+  const [callout, setCallout] = useState<ComicCalloutEvent | null>(null);
   const aiTimerRef = useRef<number | null>(null);
+  const calloutIdRef = useRef(0);
+  const calloutTimerRef = useRef<number | null>(null);
 
   const cloneState = (s: GameState): GameState => structuredClone(s);
 
-  const triggerShake = useCallback((heavy: boolean) => {
+  const seatNameFrom = (s: GameState, seat: number) => {
+    const team = Rules.SEAT_TEAM[seat];
+    const idx = Rules.SEAT_PLAYER_INDEX[seat];
+    return s.teams[team].players[idx];
+  };
+
+  const triggerCallout = useCallback((text: string, tone: ComicCalloutEvent['tone'], sub?: string, ms = 1200) => {
+    calloutIdRef.current += 1;
+    const id = calloutIdRef.current;
+    setCallout({ id, text, tone, sub });
+    if (calloutTimerRef.current) window.clearTimeout(calloutTimerRef.current);
+    calloutTimerRef.current = window.setTimeout(() => {
+      setCallout((cur) => (cur?.id === id ? null : cur));
+    }, ms);
+  }, []);
+
+  const triggerShake = useCallback((heavy: boolean, kind: ImpactBurstEvent['kind'] = 'normal') => {
     setSlamIsHeavy(heavy);
+    setBurstKind(kind);
     setSlamPulse((n) => n + 1);
   }, []);
 
@@ -86,23 +108,41 @@ export function App() {
         });
         if (!res.ok) return prev;
 
+        const isDouble = Boolean(res.tile && res.tile.a === res.tile.b);
+        const actor = seatNameFrom(next, seat);
         SoundFX.playTilePlace(isSlam);
-        triggerShake(Boolean(isSlam || res.finished));
-
-        if (seat !== 0) {
-          flashAnim(seat, isSlam ? 'banting' : 'play', 950);
-        }
 
         if (res.finished && res.finishBonus) {
           SoundFX.playOutcome(res.finishBonus.type);
+          triggerShake(true, 'finish');
+          const label =
+            res.finishBonus.type === 'polo'
+              ? 'POLO x3!'
+              : res.finishBonus.type === 'ceki_locked'
+                ? 'CEKI x2!'
+                : res.finishBonus.type === 'ceki'
+                  ? 'CEKI!'
+                  : 'HABIS!';
+          triggerCallout(label, 'win', `${actor} menutup ronde!`, 1850);
           if (seat !== 0) flashAnim(seat, 'celebrate', 2200);
+        } else if (isSlam) {
+          triggerShake(true, 'banting');
+          triggerCallout('BANTING!', 'slam', actor, 1050);
+          if (seat !== 0) flashAnim(seat, 'banting', 950);
+        } else if (isDouble) {
+          triggerShake(false, 'balak');
+          triggerCallout('BALAK!', 'gold', `${res.tile!.a}|${res.tile!.b} · ${actor}`, 900);
+          if (seat !== 0) flashAnim(seat, 'play', 950);
+        } else {
+          triggerShake(false, 'normal');
+          if (seat !== 0) flashAnim(seat, 'play', 950);
         }
         return next;
       });
       setSelectedTileId(null);
       if (seat === 0 && isSlam) setSlamMode(false);
     },
-    [flashAnim, triggerShake]
+    [flashAnim, triggerCallout, triggerShake]
   );
 
   const performPass = useCallback(
@@ -114,18 +154,22 @@ export function App() {
         });
         if (!res.ok) return prev;
 
+        const actor = seatNameFrom(next, seat);
         SoundFX.playPassKnock();
         showBubble(seat, 'Lewat dulu deh, saya.');
         if (seat !== 0) flashAnim(seat, 'pass', 1200);
         if (res.deadlock) {
           SoundFX.playOutcome('kandang');
-          triggerShake(true);
+          triggerShake(true, 'finish');
+          triggerCallout('KANDANG!', 'danger', 'Meja terkunci!', 1850);
+        } else {
+          triggerCallout('LEWAT!', 'pass', actor, 900);
         }
         return next;
       });
       setSelectedTileId(null);
     },
-    [flashAnim, showBubble, triggerShake]
+    [flashAnim, showBubble, triggerCallout, triggerShake]
   );
 
   // Schedule AI turns automatically
@@ -339,6 +383,8 @@ export function App() {
         cameraMode={cameraMode}
         slamPulse={slamPulse}
         slamIsHeavy={slamIsHeavy}
+        burstKind={burstKind}
+        callout={callout}
         onTileClick={handleTileClick}
         onDropClick={handleDropClick}
       />

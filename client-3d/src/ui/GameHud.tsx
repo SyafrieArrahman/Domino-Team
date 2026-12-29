@@ -262,13 +262,22 @@ export function GameHud({
           </button>
 
           <button
-            className={`ctrl-icon-pill ${slamMode ? 'slam-on' : ''} ${chatOpen ? 'active' : ''}`}
+            className={`ctrl-icon-pill slam-btn ${slamMode ? 'slam-on' : ''}`}
+            onClick={onToggleSlam}
+            aria-label="Mode Banting"
+            title={slamMode ? 'Banting x1 AKTIF — tap kartu!' : 'Aktifkan Banting x1'}
+          >
+            ✊
+          </button>
+
+          <button
+            className={`ctrl-icon-pill ${chatOpen ? 'active' : ''}`}
             onClick={() => {
               setChatOpen((o) => !o);
               setMenuOpen(false);
             }}
-            aria-label="Sapa & Banting"
-            title="Sapa / Chat / Banting"
+            aria-label="Sapa & Chat"
+            title="Sapa / Chat"
           >
             💬
           </button>
