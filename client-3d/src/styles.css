@@ -1546,7 +1546,7 @@ button.tile2d {
     padding-bottom: clamp(210px, 26.5vh, 232px);
   }
   .table-perspective-wrap {
-    width: 82vw;
+    width: 76vw;
     height: clamp(285px, 39vh, 336px);
   }
   .stage25d.mode-top .table-perspective-wrap {
@@ -1571,33 +1571,23 @@ button.tile2d {
   .char-seat-2 .char-sprite {
     height: clamp(134px, 17.5vh, 154px);
   }
-  /* Closer side players tucked snug against angled trapezoid left/right rails! */
+  /* Space Nisa & Rudi wider & lower away from Kakek Darmo along the wider lower trapezoid sides */
   .char-seat-1 {
-    top: 8%;
+    top: 22%;
     left: auto;
-    right: calc(82% - 24px);
+    right: calc(88% - 16px);
   }
   .char-seat-3 {
-    top: 8%;
+    top: 22%;
     right: auto;
-    left: calc(82% - 24px);
+    left: calc(88% - 16px);
   }
   .char-seat-1 .char-sprite,
   .char-seat-3 .char-sprite {
-    height: clamp(256px, 32vh, 294px);
+    height: clamp(244px, 30vh, 276px);
   }
   .board-well {
     inset: 14px 12px;
-  }
-  .prop-klepon {
-    left: 6px;
-    bottom: 6px;
-    width: 44px;
-  }
-  .prop-kopi {
-    right: 6px;
-    bottom: 6px;
-    width: 42px;
   }
   .opp-fan-tile {
     width: 12px !important;
@@ -1610,18 +1600,18 @@ button.tile2d {
     transform: translateX(calc(-50% + var(--look-x, 0) * 10px)) scale(0.84);
   }
   .opp-fan-left {
-    left: 3%;
+    left: -1%;
     right: auto;
-    top: 49%;
+    top: 63%;
     bottom: auto;
-    transform: translateY(-50%) rotate(74deg) scale(0.74);
+    transform: translateY(-50%) rotate(77deg) scale(0.74);
   }
   .opp-fan-right {
-    right: 3%;
+    right: -1%;
     left: auto;
-    top: 49%;
+    top: 63%;
     bottom: auto;
-    transform: translateY(-50%) rotate(-74deg) scale(0.74);
+    transform: translateY(-50%) rotate(-77deg) scale(0.74);
   }
   .bottom-controls-cluster {
     bottom: calc(clamp(122px, 29vw, 138px) + env(safe-area-inset-bottom));

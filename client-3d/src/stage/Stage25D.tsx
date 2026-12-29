@@ -311,22 +311,6 @@ export function Stage25D({
                 {/* Subtle batik woven sheen */}
                 <span className="table-cloth-vignette" aria-hidden="true" />
 
-                {/* Tabletop Props: Klepon & Kopi Susu (unified storybook style!) */}
-                <div className="table-prop prop-klepon" aria-hidden="true">
-                  <span className="prop-shadow" />
-                  <img src="/sprites/klepon.webp" alt="" draggable={false} />
-                </div>
-
-                <div className="table-prop prop-kopi" aria-hidden="true">
-                  <span className="prop-shadow" />
-                  <div className="steam-wisps">
-                    <span className="wisp w1" />
-                    <span className="wisp w2" />
-                    <span className="wisp w3" />
-                  </div>
-                  <img src="/sprites/kopi_susu.webp" alt="" draggable={false} />
-                </div>
-
                 {/* Domino Chain Field (auto-scaled to fit nicely inside table cloth) */}
                 <div className="board-well" ref={boardWellRef}>
                   <div
