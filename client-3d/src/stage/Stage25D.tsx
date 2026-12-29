@@ -119,14 +119,16 @@ export function Stage25D({
   }, [slamPulse, slamIsHeavy]);
 
   const [look, setLook] = useState({ x: 0, y: 0 });
+  const [lockedLook, setLockedLook] = useState<-1 | 0 | 1>(0);
   const [isDraggingLook, setIsDraggingLook] = useState(false);
-  const dragRef = useRef<{ active: boolean; startX: number; pointerId: number | null }>({
+  const dragRef = useRef<{ active: boolean; startX: number; moved: boolean; pointerId: number | null }>({
     active: false,
     startX: 0,
+    moved: false,
     pointerId: null,
   });
 
-  // Subtle passive pointer look on wide desktop pointers (when not actively dragging)
+  // Subtle passive pointer look on wide desktop pointers (when not actively dragging or locked)
   useEffect(() => {
     const fine = window.matchMedia?.('(pointer: fine)').matches;
     if (!fine) return;
@@ -144,7 +146,7 @@ export function Stage25D({
     if (isTopView) return;
     const target = e.target as HTMLElement | null;
     if (target?.closest('button, .hand-rack-tray, .wood-popover')) return;
-    dragRef.current = { active: true, startX: e.clientX, pointerId: e.pointerId };
+    dragRef.current = { active: true, startX: e.clientX, moved: false, pointerId: e.pointerId };
     setIsDraggingLook(true);
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -155,18 +157,37 @@ export function Stage25D({
 
   const handleStagePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!dragRef.current.active || dragRef.current.pointerId !== e.pointerId) return;
-    const span = Math.max(140, Math.min(280, window.innerWidth * 0.45));
+    const span = Math.max(110, Math.min(220, window.innerWidth * 0.42));
     const dx = e.clientX - dragRef.current.startX;
-    // Dragging finger RIGHT peeks LEFT toward Nisa (negative lookX turns head left); drag LEFT peeks RIGHT toward Rudi
-    const clamped = Math.max(-1, Math.min(1, -dx / span));
+    if (Math.abs(dx) > 8) dragRef.current.moved = true;
+    // Dragging finger RIGHT turns head LEFT toward Nisa (-1); drag LEFT turns head RIGHT toward Rudi (+1)
+    const clamped = Math.max(-1, Math.min(1, lockedLook - dx / span));
     setLook({ x: clamped, y: 0 });
   };
 
   const handleStagePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!dragRef.current.active || dragRef.current.pointerId !== e.pointerId) return;
-    dragRef.current = { active: false, startX: 0, pointerId: null };
+    const wasTap = !dragRef.current.moved;
+    dragRef.current = { active: false, startX: 0, moved: false, pointerId: null };
     setIsDraggingLook(false);
-    setLook({ x: 0, y: 0 });
+    // Tap clears a locked peek; drag smoothly snaps back to center (or lock if pulled near the edge!)
+    if (wasTap) {
+      setLockedLook(0);
+      setLook({ x: 0, y: 0 });
+    } else if (Math.abs(look.x) > 0.62) {
+      const target: -1 | 1 = look.x < 0 ? -1 : 1;
+      setLockedLook(target);
+      setLook({ x: target, y: 0 });
+    } else {
+      setLockedLook(0);
+      setLook({ x: 0, y: 0 });
+    }
+  };
+
+  const togglePeek = (dir: -1 | 1) => {
+    const next: -1 | 0 | 1 = lockedLook === dir ? 0 : dir;
+    setLockedLook(next);
+    setLook({ x: next, y: 0 });
   };
 
   // Canonical domino layout from shared JS core
@@ -235,25 +256,31 @@ export function Stage25D({
       `anim-${animStates[seat] || 'idle'}`,
     ].join(' ');
 
-  // Combine drag head-turn (±1) with subtle desktop pointer look (±0.32)
-  const effectiveLookX = isTopView ? 0 : isDraggingLook ? look.x : look.x + parallax.x * 0.28;
+  // Combine drag/locked head-turn (±1) with gentle passive desktop pointer drift (±0.14)
+  const effectiveLookX = isTopView
+    ? 0
+    : isDraggingLook
+      ? look.x
+      : lockedLook !== 0
+        ? lockedLook
+        : parallax.x * 0.14;
   const stageLookVars = {
     ['--look-x' as string]: effectiveLookX.toFixed(3),
-    ['--look-y' as string]: (isTopView ? 0 : parallax.y * 0.2).toFixed(3),
+    ['--look-y' as string]: (isTopView ? 0 : parallax.y * 0.18).toFixed(3),
   } as CSSProperties;
 
   const bgParallaxStyle: CSSProperties =
     isTopView || isMagenta
       ? {}
       : {
-          transform: `scale(1.08) translate3d(${(-effectiveLookX * 26).toFixed(1)}px, ${(-parallax.y * 6).toFixed(1)}px, 0)`,
+          transform: `scale(1.28) translate3d(${(-effectiveLookX * 46).toFixed(1)}px, ${(-parallax.y * 6).toFixed(1)}px, 0)`,
         };
 
   const stageShakeClass = shaking === 'heavy' ? 'shake-heavy' : shaking === 'light' ? 'shake-light' : '';
 
   return (
     <div
-      className={`stage25d arena-${arena} ${isTopView ? 'mode-top' : 'mode-pov'} ${isDraggingLook ? 'is-looking' : ''} ${stageShakeClass}`}
+      className={`stage25d arena-${arena} ${isTopView ? 'mode-top' : 'mode-pov'} ${isDraggingLook ? 'is-looking' : ''} ${lockedLook !== 0 ? 'is-peek-locked' : ''} ${stageShakeClass}`}
       style={stageLookVars}
       onPointerDown={handleStagePointerDown}
       onPointerMove={handleStagePointerMove}
@@ -264,6 +291,36 @@ export function Stage25D({
       <div className="stage-bg" style={bgParallaxStyle} aria-hidden="true" />
       {!isMagenta && <div className="stage-lighting-vignette" aria-hidden="true" />}
       {!isMagenta && <AmbientMotes />}
+
+      {/* Subtle 1-tap head-turn peek buttons (noleh ke Nisa / Rudi / kembali tengah) */}
+      {!isTopView && (
+        <>
+          <button
+            type="button"
+            className={`look-peek-btn look-peek-left ${lockedLook === -1 ? 'is-active' : ''}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              togglePeek(-1);
+            }}
+            aria-label={lockedLook === -1 ? 'Lihat ke tengah' : 'Noleh kiri ke Nisa'}
+            title={lockedLook === -1 ? 'Tengah' : 'Lihat Nisa'}
+          >
+            {lockedLook === -1 ? '›' : '‹'}
+          </button>
+          <button
+            type="button"
+            className={`look-peek-btn look-peek-right ${lockedLook === 1 ? 'is-active' : ''}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              togglePeek(1);
+            }}
+            aria-label={lockedLook === 1 ? 'Lihat ke tengah' : 'Noleh kanan ke Rudi'}
+            title={lockedLook === 1 ? 'Tengah' : 'Lihat Rudi'}
+          >
+            {lockedLook === 1 ? '‹' : '›'}
+          </button>
+        </>
+      )}
 
       {/* ===== Layer 1 & 2: Steep First-Person 2.5D Table with Head-Turn Parallax ===== */}
       <div className="stage-world">

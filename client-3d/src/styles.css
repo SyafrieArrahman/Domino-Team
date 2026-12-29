@@ -487,6 +487,52 @@ body,
   z-index: 0;
 }
 
+/* True seated first-person POV: near edge extends past our lap behind the hand rack (no legs/gap visible!) */
+.stage25d.mode-pov .table-legs,
+.stage25d.mode-pov .table-floor-shadow,
+.stage25d.mode-pov .side-chair-shadow {
+  display: none;
+}
+
+/* Subtle 1-tap head-turn peek chevrons (noleh kiri ke Nisa / kanan ke Rudi) */
+.look-peek-btn {
+  position: fixed;
+  top: 48%;
+  z-index: 16;
+  width: 34px;
+  height: 56px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 224, 162, 0.42);
+  background: rgba(34, 18, 8, 0.42);
+  backdrop-filter: blur(6px);
+  color: rgba(255, 240, 200, 0.92);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translateY(-50%);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+}
+
+.look-peek-btn:hover,
+.look-peek-btn.is-active {
+  background: rgba(168, 102, 26, 0.72);
+  border-color: rgba(255, 224, 122, 0.85);
+}
+
+.look-peek-btn:active {
+  transform: translateY(-50%) scale(0.94);
+}
+
+.look-peek-left { left: 8px; }
+.look-peek-right { right: 8px; }
+
 .table-slab {
   position: relative;
   width: 100%;
@@ -498,7 +544,10 @@ body,
 }
 
 .stage25d.mode-top .table-slab {
-  transform: perspective(960px) rotateX(3deg);
+  position: relative !important;
+  width: 100% !important;
+  height: 100% !important;
+  transform: perspective(960px) rotateX(3deg) !important;
 }
 
 .table-wood-rim {
@@ -1513,15 +1562,19 @@ button.tile2d {
 }
 
 /* ================================
- * Responsive Framing Tuning
+ * Responsive First-Person POV Framing
  * ================================ */
 @media (min-width: 900px) {
   .stage-world {
+    padding-bottom: 92px;
+  }
+  .stage25d.mode-top .stage-world {
     padding-bottom: 186px;
   }
   .table-perspective-wrap {
-    width: min(74vw, 820px);
-    height: clamp(320px, 49vh, 396px);
+    width: min(104vw, 1340px);
+    height: 410px;
+    transform: translate3d(calc(var(--look-x, 0) * -145px), 0, 0);
   }
   .stage25d.mode-top .table-perspective-wrap {
     width: min(94vw, 940px);
@@ -1529,63 +1582,60 @@ button.tile2d {
     transform: translateY(-10px);
   }
   .table-slab {
-    transform: perspective(600px) rotateX(40deg) rotateY(calc(var(--look-x, 0) * -6deg));
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 820px;
+    transform: perspective(640px) rotateX(46deg) rotateY(calc(var(--look-x, 0) * -8.5deg));
   }
-  .table-legs {
-    bottom: -36px;
-    height: 50px;
+  .board-well {
+    inset: 14% 16% 24%;
   }
-  .table-leg {
-    width: 26px;
-    height: 50px;
-  }
-  .table-leg-left { left: 4%; }
-  .table-leg-right { right: 4%; }
-  .table-floor-shadow {
-    bottom: -46px;
-  }
-  /* Back edge of steep trapezoid sits behind far rail -> tuck Kakek Darmo flush with ZERO gap! */
+  /* Back edge sits at ~296px above wrap bottom -> tuck Kakek Darmo flush behind far rail */
   .char-seat-2 {
-    bottom: calc(59% - 26px);
-    transform: translateX(calc(-50% + var(--look-x, 0) * 18px));
+    bottom: 274px;
+    transform: translateX(calc(-50% + var(--look-x, 0) * 16px));
   }
   .char-seat-2 .char-sprite {
-    height: clamp(164px, 24vh, 186px);
+    height: clamp(192px, 28vh, 224px);
   }
-  /* Side edges taper inward sharply at mid-height -> tuck Nisa & Rudi snug against angled rails! */
+  /* Close-up Nisa & Rudi seated right beside our elbows behind the angled wooden side rails */
   .char-seat-1 {
-    top: 4%;
+    top: auto;
+    bottom: 34px;
     left: auto;
-    right: calc(84% - 22px);
+    right: calc(80% - 26px);
   }
   .char-seat-3 {
-    top: 4%;
+    top: auto;
+    bottom: 34px;
     right: auto;
-    left: calc(84% - 22px);
+    left: calc(80% - 26px);
   }
   .char-seat-1 .char-sprite,
   .char-seat-3 .char-sprite {
-    height: clamp(340px, 52vh, 412px);
+    height: clamp(410px, 60vh, 476px);
   }
   .opp-fan-top {
     left: 50%;
-    top: 37%;
-    bottom: auto;
-    transform: translateX(calc(-50% + var(--look-x, 0) * 12px)) scale(0.92);
+    top: auto;
+    bottom: 268px;
+    transform: translateX(calc(-50% + var(--look-x, 0) * 12px)) scale(0.95);
   }
   .opp-fan-left {
-    left: 7%;
+    left: 16%;
     right: auto;
-    top: 48%;
-    bottom: auto;
-    transform: translateY(-50%) rotate(74deg) scale(0.88);
+    top: auto;
+    bottom: 222px;
+    transform: translateX(calc(var(--look-x, 0) * 10px)) rotate(48deg) scale(0.95);
   }
   .opp-fan-right {
-    right: 7%;
+    right: 16%;
     left: auto;
-    top: 48%;
-    bottom: auto;
-    transform: translateY(-50%) rotate(-74deg) scale(0.88);
+    top: auto;
+    bottom: 222px;
+    transform: translateX(calc(var(--look-x, 0) * 10px)) rotate(-48deg) scale(0.95);
   }
   .partner-pill {
     top: 56px;
@@ -1616,75 +1666,98 @@ button.tile2d {
 
 @media (max-aspect-ratio: 1/1) {
   .stage-world {
+    padding-bottom: 112px;
+  }
+  .stage25d.mode-top .stage-world {
     padding-bottom: clamp(210px, 26.5vh, 232px);
   }
+  /* Full-width table bleeding past portrait screen edges — true first-person seated POV! */
   .table-perspective-wrap {
-    width: 76vw;
-    height: clamp(285px, 39vh, 336px);
+    width: 720px;
+    height: 410px;
+    transform: translate3d(calc(var(--look-x, 0) * -215px), 0, 0);
   }
   .stage25d.mode-top .table-perspective-wrap {
     width: 96vw;
     height: clamp(320px, 49vh, 430px);
+    transform: translateY(-10px);
   }
   .table-slab {
-    transform: perspective(500px) rotateX(38deg) rotateY(calc(var(--look-x, 0) * -5.5deg));
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 900px;
+    transform: perspective(540px) rotateX(43deg) rotateY(calc(var(--look-x, 0) * -8deg));
   }
   .table-wood-rim {
-    padding: 8px;
-    border-radius: 18px;
+    padding: 10px;
+    border-radius: 20px;
   }
   .table-cloth {
-    border-radius: 12px;
+    border-radius: 13px;
   }
-  /* Back edge of steep trapezoid sits behind far rail -> tuck Kakek Darmo flush with ZERO gap! */
+  /* Keep active domino chain & drop slots centered inside the visible portrait safe zone */
+  .board-well {
+    inset: 12% 24% 28%;
+  }
+  .stage25d.mode-top .board-well {
+    inset: 14px 12px;
+  }
+  /* Back edge sits at ~308px above wrap bottom -> tuck Kakek Darmo flush behind far rail */
   .char-seat-2 {
-    bottom: calc(56% - 24px);
+    bottom: 286px;
     transform: translateX(calc(-50% + var(--look-x, 0) * 14px));
   }
   .char-seat-2 .char-sprite {
-    height: clamp(134px, 17.5vh, 154px);
+    height: clamp(166px, 22vh, 190px);
   }
-  /* Space Nisa & Rudi wider & lower away from Kakek Darmo along the wider lower trapezoid sides */
+  /* Nisa & Rudi sit close beside the wide side rails (partially cropped at center; revealed via noleh kiri/kanan!) */
   .char-seat-1 {
-    top: 22%;
+    top: auto;
+    bottom: 34px;
     left: auto;
-    right: calc(88% - 16px);
+    right: calc(80% - 14px);
   }
   .char-seat-3 {
-    top: 22%;
+    top: auto;
+    bottom: 34px;
     right: auto;
-    left: calc(88% - 16px);
+    left: calc(80% - 14px);
   }
   .char-seat-1 .char-sprite,
   .char-seat-3 .char-sprite {
-    height: clamp(244px, 30vh, 276px);
-  }
-  .board-well {
-    inset: 14px 12px;
+    height: clamp(326px, 41vh, 368px);
   }
   .opp-fan-tile {
-    width: 12px !important;
-    height: 22px !important;
+    width: 13px !important;
+    height: 24px !important;
   }
   .opp-fan-top {
     left: 50%;
-    top: 40%;
-    bottom: auto;
-    transform: translateX(calc(-50% + var(--look-x, 0) * 10px)) scale(0.84);
+    top: auto;
+    bottom: 282px;
+    transform: translateX(calc(-50% + var(--look-x, 0) * 10px)) scale(0.9);
   }
   .opp-fan-left {
-    left: -1%;
+    left: 14%;
     right: auto;
-    top: 63%;
-    bottom: auto;
-    transform: translateY(-50%) rotate(77deg) scale(0.74);
+    top: auto;
+    bottom: 222px;
+    transform: translateX(calc(var(--look-x, 0) * 14px)) rotate(56deg) scale(0.86);
   }
   .opp-fan-right {
-    right: -1%;
+    right: 14%;
     left: auto;
-    top: 63%;
-    bottom: auto;
-    transform: translateY(-50%) rotate(-77deg) scale(0.74);
+    top: auto;
+    bottom: 222px;
+    transform: translateX(calc(var(--look-x, 0) * 14px)) rotate(-56deg) scale(0.86);
+  }
+  .look-peek-btn {
+    top: 46%;
+    width: 30px;
+    height: 52px;
+    font-size: 26px;
   }
   .bottom-controls-cluster {
     bottom: calc(clamp(122px, 29vw, 138px) + env(safe-area-inset-bottom));
