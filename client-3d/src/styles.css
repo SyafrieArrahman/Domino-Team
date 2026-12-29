@@ -1162,10 +1162,29 @@ button.tile2d {
   gap: 6px;
 }
 
-.team-emo {
-  font-style: normal;
-  font-size: 17px;
-  line-height: 1;
+.ui-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+.team-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 226, 168, 0.45);
+}
+
+.team-badge.team-a {
+  background: rgba(54, 132, 86, 0.55);
+  color: #a8f0c0;
+}
+
+.team-badge.team-b {
+  background: rgba(186, 86, 52, 0.52);
+  color: #ffd0b0;
 }
 
 .score-side b {
@@ -1299,9 +1318,10 @@ button.tile2d {
 }
 
 .side-stars {
-  font-size: 7.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 1.5px;
   color: #f6c954;
-  letter-spacing: 0.6px;
 }
 
 .partner-pill {
@@ -1497,13 +1517,24 @@ button.tile2d {
   transition: transform 0.12s ease, background 0.12s ease;
 }
 
-.ctrl-pill { padding: 0 11px; white-space: nowrap; }
+.ctrl-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 11px;
+  white-space: nowrap;
+}
 .ctrl-icon-pill { width: 35px; font-size: 16px; display: grid; place-items: center; }
 
 .ctrl-pill.active,
 .ctrl-icon-pill.active {
   background: rgba(58, 108, 92, 0.94);
   border-color: #7ee5c4;
+}
+
+.ctrl-icon-pill.slam-btn {
+  color: #ffd966;
 }
 
 .ctrl-icon-pill.slam-on {
@@ -1535,7 +1566,7 @@ button.tile2d {
   position: absolute;
   top: 48px;
   right: 0;
-  width: 246px;
+  width: 248px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1570,10 +1601,19 @@ button.tile2d {
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   text-align: left;
 }
 
-.menu-cam-row button { text-align: center; padding: 6px 5px; white-space: nowrap; }
+.menu-cam-row button {
+  justify-content: center;
+  text-align: center;
+  padding: 7px 6px;
+  gap: 5px;
+  white-space: nowrap;
+}
 
 .menu-cam-row button.active,
 .menu-item.active {
@@ -1618,6 +1658,10 @@ button.tile2d {
   font-size: 11.5px;
   font-weight: 700;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
 
 .slam-toggle-chip.active { background: #d99626; color: #1d1408; }

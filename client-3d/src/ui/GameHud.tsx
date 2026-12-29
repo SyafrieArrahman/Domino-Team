@@ -1,6 +1,24 @@
 import { useState } from 'react';
 import { Rules } from '../game/core';
 import type { ArenaId, CameraViewMode, GameState } from '../game/types';
+import {
+  IconChat,
+  IconCup,
+  IconEye,
+  IconGear,
+  IconMoon,
+  IconRefresh,
+  IconSlam,
+  IconSort,
+  IconStar,
+  IconSun,
+  IconSwatch,
+  IconTeamRival,
+  IconTeamShield,
+  IconVolumeOff,
+  IconVolumeOn,
+  IconZoomIn,
+} from './Icons';
 
 const QUICK_CHATS = [
   'Lewat dulu deh, saya.',
@@ -10,6 +28,16 @@ const QUICK_CHATS = [
   'Mantap kakek!',
   'Gaskeun!',
 ];
+
+function RatingStars() {
+  return (
+    <span className="side-stars" aria-hidden="true">
+      <IconStar size={10} />
+      <IconStar size={10} />
+      <IconStar size={10} />
+    </span>
+  );
+}
 
 export function GameHud({
   state,
@@ -80,7 +108,9 @@ export function GameHud({
 
         <div className="wood-pill score-plaque">
           <span className="score-side">
-            <i className="team-emo">{state.teams.a.avatar}</i>
+            <span className="team-badge team-a" aria-label={state.teams.a.name}>
+              <IconTeamShield size={15} />
+            </span>
             <b>{state.teams.a.score}</b>
           </span>
           <span className="score-center">
@@ -89,7 +119,9 @@ export function GameHud({
           </span>
           <span className="score-side">
             <b>{state.teams.b.score}</b>
-            <i className="team-emo">{state.teams.b.avatar}</i>
+            <span className="team-badge team-b" aria-label={state.teams.b.name}>
+              <IconTeamRival size={15} />
+            </span>
           </span>
         </div>
 
@@ -100,7 +132,7 @@ export function GameHud({
             aria-label="Audio"
             title={muted ? 'Aktifkan suara' : 'Bisukan suara'}
           >
-            {muted ? '🔇' : '🔊'}
+            {muted ? <IconVolumeOff size={18} /> : <IconVolumeOn size={18} />}
           </button>
           <button
             className={`wood-sq-btn ${menuOpen ? 'active' : ''}`}
@@ -111,7 +143,7 @@ export function GameHud({
             aria-label="Pengaturan"
             title="Menu & Pengaturan"
           >
-            ⚙
+            <IconGear size={18} />
           </button>
         </div>
 
@@ -128,7 +160,8 @@ export function GameHud({
                     setMenuOpen(false);
                   }}
                 >
-                  ☀️ Teras Siang
+                  <IconSun size={14} />
+                  <span>Teras Siang</span>
                 </button>
                 <button
                   className={arena === 'teras' ? 'active' : ''}
@@ -137,7 +170,8 @@ export function GameHud({
                     setMenuOpen(false);
                   }}
                 >
-                  🌙 Teras Malam
+                  <IconMoon size={14} />
+                  <span>Teras Malam</span>
                 </button>
                 <button
                   className={arena === 'warkop' ? 'active' : ''}
@@ -146,7 +180,8 @@ export function GameHud({
                     setMenuOpen(false);
                   }}
                 >
-                  ☕ Warkop
+                  <IconCup size={14} />
+                  <span>Warkop</span>
                 </button>
                 <button
                   className={arena === 'magenta' ? 'active' : ''}
@@ -155,7 +190,8 @@ export function GameHud({
                     setMenuOpen(false);
                   }}
                 >
-                  🟪 Polos
+                  <IconSwatch size={14} />
+                  <span>Polos</span>
                 </button>
               </div>
             </div>
@@ -169,7 +205,8 @@ export function GameHud({
                     setMenuOpen(false);
                   }}
                 >
-                  2.5D POV
+                  <IconEye size={14} />
+                  <span>2.5D POV</span>
                 </button>
                 <button
                   className={cameraMode === 'top' ? 'active' : ''}
@@ -178,7 +215,8 @@ export function GameHud({
                     setMenuOpen(false);
                   }}
                 >
-                  Zoom Atas
+                  <IconZoomIn size={14} />
+                  <span>Zoom Atas</span>
                 </button>
               </div>
             </div>
@@ -189,7 +227,8 @@ export function GameHud({
                 setMenuOpen(false);
               }}
             >
-              ✊ Mode Banting: <b>{slamMode ? 'ON' : 'OFF'}</b>
+              <IconSlam size={15} />
+              <span>Mode Banting: <b>{slamMode ? 'ON' : 'OFF'}</b></span>
             </button>
             <button
               className="menu-item danger"
@@ -198,7 +237,8 @@ export function GameHud({
                 setMenuOpen(false);
               }}
             >
-              ↻ Mulai Ulang Set
+              <IconRefresh size={15} />
+              <span>Mulai Ulang Set</span>
             </button>
           </div>
         )}
@@ -216,7 +256,7 @@ export function GameHud({
               <img src={s.portrait} alt={s.name} className="portrait-img" draggable={false} />
             </span>
             <strong className="side-name">{s.name}</strong>
-            <span className="side-stars">★★★</span>
+            <RatingStars />
             {bubble && (
               <div className="speech-bubble bubble-below">
                 <span>{bubble}</span>
@@ -233,7 +273,7 @@ export function GameHud({
         </span>
         <div className="partner-meta">
           <strong>{partnerName}</strong>
-          <span className="side-stars">★★★</span>
+          <RatingStars />
         </div>
         <span className="partner-count">
           <i className="mini-tile-icon" aria-hidden="true" />
@@ -256,7 +296,7 @@ export function GameHud({
         </div>
       )}
 
-      {/* ===== 4. Clean Bottom-Table Control Cluster (above Wooden Rack) ===== */}
+      {/* ===== 4. Clean Bottom-Table Control Cluster (above Hand Row) ===== */}
       <div className="bottom-controls-cluster">
         <div className={`turn-pill ${isMyTurn ? 'my-turn' : ''}`}>{bannerText}</div>
 
@@ -268,7 +308,8 @@ export function GameHud({
           </div>
 
           <button className="ctrl-pill" onClick={onSortHand} title="Urutkan kartu di tangan">
-            ⇅ Urut
+            <IconSort size={14} />
+            <span>Urut</span>
           </button>
 
           <button
@@ -276,7 +317,8 @@ export function GameHud({
             onClick={() => onSetCamera(cameraMode === 'top' ? 'pov' : 'top')}
             title="Zoom atas / POV"
           >
-            {cameraMode === 'top' ? '🎥 POV' : '🔍 Zoom'}
+            {cameraMode === 'top' ? <IconEye size={14} /> : <IconZoomIn size={14} />}
+            <span>{cameraMode === 'top' ? 'POV' : 'Zoom'}</span>
           </button>
 
           <button
@@ -285,7 +327,7 @@ export function GameHud({
             aria-label="Mode Banting"
             title={slamMode ? 'Banting x1 AKTIF — tap kartu!' : 'Aktifkan Banting x1'}
           >
-            ✊
+            <IconSlam size={16} />
           </button>
 
           <button
@@ -297,7 +339,7 @@ export function GameHud({
             aria-label="Sapa & Chat"
             title="Sapa / Chat"
           >
-            💬
+            <IconChat size={16} />
           </button>
 
           {canSwitchPartner && (
@@ -335,7 +377,8 @@ export function GameHud({
                 setChatOpen(false);
               }}
             >
-              ✊ {slamMode ? 'Banting x1 AKTIF' : 'Aktifkan Banting x1'}
+              <IconSlam size={14} />
+              <span>{slamMode ? 'Banting x1 AKTIF' : 'Aktifkan Banting x1'}</span>
             </button>
           </div>
         )}

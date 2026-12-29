@@ -1,4 +1,5 @@
 import type { AssetManifest, AssetStatusMap, CameraViewMode, CharacterAnimState } from '../game/types';
+import { IconRefresh } from './Icons';
 
 export function AssetDebugPanel({
   open,
@@ -40,7 +41,10 @@ export function AssetDebugPanel({
         <button className={cameraMode === 'pov' ? 'active' : ''} onClick={() => onSetCamera('pov')}>POV</button>
         <button className={cameraMode === 'top' ? 'active' : ''} onClick={() => onSetCamera('top')}>Atas</button>
         <button className={cameraMode === 'orbit' ? 'active' : ''} onClick={() => onSetCamera('orbit')}>Orbit</button>
-        <button className="reload-btn" onClick={onReload}>↻ Scan Ulang</button>
+        <button className="reload-btn" onClick={onReload}>
+          <IconRefresh size={13} />
+          <span>Scan Ulang</span>
+        </button>
       </div>
 
       <div className="debug-anim-bar">

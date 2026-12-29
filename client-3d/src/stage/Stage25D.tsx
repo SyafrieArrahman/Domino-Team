@@ -14,6 +14,12 @@ import {
   type ComicCalloutEvent,
   type ImpactBurstEvent,
 } from './ComicVfx';
+import {
+  IconChevronLeft,
+  IconChevronRight,
+  IconCup,
+  IconDominoMark,
+} from '../ui/Icons';
 import { DominoBack2D, DominoTile2D } from './DominoTile2D';
 
 interface Stage25DProps {
@@ -444,7 +450,7 @@ export function Stage25D({
             aria-label={lockedLook === -1 ? 'Lihat ke tengah' : 'Noleh kiri ke Nisa'}
             title={lockedLook === -1 ? 'Tengah' : 'Lihat Nisa'}
           >
-            {lockedLook === -1 ? '›' : '‹'}
+            {lockedLook === -1 ? <IconChevronRight size={20} /> : <IconChevronLeft size={20} />}
           </button>
           <button
             type="button"
@@ -456,7 +462,7 @@ export function Stage25D({
             aria-label={lockedLook === 1 ? 'Lihat ke tengah' : 'Noleh kanan ke Rudi'}
             title={lockedLook === 1 ? 'Tengah' : 'Lihat Rudi'}
           >
-            {lockedLook === 1 ? '‹' : '›'}
+            {lockedLook === 1 ? <IconChevronLeft size={20} /> : <IconChevronRight size={20} />}
           </button>
         </>
       )}
@@ -584,7 +590,7 @@ export function Stage25D({
                 {/* Empty board subtle hint icon */}
                 {chain.length === 0 && !showCenterDrop && (
                   <div className="empty-board-mark" aria-hidden="true">
-                    {arena === 'warkop' ? '☕' : '🀱'}
+                    {arena === 'warkop' ? <IconCup size={42} /> : <IconDominoMark size={44} />}
                   </div>
                 )}
               </div>
