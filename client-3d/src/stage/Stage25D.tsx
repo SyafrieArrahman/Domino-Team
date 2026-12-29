@@ -218,26 +218,33 @@ export function Stage25D({
           <div className={charClass(2)} aria-hidden="true">
             <span className="char-turn-aura" />
             <img src="/sprites/kakek_darmo.webp" alt="Kakek Darmo" className="char-sprite" draggable={false} />
-            <OpponentCardFan count={handCounts[2]} side="top" />
           </div>
 
-          {/* Seat 1: Nisa (seated full-body on wooden stool along LEFT edge) */}
+          {/* Seat 1: Nisa (seated full-body BEHIND left table edge so knees/feet tuck under!) */}
           <div className={charClass(1)} aria-hidden="true">
             <span className="char-turn-aura" />
             <span className="side-chair-shadow" />
             <img src="/sprites/nisa.webp" alt="Nisa" className="char-sprite" draggable={false} />
-            <OpponentCardFan count={handCounts[1]} side="left" />
           </div>
 
-          {/* Seat 3: Rudi (seated full-body on wooden stool along RIGHT edge) */}
+          {/* Seat 3: Rudi (seated full-body BEHIND right table edge so knees/feet tuck under!) */}
           <div className={charClass(3)} aria-hidden="true">
             <span className="char-turn-aura" />
             <span className="side-chair-shadow" />
             <img src="/sprites/rudi.webp" alt="Rudi" className="char-sprite" draggable={false} />
-            <OpponentCardFan count={handCounts[3]} side="right" />
           </div>
 
+          {/* Grounded table legs + soft ambient floor shadow beneath table */}
+          <div className="table-legs" aria-hidden="true">
+            <span className="table-leg table-leg-left" />
+            <span className="table-leg table-leg-right" />
+          </div>
           <div className="table-floor-shadow" aria-hidden="true" />
+
+          {/* Angled domino card fans ALWAYS ON TOP of wooden table rim (z-index: 6) */}
+          <OpponentCardFan count={handCounts[2]} side="top" />
+          <OpponentCardFan count={handCounts[1]} side="left" />
+          <OpponentCardFan count={handCounts[3]} side="right" />
 
           <div className="table-slab">
             <div className="table-wood-rim">

@@ -136,7 +136,8 @@ body,
   transition: filter 0.3s ease, opacity 0.3s ease, transform 0.35s ease;
 }
 
-.stage25d.mode-top .char-slot {
+.stage25d.mode-top .char-slot,
+.stage25d.mode-top .opp-fan {
   opacity: 0;
   transform: scale(0.88);
   pointer-events: none;
@@ -148,26 +149,26 @@ body,
 
 /* Across seat: Kakek Darmo behind far/top table edge */
 .char-seat-2 {
-  bottom: calc(100% - 46px);
+  bottom: calc(100% - 48px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 1;
 }
 
-/* Left seat: Nisa beside LEFT rail, facing right into table */
+/* Left seat: Nisa behind LEFT rail so knees & sandals tuck naturally under table! */
 .char-seat-1 {
   top: 6%;
   left: auto;
-  right: calc(100% - 10px);
-  z-index: 5;
+  right: calc(100% - 14px);
+  z-index: 2;
 }
 
-/* Right seat: Rudi beside RIGHT rail, facing left into table */
+/* Right seat: Rudi behind RIGHT rail so knees & sneakers tuck naturally under table! */
 .char-seat-3 {
   top: 6%;
   right: auto;
-  left: calc(100% - 10px);
-  z-index: 5;
+  left: calc(100% - 14px);
+  z-index: 2;
 }
 
 .char-sprite {
@@ -175,7 +176,7 @@ body,
   width: auto;
   height: clamp(182px, 28vh, 224px);
   object-fit: contain;
-  filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.55));
+  filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.62)) brightness(0.9) contrast(1.04) sepia(0.08) saturate(0.95);
   transition: filter 0.3s ease, transform 0.25s ease;
 }
 
@@ -203,11 +204,11 @@ body,
 }
 
 .char-slot.is-active .char-sprite {
-  filter: drop-shadow(0 0 18px rgba(255, 224, 118, 0.42)) drop-shadow(0 12px 18px rgba(0, 0, 0, 0.55)) brightness(1.06);
+  filter: drop-shadow(0 0 18px rgba(255, 220, 116, 0.42)) drop-shadow(0 12px 18px rgba(0, 0, 0, 0.58)) brightness(1.0) contrast(1.03) sepia(0.05);
 }
 
 .char-slot.is-inactive .char-sprite {
-  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.52)) brightness(0.92) saturate(0.94);
+  filter: drop-shadow(0 10px 15px rgba(0, 0, 0, 0.58)) brightness(0.84) contrast(1.03) sepia(0.1) saturate(0.9);
 }
 
 @keyframes aura-pulse {
@@ -274,12 +275,9 @@ body,
   45% { transform: translateY(-12px) scale(1.04); }
 }
 
-/* Opponent Fanned Domino Card Backs (angled inward along each seat's rim!) */
+/* Opponent Fanned Domino Card Backs (always ON TOP of the wooden table rims!) */
 .opp-fan {
   position: absolute;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
   width: 110px;
   height: 36px;
   display: flex;
@@ -287,6 +285,7 @@ body,
   justify-content: center;
   pointer-events: none;
   z-index: 6;
+  transition: opacity 0.3s ease, transform 0.3s ease;
 }
 
 .opp-fan-tile {
@@ -294,21 +293,30 @@ body,
   width: 17px !important;
   height: 30px !important;
   border-radius: 3px !important;
-  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.52) !important;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.58) !important;
+}
+
+.opp-fan-top {
+  left: 50%;
+  top: -12px;
+  bottom: auto;
+  transform: translateX(-50%);
 }
 
 .opp-fan-left {
-  left: auto;
-  right: -24px;
-  bottom: 40px;
-  transform: rotate(78deg) scale(0.86);
+  left: -46px;
+  right: auto;
+  top: 44%;
+  bottom: auto;
+  transform: translateY(-50%) rotate(79deg) scale(0.84);
 }
 
 .opp-fan-right {
-  right: auto;
-  left: -24px;
-  bottom: 40px;
-  transform: rotate(-78deg) scale(0.86);
+  right: -46px;
+  left: auto;
+  top: 44%;
+  bottom: auto;
+  transform: translateY(-50%) rotate(-79deg) scale(0.84);
 }
 
 /* ===================================================
@@ -330,17 +338,48 @@ body,
   transform: translateY(-20px);
 }
 
+/* Subtle wooden table legs grounding the domino table on the ceramic terrace floor */
+.table-legs {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -24px;
+  height: 38px;
+  pointer-events: none;
+  z-index: 1;
+  transition: opacity 0.3s ease;
+}
+
+.stage25d.mode-top .table-legs {
+  opacity: 0;
+}
+
+.table-leg {
+  position: absolute;
+  bottom: 0;
+  width: 22px;
+  height: 36px;
+  border-radius: 0 0 6px 6px;
+  background: linear-gradient(90deg, #271306 0%, #5a3013 42%, #3a1d09 100%);
+  border: 1px solid rgba(154, 102, 48, 0.38);
+  border-top: none;
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.65);
+}
+
+.table-leg-left { left: 6%; }
+.table-leg-right { right: 6%; }
+
 .table-floor-shadow {
   position: absolute;
-  left: 4%;
-  right: 4%;
-  bottom: -24px;
-  height: 44px;
+  left: -4%;
+  right: -4%;
+  bottom: -34px;
+  height: 54px;
   border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0.25) 55%, transparent 80%);
-  filter: blur(8px);
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.32) 52%, transparent 80%);
+  filter: blur(10px);
   pointer-events: none;
-  z-index: 2;
+  z-index: 0;
 }
 
 .table-slab {
@@ -1391,30 +1430,38 @@ button.tile2d {
     height: clamp(188px, 28vh, 212px);
   }
   .char-seat-1 {
-    top: -12%;
+    top: -1%;
     left: auto;
-    right: calc(100% - 14px);
+    right: calc(100% - 22px);
   }
   .char-seat-3 {
-    top: -12%;
+    top: -1%;
     right: auto;
-    left: calc(100% - 14px);
+    left: calc(100% - 22px);
   }
   .char-seat-1 .char-sprite,
   .char-seat-3 .char-sprite {
     height: clamp(310px, 49vh, 376px);
   }
+  .opp-fan-top {
+    left: 50%;
+    top: -16px;
+    bottom: auto;
+    transform: translateX(-50%);
+  }
   .opp-fan-left {
-    left: auto;
-    right: -34px;
-    bottom: 51%;
-    transform: rotate(78deg) scale(0.86);
+    left: -40px;
+    right: auto;
+    top: 44%;
+    bottom: auto;
+    transform: translateY(-50%) rotate(79deg) scale(0.86);
   }
   .opp-fan-right {
-    right: auto;
-    left: -34px;
-    bottom: 51%;
-    transform: rotate(-78deg) scale(0.86);
+    right: -40px;
+    left: auto;
+    top: 44%;
+    bottom: auto;
+    transform: translateY(-50%) rotate(-79deg) scale(0.86);
   }
   .partner-pill {
     top: 56px;
@@ -1463,21 +1510,21 @@ button.tile2d {
     border-radius: 12px;
   }
   .char-seat-2 {
-    bottom: calc(100% - 40px);
+    bottom: calc(100% - 44px);
   }
   .char-seat-2 .char-sprite {
     height: clamp(162px, 21vh, 192px);
   }
-  /* Full-body seated Nisa & Rudi on wooden stools flanking LEFT & RIGHT sides */
+  /* Full-body seated Nisa & Rudi tucked naturally behind LEFT & RIGHT wooden rails */
   .char-seat-1 {
-    top: 10%;
+    top: 12%;
     left: auto;
-    right: calc(100% - 14px);
+    right: calc(100% - 18px);
   }
   .char-seat-3 {
-    top: 10%;
+    top: 12%;
     right: auto;
-    left: calc(100% - 14px);
+    left: calc(100% - 18px);
   }
   .char-seat-1 .char-sprite,
   .char-seat-3 .char-sprite {
@@ -1496,24 +1543,29 @@ button.tile2d {
     bottom: 4px;
     width: 40px;
   }
-  .opp-fan {
-    bottom: 16px;
-  }
   .opp-fan-tile {
     width: 12px !important;
     height: 22px !important;
   }
+  .opp-fan-top {
+    left: 50%;
+    top: -18px;
+    bottom: auto;
+    transform: translateX(-50%) scale(0.88);
+  }
   .opp-fan-left {
-    left: auto;
-    right: -48px;
-    bottom: 48%;
-    transform: rotate(80deg) scale(0.7);
+    left: -44px;
+    right: auto;
+    top: 46%;
+    bottom: auto;
+    transform: translateY(-50%) rotate(80deg) scale(0.72);
   }
   .opp-fan-right {
-    right: auto;
-    left: -48px;
-    bottom: 48%;
-    transform: rotate(-80deg) scale(0.7);
+    right: -44px;
+    left: auto;
+    top: 46%;
+    bottom: auto;
+    transform: translateY(-50%) rotate(-80deg) scale(0.72);
   }
   .bottom-controls-cluster {
     bottom: calc(clamp(122px, 29vw, 138px) + env(safe-area-inset-bottom));
