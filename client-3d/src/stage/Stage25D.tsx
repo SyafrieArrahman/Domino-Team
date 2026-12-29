@@ -589,14 +589,15 @@ export function Stage25D({
                 )}
               </div>
             </div>
-            {/* 3D standing opponent domino rows mounted directly on the tabletop plane! */}
-            <div className="table-3d-cards" aria-hidden="true">
-              <OpponentStandingRow count={handCounts[2]} side="top" />
-              <OpponentStandingRow count={handCounts[1]} side="left" />
-              <OpponentStandingRow count={handCounts[3]} side="right" />
-            </div>
             {/* Physical wooden slab front thickness edge */}
             <div className="table-front-lip" aria-hidden="true" />
+          </div>
+
+          {/* Separate 3D standing-cards plane sharing exact perspective of .table-slab (eliminates iOS Safari preserve-3d z-fighting!) */}
+          <div className="table-3d-cards-plane" aria-hidden="true">
+            <OpponentStandingRow count={handCounts[2]} side="top" />
+            <OpponentStandingRow count={handCounts[1]} side="left" />
+            <OpponentStandingRow count={handCounts[3]} side="right" />
           </div>
         </div>
       </div>

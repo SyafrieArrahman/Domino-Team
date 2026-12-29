@@ -361,20 +361,26 @@ body,
 }
 
 /* ===================================================
- * 3D Standing Opponent Domino Rows (mounted INSIDE .table-slab)
- * Share exact perspective, vanishing point & head-turn rotateY!
+ * 3D Standing Opponent Domino Rows (separate sibling plane
+ * matching .table-slab's perspective — zero iOS Safari z-fighting!)
  * =================================================== */
-.table-3d-cards {
+.table-3d-cards-plane {
   position: absolute;
-  inset: 0;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
   z-index: 6;
   transform-style: preserve-3d;
-  transition: opacity 0.3s ease;
+  transform-origin: center bottom;
+  transform: perspective(620px) rotateX(40deg) rotateY(calc(var(--look-x, 0) * -6deg));
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
 }
 
-.stage25d.mode-top .table-3d-cards {
+.stage25d.mode-top .table-3d-cards-plane {
   opacity: 0;
+  pointer-events: none;
 }
 
 .opp-stand-row {
@@ -476,6 +482,7 @@ body,
 
 .stage25d.is-looking .table-perspective-wrap,
 .stage25d.is-looking .table-slab,
+.stage25d.is-looking .table-3d-cards-plane,
 .stage25d.is-looking .char-slot {
   transition: none !important;
 }
@@ -593,7 +600,7 @@ body,
   width: 100%;
   height: 100%;
   z-index: 3;
-  transform-style: preserve-3d;
+  transform-style: flat;
   transform-origin: center bottom;
   transform: perspective(620px) rotateX(40deg) rotateY(calc(var(--look-x, 0) * -6deg));
   transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
@@ -767,9 +774,6 @@ body,
   display: flex;
   align-items: center;
   justify-content: center;
-  transform: translateZ(3px);
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
   pointer-events: none;
 }
 
@@ -778,8 +782,6 @@ body,
   width: 0;
   height: 0;
   transform-origin: center center;
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
   pointer-events: auto;
 }
 
@@ -789,8 +791,6 @@ body,
   display: flex;
   align-items: center;
   justify-content: center;
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
 }
 
 .chain-node-pos.is-just-played .chain-tile {
@@ -1704,7 +1704,8 @@ button.tile2d {
     height: clamp(320px, 56vh, 450px);
     transform: translateY(-10px);
   }
-  .table-slab {
+  .table-slab,
+  .table-3d-cards-plane {
     position: absolute;
     bottom: 0;
     left: 0;
@@ -1799,7 +1800,8 @@ button.tile2d {
     height: clamp(320px, 49vh, 430px);
     transform: translateY(-10px);
   }
-  .table-slab {
+  .table-slab,
+  .table-3d-cards-plane {
     position: absolute;
     bottom: 0;
     left: 0;
