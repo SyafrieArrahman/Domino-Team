@@ -40,6 +40,8 @@ interface Stage25DProps {
   callout: ComicCalloutEvent | null;
   onTileClick: (tile: DominoTile) => void;
   onDropClick: (side: 'left' | 'right' | 'center') => void;
+  onReorderHand: (fromIndex: number, toIndex: number) => void;
+  onDragPlay: (tile: DominoTile, preferSide: 'left' | 'right') => void;
 }
 
 const MAX_BOARD_DISPLAY_W = 540;
@@ -86,21 +88,25 @@ export function Stage25D({
   callout,
   onTileClick,
   onDropClick,
+  onReorderHand,
+  onDragPlay,
 }: Stage25DProps) {
   const boardWellRef = useRef<HTMLDivElement | null>(null);
-  const [wellSize, setWellSize] = useState({ w: 540, h: 250 });
+  const [wellSize, setWellSize] = useState({ w: 432, h: 520 });
   const [parallax, setParallax] = useState({ x: 0, y: 0 });
   const [shaking, setShaking] = useState<'none' | 'light' | 'heavy'>('none');
   const [activeBurst, setActiveBurst] = useState<ImpactBurstEvent | null>(null);
 
-  // Keep domino chain scale tightly matched to the rendered green tablecloth container
+  // Measure UNTRANSFORMED CSS box size (offsetWidth/offsetHeight) — NOT getBoundingClientRect(),
+  // which returns the perspectively shrunk screen rect and made tabletop dominoes tiny!
   useEffect(() => {
     const el = boardWellRef.current;
     if (!el) return;
     const measure = () => {
-      const r = el.getBoundingClientRect();
-      if (r.width > 40 && r.height > 40) {
-        setWellSize({ w: r.width, h: r.height });
+      const w = el.offsetWidth;
+      const h = el.offsetHeight;
+      if (w > 40 && h > 40) {
+        setWellSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }));
       }
     };
     measure();
@@ -215,6 +221,140 @@ export function Stage25D({
     return () => window.clearTimeout(t);
   }, [slamPulse, lastPlayedTileId, burstKind, layout.items]);
 
+  const [handDrag, setHandDrag] = useState<{
+    tileId: string;
+    index: number;
+    dx: number;
+    dy: number;
+    readyToPlay: boolean;
+  } | null>(null);
+  const handDragRef = useRef<{
+    active: boolean;
+    pointerId: number | null;
+    tile: DominoTile | null;
+    index: number;
+    legal: boolean;
+    startX: number;
+    startY: number;
+    stepX: number;
+    moved: boolean;
+    captured: boolean;
+  }>({
+    active: false,
+    pointerId: null,
+    tile: null,
+    index: -1,
+    legal: false,
+    startX: 0,
+    startY: 0,
+    stepX: 52,
+    moved: false,
+    captured: false,
+  });
+  const suppressClickRef = useRef(false);
+
+  const handleHandPointerDown = (
+    e: React.PointerEvent<HTMLDivElement>,
+    tile: DominoTile,
+    index: number,
+    legal: boolean
+  ) => {
+    e.stopPropagation();
+    const slotW = e.currentTarget.offsetWidth || 50;
+    handDragRef.current = {
+      active: true,
+      pointerId: e.pointerId,
+      tile,
+      index,
+      legal,
+      startX: e.clientX,
+      startY: e.clientY,
+      stepX: slotW + 5,
+      moved: false,
+      captured: false,
+    };
+  };
+
+  const handleHandPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const st = handDragRef.current;
+    if (!st.active || st.pointerId !== e.pointerId || !st.tile) return;
+    e.stopPropagation();
+    const dx = e.clientX - st.startX;
+    const dy = e.clientY - st.startY;
+    if (!st.moved && Math.hypot(dx, dy) > 6) {
+      st.moved = true;
+      suppressClickRef.current = true;
+      if (!st.captured) {
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          st.captured = true;
+        } catch {
+          // ignore pointer capture issues
+        }
+      }
+    }
+    if (!st.moved) return;
+
+    const readyToPlay = st.legal && dy < -64;
+
+    // Live horizontal reorder while keeping drag offset aligned under finger/cursor
+    if (!readyToPlay && Math.abs(dy) < 52 && myHand.length > 1) {
+      const shiftSlots = Math.round(dx / st.stepX);
+      if (shiftSlots !== 0) {
+        const targetIdx = Math.max(0, Math.min(myHand.length - 1, st.index + shiftSlots));
+        if (targetIdx !== st.index) {
+          const deltaIdx = targetIdx - st.index;
+          onReorderHand(st.index, targetIdx);
+          st.index = targetIdx;
+          st.startX += deltaIdx * st.stepX;
+          setHandDrag({
+            tileId: st.tile.id,
+            index: targetIdx,
+            dx: e.clientX - st.startX,
+            dy,
+            readyToPlay: false,
+          });
+          return;
+        }
+      }
+    }
+
+    setHandDrag({
+      tileId: st.tile.id,
+      index: st.index,
+      dx,
+      dy,
+      readyToPlay,
+    });
+  };
+
+  const handleHandPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const st = handDragRef.current;
+    if (!st.active || st.pointerId !== e.pointerId) return;
+    e.stopPropagation();
+    const dy = e.clientY - st.startY;
+    const tile = st.tile;
+    const wasMoved = st.moved;
+    const shouldPlay = wasMoved && st.legal && dy < -64 && tile !== null;
+    const preferSide: 'left' | 'right' = e.clientX < window.innerWidth / 2 ? 'left' : 'right';
+
+    handDragRef.current.active = false;
+    handDragRef.current.pointerId = null;
+    handDragRef.current.tile = null;
+    handDragRef.current.captured = false;
+    setHandDrag(null);
+
+    if (shouldPlay && tile) {
+      onDragPlay(tile, preferSide);
+    }
+
+    if (wasMoved) {
+      window.setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 60);
+    }
+  };
+
   const chainTransform = useMemo(() => {
     if (layout.items.length === 0) {
       return { scale: 1, cx: 0, cy: 0 };
@@ -233,11 +373,11 @@ export function Stage25D({
     if (showLeftDrop && layout.leftDrop) expand(layout.leftDrop);
     if (showRightDrop && layout.rightDrop) expand(layout.rightDrop);
 
-    const spanX = Math.max(120, maxX - minX + 36);
-    const spanY = Math.max(92, maxY - minY + 32);
+    const spanX = Math.max(96, maxX - minX + 18);
+    const spanY = Math.max(72, maxY - minY + 16);
     const availW = Math.max(120, wellSize.w || MAX_BOARD_DISPLAY_W);
     const availH = Math.max(90, wellSize.h || MAX_BOARD_DISPLAY_H);
-    const scale = Math.min(availW / spanX, availH / spanY, cameraMode === 'top' ? 1.24 : 1.04);
+    const scale = Math.min(availW / spanX, availH / spanY, cameraMode === 'top' ? 1.38 : 1.72);
     const cx = (minX + maxX) / 2;
     const cy = (minY + maxY) / 2;
     return { scale, cx, cy };
@@ -361,92 +501,92 @@ export function Stage25D({
 
                 {/* Subtle batik woven sheen */}
                 <span className="table-cloth-vignette" aria-hidden="true" />
+              </div>
 
-                {/* Domino Chain Field (auto-scaled to fit nicely inside table cloth) */}
-                <div className="board-well" ref={boardWellRef}>
-                  <div
-                    className="board-chain-origin"
-                    style={{
-                      transform: `scale(${chainTransform.scale}) translate(${-chainTransform.cx}px, ${-chainTransform.cy}px)`,
-                    }}
-                  >
-                    {layout.items.map((item) => (
-                      <div
-                        key={item.node.id}
-                        className={`chain-node-pos ${item.node.id === lastPlayedTileId ? 'is-just-played' : ''}`}
-                        style={{
-                          left: `${item.x + item.w / 2}px`,
-                          top: `${item.y + item.h / 2}px`,
-                          width: `${item.w}px`,
-                          height: `${item.h}px`,
-                        }}
-                      >
-                        <DominoTile2D
-                          a={item.first}
-                          b={item.second}
-                          orient={item.orientation}
-                          isLast={item.node.id === lastPlayedTileId}
-                          className="chain-tile"
-                        />
-                      </div>
-                    ))}
-
-                    {/* Tarkam-style comic impact burst (ring + dust + stars!) */}
-                    {activeBurst && <ImpactBurst burst={activeBurst} />}
-
-                    {showCenterDrop && (
-                      <button
-                        type="button"
-                        className="drop-slot drop-center"
-                        onClick={() => onDropClick('center')}
-                        aria-label="Letakkan di tengah meja"
-                      >
-                        <span>+</span>
-                      </button>
-                    )}
-
-                    {showLeftDrop && layout.leftDrop && (
-                      <button
-                        type="button"
-                        className="drop-slot drop-left"
-                        style={{
-                          left: `${layout.leftDrop.x + layout.leftDrop.w / 2}px`,
-                          top: `${layout.leftDrop.y + layout.leftDrop.h / 2}px`,
-                          width: `${layout.leftDrop.w}px`,
-                          height: `${layout.leftDrop.h}px`,
-                        }}
-                        onClick={() => onDropClick('left')}
-                        aria-label={`Letakkan di ujung kiri (${layout.leftDrop.pip})`}
-                      >
-                        <span>{layout.leftDrop.pip}</span>
-                      </button>
-                    )}
-
-                    {showRightDrop && layout.rightDrop && (
-                      <button
-                        type="button"
-                        className="drop-slot drop-right"
-                        style={{
-                          left: `${layout.rightDrop.x + layout.rightDrop.w / 2}px`,
-                          top: `${layout.rightDrop.y + layout.rightDrop.h / 2}px`,
-                          width: `${layout.rightDrop.w}px`,
-                          height: `${layout.rightDrop.h}px`,
-                        }}
-                        onClick={() => onDropClick('right')}
-                        aria-label={`Letakkan di ujung kanan (${layout.rightDrop.pip})`}
-                      >
-                        <span>{layout.rightDrop.pip}</span>
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Empty board subtle hint icon */}
-                  {chain.length === 0 && !showCenterDrop && (
-                    <div className="empty-board-mark" aria-hidden="true">
-                      {arena === 'warkop' ? '☕' : '🀱'}
+              {/* Domino Chain Field mounted outside .table-cloth overflow:hidden to prevent iOS Safari flicker */}
+              <div className="board-well" ref={boardWellRef}>
+                <div
+                  className="board-chain-origin"
+                  style={{
+                    transform: `scale(${chainTransform.scale}) translate(${-chainTransform.cx}px, ${-chainTransform.cy}px)`,
+                  }}
+                >
+                  {layout.items.map((item) => (
+                    <div
+                      key={item.node.id}
+                      className={`chain-node-pos ${item.node.id === lastPlayedTileId ? 'is-just-played' : ''}`}
+                      style={{
+                        left: `${item.x + item.w / 2}px`,
+                        top: `${item.y + item.h / 2}px`,
+                        width: `${item.w}px`,
+                        height: `${item.h}px`,
+                      }}
+                    >
+                      <DominoTile2D
+                        a={item.first}
+                        b={item.second}
+                        orient={item.orientation}
+                        isLast={item.node.id === lastPlayedTileId}
+                        className="chain-tile"
+                      />
                     </div>
+                  ))}
+
+                  {/* Tarkam-style comic impact burst (ring + dust + stars!) */}
+                  {activeBurst && <ImpactBurst burst={activeBurst} />}
+
+                  {showCenterDrop && (
+                    <button
+                      type="button"
+                      className="drop-slot drop-center"
+                      onClick={() => onDropClick('center')}
+                      aria-label="Letakkan di tengah meja"
+                    >
+                      <span>+</span>
+                    </button>
+                  )}
+
+                  {showLeftDrop && layout.leftDrop && (
+                    <button
+                      type="button"
+                      className="drop-slot drop-left"
+                      style={{
+                        left: `${layout.leftDrop.x + layout.leftDrop.w / 2}px`,
+                        top: `${layout.leftDrop.y + layout.leftDrop.h / 2}px`,
+                        width: `${layout.leftDrop.w}px`,
+                        height: `${layout.leftDrop.h}px`,
+                      }}
+                      onClick={() => onDropClick('left')}
+                      aria-label={`Letakkan di ujung kiri (${layout.leftDrop.pip})`}
+                    >
+                      <span>{layout.leftDrop.pip}</span>
+                    </button>
+                  )}
+
+                  {showRightDrop && layout.rightDrop && (
+                    <button
+                      type="button"
+                      className="drop-slot drop-right"
+                      style={{
+                        left: `${layout.rightDrop.x + layout.rightDrop.w / 2}px`,
+                        top: `${layout.rightDrop.y + layout.rightDrop.h / 2}px`,
+                        width: `${layout.rightDrop.w}px`,
+                        height: `${layout.rightDrop.h}px`,
+                      }}
+                      onClick={() => onDropClick('right')}
+                      aria-label={`Letakkan di ujung kanan (${layout.rightDrop.pip})`}
+                    >
+                      <span>{layout.rightDrop.pip}</span>
+                    </button>
                   )}
                 </div>
+
+                {/* Empty board subtle hint icon */}
+                {chain.length === 0 && !showCenterDrop && (
+                  <div className="empty-board-mark" aria-hidden="true">
+                    {arena === 'warkop' ? '☕' : '🀱'}
+                  </div>
+                )}
               </div>
             </div>
             {/* 3D standing opponent domino rows mounted directly on the tabletop plane! */}
@@ -464,29 +604,47 @@ export function Stage25D({
       {/* ===== Tarkam-Style Bold Comic Callout Banner ===== */}
       {callout && <ComicCallout callout={callout} />}
 
-      {/* ===== Layer 3: Foreground Carved-Teak Player Hand Rack ===== */}
+      {/* ===== Layer 3: Foreground Player Hand (Tap, Drag-to-Reorder, or Drag-Up-to-Play) ===== */}
       <div
         className={`hand-rack-zone ${isTopView ? 'is-compact' : ''}`}
         onPointerDown={(e) => e.stopPropagation()}
       >
         <div className="hand-rack-tray">
           <div className="hand-tiles-row">
-            {myHand.map((tile) => {
+            {myHand.map((tile, index) => {
               const legal = isHumanTurn && legalTileIds.has(tile.id);
               const selected = selectedTileId === tile.id;
               const dimmed = isHumanTurn && !legal;
+              const isDragging = handDrag?.tileId === tile.id;
+              const dragStyle: CSSProperties | undefined = isDragging
+                ? {
+                    transform: `translate3d(${handDrag.dx}px, ${handDrag.dy}px, 0) scale(${handDrag.readyToPlay ? 1.12 : 1.07}) rotate(${Math.max(-8, Math.min(8, handDrag.dx * 0.05))}deg)`,
+                  }
+                : undefined;
               return (
-                <DominoTile2D
+                <div
                   key={tile.id}
-                  a={tile.a}
-                  b={tile.b}
-                  orient="vertical"
-                  playable={legal}
-                  selected={selected}
-                  dimmed={dimmed}
-                  className="hand-tile"
-                  onClick={() => onTileClick(tile)}
-                />
+                  className={`hand-drag-slot ${isDragging ? 'is-dragging' : ''} ${isDragging && handDrag.readyToPlay ? 'is-drag-play-ready' : ''}`}
+                  style={dragStyle}
+                  onPointerDown={(e) => handleHandPointerDown(e, tile, index, legal)}
+                  onPointerMove={handleHandPointerMove}
+                  onPointerUp={handleHandPointerUp}
+                  onPointerCancel={handleHandPointerUp}
+                >
+                  <DominoTile2D
+                    a={tile.a}
+                    b={tile.b}
+                    orient="vertical"
+                    playable={legal}
+                    selected={selected}
+                    dimmed={dimmed}
+                    className="hand-tile"
+                    onClick={() => {
+                      if (suppressClickRef.current) return;
+                      onTileClick(tile);
+                    }}
+                  />
+                </div>
               );
             })}
           </div>

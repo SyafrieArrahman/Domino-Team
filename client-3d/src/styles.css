@@ -172,27 +172,27 @@ body,
   box-shadow: 0 0 10px rgba(255, 224, 140, 0.72);
 }
 
-/* Micro impact shake on tile drop / Banting */
-.stage25d.shake-light .stage-world {
-  animation: table-bump-light 0.22s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+/* Micro impact shake on tile drop / Banting (pure translate on table-wood-rim — Safari-safe, zero layer flicker!) */
+.stage25d.shake-light .table-wood-rim {
+  animation: table-bump-light 0.2s cubic-bezier(0.36, 0.07, 0.19, 0.97);
 }
-.stage25d.shake-heavy .stage-world {
-  animation: table-bump-heavy 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+.stage25d.shake-heavy .table-wood-rim {
+  animation: table-bump-heavy 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97);
 }
 
 @keyframes table-bump-light {
   0%, 100% { transform: translate3d(0, 0, 0); }
-  30% { transform: translate3d(0, 3px, 0); }
-  65% { transform: translate3d(0, -1px, 0); }
+  35% { transform: translate3d(0, 4px, 0); }
+  70% { transform: translate3d(0, -1px, 0); }
 }
 
 @keyframes table-bump-heavy {
-  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
-  12% { transform: translate3d(-5px, 6px, 0) rotate(-0.5deg); }
-  26% { transform: translate3d(5px, -4px, 0) rotate(0.45deg); }
-  42% { transform: translate3d(-3px, 4px, 0) rotate(-0.3deg); }
-  62% { transform: translate3d(3px, -2px, 0) rotate(0.2deg); }
-  82% { transform: translate3d(-1px, 1px, 0); }
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  14% { transform: translate3d(-5px, 6px, 0); }
+  30% { transform: translate3d(5px, -4px, 0); }
+  48% { transform: translate3d(-3px, 4px, 0); }
+  66% { transform: translate3d(2px, -2px, 0); }
+  84% { transform: translate3d(-1px, 1px, 0); }
 }
 
 .stage-world {
@@ -767,6 +767,10 @@ body,
   display: flex;
   align-items: center;
   justify-content: center;
+  transform: translateZ(3px);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  pointer-events: none;
 }
 
 .board-chain-origin {
@@ -774,7 +778,9 @@ body,
   width: 0;
   height: 0;
   transform-origin: center center;
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  pointer-events: auto;
 }
 
 .chain-node-pos {
@@ -783,15 +789,17 @@ body,
   display: flex;
   align-items: center;
   justify-content: center;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
 }
 
 .chain-node-pos.is-just-played .chain-tile {
-  animation: tile-land 0.34s cubic-bezier(0.22, 1.38, 0.36, 1);
+  animation: tile-land 0.28s cubic-bezier(0.22, 1.38, 0.36, 1);
 }
 
 @keyframes tile-land {
-  0% { transform: scale(1.45) translateY(-10px); opacity: 0.7; }
-  65% { transform: scale(0.96); opacity: 1; }
+  0% { transform: scale(1.32) translateY(-8px); }
+  65% { transform: scale(0.96); }
   100% { transform: scale(1); }
 }
 
@@ -1027,6 +1035,30 @@ button.tile2d {
   gap: clamp(4px, 0.9vw, 8px);
 }
 
+.hand-drag-slot {
+  position: relative;
+  z-index: 2;
+  touch-action: none;
+  cursor: grab;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.hand-drag-slot.is-dragging {
+  z-index: 50;
+  cursor: grabbing;
+  transition: none;
+}
+
+.hand-drag-slot.is-dragging .hand-tile {
+  box-shadow: 0 18px 34px rgba(0, 0, 0, 0.56), 0 0 0 2px rgba(255, 233, 166, 0.65);
+}
+
+.hand-drag-slot.is-drag-play-ready .hand-tile {
+  border-color: #ffe366 !important;
+  box-shadow: 0 22px 38px rgba(0, 0, 0, 0.56), 0 0 0 3px #ffe366, 0 0 24px rgba(255, 214, 78, 0.8) !important;
+}
+
 .hand-tile {
   position: relative;
   z-index: 2;
@@ -1035,7 +1067,7 @@ button.tile2d {
   padding: 4px;
   border-radius: 9px;
   border-top: 3px solid #fffdf5;
-  touch-action: manipulation;
+  touch-action: none;
   box-shadow: 0 4px 0 #a3926b, 0 8px 16px rgba(0, 0, 0, 0.48);
 }
 
@@ -1048,7 +1080,7 @@ button.tile2d {
   border-top-color: #fffef6;
   transform: translateY(-4px);
   box-shadow: 0 4px 0 #8f6f1f, 0 0 0 2px rgba(255, 233, 166, 0.6), 0 9px 16px rgba(0, 0, 0, 0.5);
-  cursor: pointer;
+  cursor: grab;
 }
 
 .hand-tile.is-playable:hover,
@@ -1064,8 +1096,9 @@ button.tile2d {
 }
 
 .hand-tile.is-dimmed {
-  opacity: 0.48;
-  cursor: default;
+  filter: brightness(0.76) saturate(0.84);
+  opacity: 0.96;
+  cursor: grab;
 }
 
 /* ===================================================
@@ -1680,7 +1713,10 @@ button.tile2d {
     transform: perspective(760px) rotateX(45deg) rotateY(calc(var(--look-x, 0) * -8.5deg));
   }
   .board-well {
-    inset: 12% 16% 36%;
+    inset: 14% 12% 32%;
+  }
+  .stage25d.mode-top .board-well {
+    inset: 18px 22px;
   }
   /* Back edge sits at ~373px above wrap bottom -> tuck Kakek Darmo flush behind far rail */
   .char-seat-2 {
@@ -1778,9 +1814,9 @@ button.tile2d {
   .table-cloth {
     border-radius: 13px;
   }
-  /* Keep active domino chain & drop slots centered inside the visible portrait safe zone */
+  /* Keep active domino chain & drop slots large and centered inside the visible portrait safe zone */
   .board-well {
-    inset: 10% 24% 40%;
+    inset: 14% 20% 34%;
   }
   .stage25d.mode-top .board-well {
     inset: 14px 12px;

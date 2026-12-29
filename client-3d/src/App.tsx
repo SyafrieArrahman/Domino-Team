@@ -322,6 +322,34 @@ export function App() {
     });
   };
 
+  const handleReorderHand = useCallback((fromIndex: number, toIndex: number) => {
+    setGameState((prev) => {
+      const hand = prev.round.hands[0];
+      if (!hand || fromIndex === toIndex || fromIndex < 0 || toIndex < 0 || fromIndex >= hand.length || toIndex >= hand.length) {
+        return prev;
+      }
+      const next = cloneState(prev);
+      const list = next.round.hands[0];
+      const [moved] = list.splice(fromIndex, 1);
+      list.splice(toIndex, 0, moved);
+      return next;
+    });
+  }, []);
+
+  const handleDragPlay = useCallback(
+    (tile: DominoTile, preferSide: 'left' | 'right') => {
+      if (!isHumanTurn) return;
+      const moves = legalMoves.filter((m) => m.tile.id === tile.id);
+      if (moves.length === 0) return;
+      const chosen =
+        moves.find((m) => m.side === preferSide) ||
+        moves.find((m) => m.side === 'center') ||
+        moves[0];
+      performPlay(0, tile.id, chosen.side, slamMode);
+    },
+    [isHumanTurn, legalMoves, performPlay, slamMode]
+  );
+
   const handleQuickChat = (text: string) => {
     SoundFX.playClick();
     showBubble(0, text);
@@ -388,6 +416,8 @@ export function App() {
         callout={callout}
         onTileClick={handleTileClick}
         onDropClick={handleDropClick}
+        onReorderHand={handleReorderHand}
+        onDragPlay={handleDragPlay}
       />
 
       <GameHud
