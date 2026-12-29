@@ -363,7 +363,19 @@ body,
   background: linear-gradient(90deg, #271306 0%, #5a3013 42%, #3a1d09 100%);
   border: 1px solid rgba(154, 102, 48, 0.38);
   border-top: none;
-  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 8px 14px rgba(0, 0, 0, 0.72);
+}
+
+.table-leg::after {
+  content: '';
+  position: absolute;
+  left: -10px;
+  right: -10px;
+  bottom: -6px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.32) 55%, transparent 80%);
+  filter: blur(2px);
 }
 
 .table-leg-left { left: 6%; }
@@ -371,13 +383,13 @@ body,
 
 .table-floor-shadow {
   position: absolute;
-  left: -4%;
-  right: -4%;
-  bottom: -34px;
-  height: 54px;
+  left: -6%;
+  right: -6%;
+  bottom: -36px;
+  height: 58px;
   border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.32) 52%, transparent 80%);
-  filter: blur(10px);
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.36) 54%, transparent 82%);
+  filter: blur(11px);
   pointer-events: none;
   z-index: 0;
 }
@@ -1424,24 +1436,24 @@ button.tile2d {
     transform: translateY(-10px);
   }
   .char-seat-2 {
-    bottom: calc(100% - 48px);
+    bottom: calc(100% - 40px);
   }
   .char-seat-2 .char-sprite {
-    height: clamp(188px, 28vh, 212px);
+    height: clamp(162px, 24.5vh, 184px);
   }
   .char-seat-1 {
-    top: -1%;
+    top: -14%;
     left: auto;
-    right: calc(100% - 22px);
+    right: calc(100% - 28px);
   }
   .char-seat-3 {
-    top: -1%;
+    top: -14%;
     right: auto;
-    left: calc(100% - 22px);
+    left: calc(100% - 28px);
   }
   .char-seat-1 .char-sprite,
   .char-seat-3 .char-sprite {
-    height: clamp(310px, 49vh, 376px);
+    height: clamp(360px, 55vh, 430px);
   }
   .opp-fan-top {
     left: 50%;
@@ -1450,18 +1462,18 @@ button.tile2d {
     transform: translateX(-50%);
   }
   .opp-fan-left {
-    left: -40px;
+    left: -38px;
     right: auto;
-    top: 44%;
+    top: 40%;
     bottom: auto;
-    transform: translateY(-50%) rotate(79deg) scale(0.86);
+    transform: translateY(-50%) rotate(79deg) scale(0.88);
   }
   .opp-fan-right {
-    right: -40px;
+    right: -38px;
     left: auto;
-    top: 44%;
+    top: 40%;
     bottom: auto;
-    transform: translateY(-50%) rotate(-79deg) scale(0.86);
+    transform: translateY(-50%) rotate(-79deg) scale(0.88);
   }
   .partner-pill {
     top: 56px;
@@ -1495,7 +1507,7 @@ button.tile2d {
     padding-bottom: clamp(216px, 27vh, 240px);
   }
   .table-perspective-wrap {
-    width: 58vw;
+    width: 56vw;
     height: clamp(248px, 33vh, 294px);
   }
   .stage25d.mode-top .table-perspective-wrap {
@@ -1509,26 +1521,27 @@ button.tile2d {
   .table-cloth {
     border-radius: 12px;
   }
+  /* Further back across the table: slightly smaller head for real depth! */
   .char-seat-2 {
-    bottom: calc(100% - 44px);
+    bottom: calc(100% - 36px);
   }
   .char-seat-2 .char-sprite {
-    height: clamp(162px, 21vh, 192px);
+    height: clamp(134px, 17.5vh, 154px);
   }
-  /* Full-body seated Nisa & Rudi tucked naturally behind LEFT & RIGHT wooden rails */
+  /* Closer to camera on the sides: bigger heads + wooden stools grounded near table front legs! */
   .char-seat-1 {
-    top: 12%;
+    top: -4%;
     left: auto;
-    right: calc(100% - 18px);
+    right: calc(100% - 26px);
   }
   .char-seat-3 {
-    top: 12%;
+    top: -4%;
     right: auto;
-    left: calc(100% - 18px);
+    left: calc(100% - 26px);
   }
   .char-seat-1 .char-sprite,
   .char-seat-3 .char-sprite {
-    height: clamp(188px, 25vh, 216px);
+    height: clamp(264px, 34vh, 304px);
   }
   .board-well {
     inset: 10px 8px;
@@ -1536,12 +1549,12 @@ button.tile2d {
   .prop-klepon {
     left: 4px;
     bottom: 4px;
-    width: 42px;
+    width: 40px;
   }
   .prop-kopi {
     right: 4px;
     bottom: 4px;
-    width: 40px;
+    width: 38px;
   }
   .opp-fan-tile {
     width: 12px !important;
@@ -1549,23 +1562,23 @@ button.tile2d {
   }
   .opp-fan-top {
     left: 50%;
-    top: -18px;
+    top: -16px;
     bottom: auto;
-    transform: translateX(-50%) scale(0.88);
+    transform: translateX(-50%) scale(0.84);
   }
   .opp-fan-left {
-    left: -44px;
+    left: -40px;
     right: auto;
-    top: 46%;
+    top: 41%;
     bottom: auto;
-    transform: translateY(-50%) rotate(80deg) scale(0.72);
+    transform: translateY(-50%) rotate(80deg) scale(0.74);
   }
   .opp-fan-right {
-    right: -44px;
+    right: -40px;
     left: auto;
-    top: 46%;
+    top: 41%;
     bottom: auto;
-    transform: translateY(-50%) rotate(-80deg) scale(0.72);
+    transform: translateY(-50%) rotate(-80deg) scale(0.74);
   }
   .bottom-controls-cluster {
     bottom: calc(clamp(122px, 29vw, 138px) + env(safe-area-inset-bottom));
@@ -1590,13 +1603,13 @@ button.tile2d {
 /* Grounded oval contact shadow beneath real wooden stools & shoes */
 .side-chair-shadow {
   position: absolute;
-  bottom: -4px;
-  left: 6%;
-  right: 6%;
-  height: 22px;
+  bottom: -6px;
+  left: -4%;
+  right: -4%;
+  height: 30px;
   border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.58) 0%, rgba(0, 0, 0, 0.24) 55%, transparent 82%);
-  filter: blur(5px);
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.84) 0%, rgba(0, 0, 0, 0.52) 42%, rgba(0, 0, 0, 0.16) 72%, transparent 90%);
+  filter: blur(4px);
   z-index: -1;
   pointer-events: none;
 }
