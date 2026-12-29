@@ -18,9 +18,9 @@ const AI_REPLIES = [
 function getInitialArena(): ArenaId {
   try {
     const param = new URLSearchParams(window.location.search).get('arena');
-    if (param === 'teras_siang' || param === 'warkop' || param === 'teras' || param === 'magenta') return param;
+    if (param === 'teras_siang' || param === 'saung_sawah' || param === 'warkop' || param === 'teras' || param === 'magenta') return param;
     const saved = localStorage.getItem('domino_arena_v3');
-    if (saved === 'teras_siang' || saved === 'warkop' || saved === 'teras' || saved === 'magenta') return saved;
+    if (saved === 'teras_siang' || saved === 'saung_sawah' || saved === 'warkop' || saved === 'teras' || saved === 'magenta') return saved;
     return 'teras_siang';
   } catch {
     return 'teras_siang';

@@ -227,3 +227,16 @@ export function IconDominoMark(props: IconProps) {
     </Svg>
   );
 }
+
+export function IconLeaf(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path
+        d="M5 19c0-8 5.5-14 14-14 0 8.5-6 14-14 14z"
+        fill="currentColor"
+        fillOpacity="0.2"
+      />
+      <path d="M5 19c3.5-3.5 7-7 11-11" />
+    </Svg>
+  );
+}

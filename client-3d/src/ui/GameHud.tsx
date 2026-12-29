@@ -6,6 +6,7 @@ import {
   IconCup,
   IconEye,
   IconGear,
+  IconLeaf,
   IconMoon,
   IconRefresh,
   IconSlam,
@@ -164,6 +165,16 @@ export function GameHud({
                   <span>Teras Siang</span>
                 </button>
                 <button
+                  className={arena === 'saung_sawah' ? 'active' : ''}
+                  onClick={() => {
+                    onSetArena('saung_sawah');
+                    setMenuOpen(false);
+                  }}
+                >
+                  <IconLeaf size={14} />
+                  <span>Saung Sawah</span>
+                </button>
+                <button
                   className={arena === 'teras' ? 'active' : ''}
                   onClick={() => {
                     onSetArena('teras');
@@ -184,14 +195,14 @@ export function GameHud({
                   <span>Warkop</span>
                 </button>
                 <button
-                  className={arena === 'magenta' ? 'active' : ''}
+                  className={`full-span ${arena === 'magenta' ? 'active' : ''}`}
                   onClick={() => {
                     onSetArena('magenta');
                     setMenuOpen(false);
                   }}
                 >
                   <IconSwatch size={14} />
-                  <span>Polos</span>
+                  <span>Polos (Panduan Magenta)</span>
                 </button>
               </div>
             </div>
