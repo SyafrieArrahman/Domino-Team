@@ -118,11 +118,20 @@ export function Stage25D({
     return () => window.clearTimeout(t);
   }, [slamPulse, slamIsHeavy]);
 
-  // Subtle pointer parallax on wide desktop pointers
+  const [look, setLook] = useState({ x: 0, y: 0 });
+  const [isDraggingLook, setIsDraggingLook] = useState(false);
+  const dragRef = useRef<{ active: boolean; startX: number; pointerId: number | null }>({
+    active: false,
+    startX: 0,
+    pointerId: null,
+  });
+
+  // Subtle passive pointer look on wide desktop pointers (when not actively dragging)
   useEffect(() => {
     const fine = window.matchMedia?.('(pointer: fine)').matches;
     if (!fine) return;
     const onMove = (e: PointerEvent) => {
+      if (dragRef.current.active) return;
       const nx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
       const ny = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
       setParallax({ x: nx, y: ny });
@@ -130,6 +139,35 @@ export function Stage25D({
     window.addEventListener('pointermove', onMove, { passive: true });
     return () => window.removeEventListener('pointermove', onMove);
   }, []);
+
+  const handleStagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (isTopView) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('button, .hand-rack-tray, .wood-popover')) return;
+    dragRef.current = { active: true, startX: e.clientX, pointerId: e.pointerId };
+    setIsDraggingLook(true);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore pointer capture issues
+    }
+  };
+
+  const handleStagePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragRef.current.active || dragRef.current.pointerId !== e.pointerId) return;
+    const span = Math.max(140, Math.min(280, window.innerWidth * 0.45));
+    const dx = e.clientX - dragRef.current.startX;
+    // Dragging finger RIGHT peeks LEFT toward Nisa (negative lookX turns head left); drag LEFT peeks RIGHT toward Rudi
+    const clamped = Math.max(-1, Math.min(1, -dx / span));
+    setLook({ x: clamped, y: 0 });
+  };
+
+  const handleStagePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragRef.current.active || dragRef.current.pointerId !== e.pointerId) return;
+    dragRef.current = { active: false, startX: 0, pointerId: null };
+    setIsDraggingLook(false);
+    setLook({ x: 0, y: 0 });
+  };
 
   // Canonical domino layout from shared JS core
   const layout = useMemo(() => {
@@ -186,6 +224,7 @@ export function Stage25D({
   }, [layout, showLeftDrop, showRightDrop, wellSize, cameraMode]);
 
   const isTopView = cameraMode === 'top';
+  const isMagenta = arena === 'magenta';
   const activeSeat = isPlaying ? activeTurnVisual : -1;
 
   const charClass = (seat: number) =>
@@ -196,22 +235,37 @@ export function Stage25D({
       `anim-${animStates[seat] || 'idle'}`,
     ].join(' ');
 
-  const bgParallaxStyle: CSSProperties = isTopView
-    ? {}
-    : {
-        transform: `scale(1.04) translate3d(${(-parallax.x * 10).toFixed(1)}px, ${(-parallax.y * 5).toFixed(1)}px, 0)`,
-      };
+  // Combine drag head-turn (±1) with subtle desktop pointer look (±0.32)
+  const effectiveLookX = isTopView ? 0 : isDraggingLook ? look.x : look.x + parallax.x * 0.28;
+  const stageLookVars = {
+    ['--look-x' as string]: effectiveLookX.toFixed(3),
+    ['--look-y' as string]: (isTopView ? 0 : parallax.y * 0.2).toFixed(3),
+  } as CSSProperties;
+
+  const bgParallaxStyle: CSSProperties =
+    isTopView || isMagenta
+      ? {}
+      : {
+          transform: `scale(1.08) translate3d(${(-effectiveLookX * 26).toFixed(1)}px, ${(-parallax.y * 6).toFixed(1)}px, 0)`,
+        };
 
   const stageShakeClass = shaking === 'heavy' ? 'shake-heavy' : shaking === 'light' ? 'shake-light' : '';
 
   return (
-    <div className={`stage25d arena-${arena} ${isTopView ? 'mode-top' : 'mode-pov'} ${stageShakeClass}`}>
-      {/* ===== Layer 0: Unified Illustrated Arena Backdrop + Ambient Motes ===== */}
+    <div
+      className={`stage25d arena-${arena} ${isTopView ? 'mode-top' : 'mode-pov'} ${isDraggingLook ? 'is-looking' : ''} ${stageShakeClass}`}
+      style={stageLookVars}
+      onPointerDown={handleStagePointerDown}
+      onPointerMove={handleStagePointerMove}
+      onPointerUp={handleStagePointerUp}
+      onPointerCancel={handleStagePointerUp}
+    >
+      {/* ===== Layer 0: Arena Backdrop (solid pure #FF00FF in Magenta Guide mode!) ===== */}
       <div className="stage-bg" style={bgParallaxStyle} aria-hidden="true" />
-      <div className="stage-lighting-vignette" aria-hidden="true" />
-      <AmbientMotes />
+      {!isMagenta && <div className="stage-lighting-vignette" aria-hidden="true" />}
+      {!isMagenta && <AmbientMotes />}
 
-      {/* ===== Layer 1 & 2: 2.5D Perspective Table with Characters Seated Around It ===== */}
+      {/* ===== Layer 1 & 2: Steep First-Person 2.5D Table with Head-Turn Parallax ===== */}
       <div className="stage-world">
         <div className="table-perspective-wrap">
           {/* Seat 2: Kakek Darmo (across, behind far table edge) */}

@@ -120,7 +120,16 @@ export function GameHud({
           <div className="wood-popover menu-popover">
             <div className="menu-group">
               <small>Pilih Arena</small>
-              <div className="menu-cam-row two-col">
+              <div className="menu-cam-row">
+                <button
+                  className={arena === 'magenta' ? 'active' : ''}
+                  onClick={() => {
+                    onSetArena('magenta');
+                    setMenuOpen(false);
+                  }}
+                >
+                  🟪 Polos
+                </button>
                 <button
                   className={arena === 'teras' ? 'active' : ''}
                   onClick={() => {
@@ -128,7 +137,7 @@ export function GameHud({
                     setMenuOpen(false);
                   }}
                 >
-                  🏡 Teras RT
+                  🏡 Teras
                 </button>
                 <button
                   className={arena === 'warkop' ? 'active' : ''}

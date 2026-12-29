@@ -38,19 +38,44 @@ body,
   inset: 0;
   overflow: hidden;
   background: #132128;
+  --look-x: 0;
+  --look-y: 0;
+}
+
+.stage25d.mode-pov {
+  touch-action: none;
+  cursor: grab;
+}
+
+.stage25d.mode-pov.is-looking {
+  cursor: grabbing;
+}
+
+.stage25d.arena-magenta {
+  background: #ff00ff;
 }
 
 .stage-bg {
   position: absolute;
-  inset: -14px;
+  inset: -18px;
   z-index: 0;
   background-color: #132128;
   background-position: center 48%;
   background-size: cover;
   background-repeat: no-repeat;
-  transform: scale(1.04);
-  transition: filter 0.35s ease, transform 0.2s ease-out;
+  transform: scale(1.06);
+  transition: filter 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
+}
+
+.stage25d.is-looking .stage-bg {
+  transition: filter 0.35s ease;
+}
+
+.stage25d.arena-magenta .stage-bg {
+  background: #ff00ff !important;
+  background-image: none !important;
+  transform: none !important;
 }
 
 .stage25d.arena-teras .stage-bg {
@@ -324,12 +349,20 @@ body,
  * =================================================== */
 .table-perspective-wrap {
   position: relative;
-  width: min(68vw, 700px);
-  height: clamp(248px, 38vh, 300px);
+  width: min(74vw, 800px);
+  height: clamp(310px, 47vh, 390px);
   z-index: 4;
   pointer-events: auto;
   isolation: isolate;
-  transition: width 0.35s ease, height 0.35s ease, transform 0.35s ease;
+  transform: translate3d(calc(var(--look-x, 0) * -44px), 0, 0);
+  transition: width 0.35s ease, height 0.35s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.stage25d.is-looking .table-perspective-wrap,
+.stage25d.is-looking .table-slab,
+.stage25d.is-looking .char-slot {
+  transition: none !important;
 }
 
 .stage25d.mode-top .table-perspective-wrap {
@@ -400,8 +433,8 @@ body,
   height: 100%;
   z-index: 3;
   transform-origin: center bottom;
-  transform: perspective(960px) rotateX(18deg);
-  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: perspective(620px) rotateX(40deg) rotateY(calc(var(--look-x, 0) * -6deg));
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .stage25d.mode-top .table-slab {
@@ -1424,56 +1457,62 @@ button.tile2d {
  * ================================ */
 @media (min-width: 900px) {
   .stage-world {
-    padding-bottom: 196px;
+    padding-bottom: 186px;
   }
   .table-perspective-wrap {
-    width: min(62vw, 680px);
-    height: clamp(246px, 37.5vh, 294px);
+    width: min(74vw, 820px);
+    height: clamp(320px, 49vh, 396px);
   }
   .stage25d.mode-top .table-perspective-wrap {
     width: min(94vw, 940px);
     height: clamp(320px, 56vh, 450px);
     transform: translateY(-10px);
   }
+  .table-slab {
+    transform: perspective(600px) rotateX(40deg) rotateY(calc(var(--look-x, 0) * -6deg));
+  }
+  /* Back edge of steep trapezoid sits behind far rail -> tuck Kakek Darmo flush with ZERO gap! */
   .char-seat-2 {
-    bottom: calc(100% - 40px);
+    bottom: calc(59% - 26px);
+    transform: translateX(calc(-50% + var(--look-x, 0) * 18px));
   }
   .char-seat-2 .char-sprite {
-    height: clamp(162px, 24.5vh, 184px);
+    height: clamp(164px, 24vh, 186px);
   }
+  /* Side edges taper inward sharply at mid-height -> tuck Nisa & Rudi snug against angled rails! */
   .char-seat-1 {
-    top: -14%;
+    top: 4%;
     left: auto;
-    right: calc(100% - 28px);
+    right: calc(84% - 22px);
   }
   .char-seat-3 {
-    top: -14%;
+    top: 4%;
     right: auto;
-    left: calc(100% - 28px);
+    left: calc(84% - 22px);
   }
   .char-seat-1 .char-sprite,
   .char-seat-3 .char-sprite {
-    height: clamp(360px, 55vh, 430px);
+    height: clamp(340px, 52vh, 412px);
   }
   .opp-fan-top {
     left: 50%;
-    top: -16px;
+    top: 37%;
     bottom: auto;
-    transform: translateX(-50%);
+    transform: translateX(calc(-50% + var(--look-x, 0) * 12px)) scale(0.92);
   }
   .opp-fan-left {
-    left: -38px;
+    left: 7%;
     right: auto;
-    top: 40%;
+    top: 48%;
     bottom: auto;
-    transform: translateY(-50%) rotate(79deg) scale(0.88);
+    transform: translateY(-50%) rotate(74deg) scale(0.88);
   }
   .opp-fan-right {
-    right: -38px;
+    right: 7%;
     left: auto;
-    top: 40%;
+    top: 48%;
     bottom: auto;
-    transform: translateY(-50%) rotate(-79deg) scale(0.88);
+    transform: translateY(-50%) rotate(-74deg) scale(0.88);
   }
   .partner-pill {
     top: 56px;
@@ -1504,15 +1543,18 @@ button.tile2d {
 
 @media (max-aspect-ratio: 1/1) {
   .stage-world {
-    padding-bottom: clamp(216px, 27vh, 240px);
+    padding-bottom: clamp(210px, 26.5vh, 232px);
   }
   .table-perspective-wrap {
-    width: 56vw;
-    height: clamp(248px, 33vh, 294px);
+    width: 82vw;
+    height: clamp(285px, 39vh, 336px);
   }
   .stage25d.mode-top .table-perspective-wrap {
     width: 96vw;
     height: clamp(320px, 49vh, 430px);
+  }
+  .table-slab {
+    transform: perspective(500px) rotateX(38deg) rotateY(calc(var(--look-x, 0) * -5.5deg));
   }
   .table-wood-rim {
     padding: 8px;
@@ -1521,40 +1563,41 @@ button.tile2d {
   .table-cloth {
     border-radius: 12px;
   }
-  /* Further back across the table: slightly smaller head for real depth! */
+  /* Back edge of steep trapezoid sits behind far rail -> tuck Kakek Darmo flush with ZERO gap! */
   .char-seat-2 {
-    bottom: calc(100% - 36px);
+    bottom: calc(56% - 24px);
+    transform: translateX(calc(-50% + var(--look-x, 0) * 14px));
   }
   .char-seat-2 .char-sprite {
     height: clamp(134px, 17.5vh, 154px);
   }
-  /* Closer to camera on the sides: bigger heads + wooden stools grounded near table front legs! */
+  /* Closer side players tucked snug against angled trapezoid left/right rails! */
   .char-seat-1 {
-    top: -4%;
+    top: 8%;
     left: auto;
-    right: calc(100% - 26px);
+    right: calc(82% - 24px);
   }
   .char-seat-3 {
-    top: -4%;
+    top: 8%;
     right: auto;
-    left: calc(100% - 26px);
+    left: calc(82% - 24px);
   }
   .char-seat-1 .char-sprite,
   .char-seat-3 .char-sprite {
-    height: clamp(264px, 34vh, 304px);
+    height: clamp(256px, 32vh, 294px);
   }
   .board-well {
-    inset: 10px 8px;
+    inset: 14px 12px;
   }
   .prop-klepon {
-    left: 4px;
-    bottom: 4px;
-    width: 40px;
+    left: 6px;
+    bottom: 6px;
+    width: 44px;
   }
   .prop-kopi {
-    right: 4px;
-    bottom: 4px;
-    width: 38px;
+    right: 6px;
+    bottom: 6px;
+    width: 42px;
   }
   .opp-fan-tile {
     width: 12px !important;
@@ -1562,23 +1605,23 @@ button.tile2d {
   }
   .opp-fan-top {
     left: 50%;
-    top: -16px;
+    top: 40%;
     bottom: auto;
-    transform: translateX(-50%) scale(0.84);
+    transform: translateX(calc(-50% + var(--look-x, 0) * 10px)) scale(0.84);
   }
   .opp-fan-left {
-    left: -40px;
+    left: 3%;
     right: auto;
-    top: 41%;
+    top: 49%;
     bottom: auto;
-    transform: translateY(-50%) rotate(80deg) scale(0.74);
+    transform: translateY(-50%) rotate(74deg) scale(0.74);
   }
   .opp-fan-right {
-    right: -40px;
+    right: 3%;
     left: auto;
-    top: 41%;
+    top: 49%;
     bottom: auto;
-    transform: translateY(-50%) rotate(-80deg) scale(0.74);
+    transform: translateY(-50%) rotate(-74deg) scale(0.74);
   }
   .bottom-controls-cluster {
     bottom: calc(clamp(122px, 29vw, 138px) + env(safe-area-inset-bottom));
@@ -1587,6 +1630,14 @@ button.tile2d {
     width: clamp(44px, 12.1vw, 52px);
     height: clamp(82px, 22.8vw, 98px);
   }
+}
+
+/* Keep pure #FF00FF magenta guide crisp with no muddy outer dark drop-shadow halos */
+.stage25d.arena-magenta .char-sprite {
+  filter: none !important;
+}
+.stage25d.arena-magenta .char-turn-aura {
+  display: none !important;
 }
 
 @media (max-width: 380px) {

@@ -18,11 +18,12 @@ const AI_REPLIES = [
 function getInitialArena(): ArenaId {
   try {
     const param = new URLSearchParams(window.location.search).get('arena');
-    if (param === 'warkop' || param === 'teras') return param;
-    const saved = localStorage.getItem('domino_arena');
-    return saved === 'warkop' ? 'warkop' : 'teras';
+    if (param === 'warkop' || param === 'teras' || param === 'magenta') return param;
+    const saved = localStorage.getItem('domino_arena_v2');
+    if (saved === 'warkop' || saved === 'teras' || saved === 'magenta') return saved;
+    return 'magenta';
   } catch {
-    return 'teras';
+    return 'magenta';
   }
 }
 
@@ -265,7 +266,7 @@ export function App() {
     SoundFX.playClick();
     setArena(nextArena);
     try {
-      localStorage.setItem('domino_arena', nextArena);
+      localStorage.setItem('domino_arena_v2', nextArena);
     } catch {
       // ignore storage errors
     }

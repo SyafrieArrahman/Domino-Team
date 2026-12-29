@@ -102,6 +102,6 @@ export type AssetStatusMap = Record<string, 'checking' | 'loaded' | 'missing' | 
 
 export type CameraViewMode = 'pov' | 'top' | 'orbit';
 
-export type ArenaId = 'teras' | 'warkop';
+export type ArenaId = 'teras' | 'warkop' | 'magenta';
 
 export type CharacterAnimState = 'idle' | 'think' | 'play' | 'banting' | 'pass' | 'celebrate' | 'laugh';
