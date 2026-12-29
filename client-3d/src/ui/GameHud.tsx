@@ -62,8 +62,8 @@ export function GameHud({
   const isMyTurn = isPlaying && state.round.currentTurn === mySeat;
 
   const sideSeats = [
-    { seat: 1, name: state.teams.b.players[0], portrait: '/sprites/nisa.webp', cls: 'side-card-left' },
-    { seat: 3, name: state.teams.b.players[1], portrait: '/sprites/rudi.webp', cls: 'side-card-right' },
+    { seat: 1, name: state.teams.b.players[0], portrait: '/sprites/nisa_avatar.webp', cls: 'side-card-left' },
+    { seat: 3, name: state.teams.b.players[1], portrait: '/sprites/rudi_avatar.webp', cls: 'side-card-right' },
   ];
 
   const partnerName = state.teams.a.players[1];

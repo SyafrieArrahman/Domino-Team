@@ -221,21 +221,19 @@ export function Stage25D({
             <OpponentCardFan count={handCounts[2]} side="top" />
           </div>
 
-          {/* Seat 1: Nisa (seated along LEFT side edge, grounded on warm terrace stool accent) */}
+          {/* Seat 1: Nisa (seated full-body on wooden stool along LEFT edge) */}
           <div className={charClass(1)} aria-hidden="true">
             <span className="char-turn-aura" />
             <span className="side-chair-shadow" />
             <img src="/sprites/nisa.webp" alt="Nisa" className="char-sprite" draggable={false} />
-            <span className="side-chair-rail" />
             <OpponentCardFan count={handCounts[1]} side="left" />
           </div>
 
-          {/* Seat 3: Rudi (seated along RIGHT side edge, grounded on warm terrace stool accent) */}
+          {/* Seat 3: Rudi (seated full-body on wooden stool along RIGHT edge) */}
           <div className={charClass(3)} aria-hidden="true">
             <span className="char-turn-aura" />
             <span className="side-chair-shadow" />
             <img src="/sprites/rudi.webp" alt="Rudi" className="char-sprite" draggable={false} />
-            <span className="side-chair-rail" />
             <OpponentCardFan count={handCounts[3]} side="right" />
           </div>
 

@@ -181,9 +181,7 @@ body,
 
 .char-seat-1 .char-sprite,
 .char-seat-3 .char-sprite {
-  height: clamp(190px, 29.5vh, 236px);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 84%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 84%, transparent 100%);
+  height: clamp(240px, 38vh, 330px);
 }
 
 .char-turn-aura {
@@ -1393,30 +1391,30 @@ button.tile2d {
     height: clamp(188px, 28vh, 212px);
   }
   .char-seat-1 {
-    top: 6%;
+    top: -12%;
     left: auto;
     right: calc(100% - 14px);
   }
   .char-seat-3 {
-    top: 6%;
+    top: -12%;
     right: auto;
     left: calc(100% - 14px);
   }
   .char-seat-1 .char-sprite,
   .char-seat-3 .char-sprite {
-    height: clamp(202px, 32vh, 244px);
+    height: clamp(310px, 49vh, 376px);
   }
   .opp-fan-left {
     left: auto;
-    right: -36px;
-    bottom: 24px;
-    transform: rotate(78deg) scale(0.88);
+    right: -34px;
+    bottom: 51%;
+    transform: rotate(78deg) scale(0.86);
   }
   .opp-fan-right {
     right: auto;
-    left: -36px;
-    bottom: 24px;
-    transform: rotate(-78deg) scale(0.88);
+    left: -34px;
+    bottom: 51%;
+    transform: rotate(-78deg) scale(0.86);
   }
   .partner-pill {
     top: 56px;
@@ -1450,7 +1448,7 @@ button.tile2d {
     padding-bottom: clamp(216px, 27vh, 240px);
   }
   .table-perspective-wrap {
-    width: 63vw;
+    width: 58vw;
     height: clamp(248px, 33vh, 294px);
   }
   .stage25d.mode-top .table-perspective-wrap {
@@ -1470,20 +1468,20 @@ button.tile2d {
   .char-seat-2 .char-sprite {
     height: clamp(162px, 21vh, 192px);
   }
-  /* Seat Nisa & Rudi clearly on LEFT & RIGHT sides of the table (below Kakek Darmo!) */
+  /* Full-body seated Nisa & Rudi on wooden stools flanking LEFT & RIGHT sides */
   .char-seat-1 {
-    top: 14%;
+    top: 10%;
     left: auto;
-    right: calc(100% - 8px);
+    right: calc(100% - 14px);
   }
   .char-seat-3 {
-    top: 14%;
+    top: 10%;
     right: auto;
-    left: calc(100% - 8px);
+    left: calc(100% - 14px);
   }
   .char-seat-1 .char-sprite,
   .char-seat-3 .char-sprite {
-    height: clamp(120px, 15.5vh, 138px);
+    height: clamp(188px, 25vh, 216px);
   }
   .board-well {
     inset: 10px 8px;
@@ -1491,30 +1489,30 @@ button.tile2d {
   .prop-klepon {
     left: 4px;
     bottom: 4px;
-    width: 44px;
+    width: 42px;
   }
   .prop-kopi {
     right: 4px;
     bottom: 4px;
-    width: 42px;
+    width: 40px;
   }
   .opp-fan {
     bottom: 16px;
   }
   .opp-fan-tile {
-    width: 13px !important;
-    height: 24px !important;
+    width: 12px !important;
+    height: 22px !important;
   }
   .opp-fan-left {
     left: auto;
-    right: -52px;
-    bottom: 2px;
+    right: -48px;
+    bottom: 48%;
     transform: rotate(80deg) scale(0.7);
   }
   .opp-fan-right {
     right: auto;
-    left: -52px;
-    bottom: 2px;
+    left: -48px;
+    bottom: 48%;
     transform: rotate(-80deg) scale(0.7);
   }
   .bottom-controls-cluster {
@@ -1537,38 +1535,24 @@ button.tile2d {
  * Impact Bursts (Ring + Dust + Stars) & Comic Callouts
  * =================================================== */
 
-/* Subtle grounded wooden stool rail & soft terrace shadow behind side players */
+/* Grounded oval contact shadow beneath real wooden stools & shoes */
 .side-chair-shadow {
   position: absolute;
-  bottom: -6px;
-  left: 12%;
-  right: 12%;
-  height: 20px;
+  bottom: -4px;
+  left: 6%;
+  right: 6%;
+  height: 22px;
   border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.56) 0%, rgba(0, 0, 0, 0.2) 55%, transparent 80%);
-  filter: blur(6px);
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.58) 0%, rgba(0, 0, 0, 0.24) 55%, transparent 82%);
+  filter: blur(5px);
   z-index: -1;
   pointer-events: none;
 }
 
-.side-chair-rail {
-  position: absolute;
-  bottom: 2px;
-  left: 14%;
-  right: 14%;
-  height: 11px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #9a602c 0%, #5c3314 68%, #311907 100%);
-  border: 1.5px solid rgba(226, 174, 98, 0.58);
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.52);
-  pointer-events: none;
-  z-index: 4;
-}
-
 .char-seat-1 .char-sprite,
 .char-seat-3 .char-sprite {
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 88%, rgba(0, 0, 0, 0.85) 95%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 88%, rgba(0, 0, 0, 0.85) 95%, transparent 100%);
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
 /* Soft glowing floating golden dust motes */
