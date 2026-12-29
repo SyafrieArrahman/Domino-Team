@@ -418,12 +418,12 @@ body,
   width: 100% !important;
   height: 100% !important;
   border-radius: 5px !important;
-  border-top: 4px solid #e6dbc4 !important;
-  border-left: 1px solid rgba(255, 240, 210, 0.36) !important;
-  border-right: 1px solid rgba(18, 12, 24, 0.55) !important;
+  border-top: 4px solid #faf4e4 !important;
+  border-left: 1.5px solid #f7e39c !important;
+  border-right: 1.5px solid #b5801e !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 252, 240, 0.72),
-    0 2px 6px rgba(0, 0, 0, 0.45) !important;
+    0 2px 6px rgba(0, 0, 0, 0.42) !important;
 }
 
 /* Across seat (Kakek Darmo): neat horizontal row standing upright behind far edge */
@@ -845,24 +845,23 @@ body,
 }
 
 /* ===================================================
- * Crisp Colored-Pip Domino Tile (2.5D Beveled Look)
+ * Original Classic Ivory Domino Tile & Golden Back
  * =================================================== */
 .tile2d {
   appearance: none;
-  border: 2px solid rgba(242, 214, 162, 0.62);
-  border-radius: 8px;
-  background: linear-gradient(155deg, #2d2552 0%, #1d1736 62%, #130e26 100%);
-  box-shadow:
-    0 5px 10px rgba(0, 0, 0, 0.48),
-    inset 0 1px 0 rgba(255, 246, 220, 0.38),
-    inset 0 -3px 0 rgba(10, 8, 22, 0.72);
-  padding: 2px;
+  border: 1.5px solid #bfa97a;
+  border-radius: 7px;
+  background: linear-gradient(170deg, #faf4e4 0%, #f4ecd6 65%, #dfd2b5 100%);
+  box-shadow: 0 3px 0 #a3926b, 0 5px 10px rgba(0, 0, 0, 0.45);
+  padding: 3px;
   cursor: default;
-  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, filter 0.16s ease, border-color 0.16s ease;
+  user-select: none;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease, border-color 0.14s ease;
 }
 
 button.tile2d {
   cursor: pointer;
+  touch-action: manipulation;
 }
 
 .tile2d-face {
@@ -872,6 +871,7 @@ button.tile2d {
   align-items: center;
   justify-content: space-between;
   position: relative;
+  pointer-events: none;
 }
 
 .tile2d.orient-vertical .tile2d-face {
@@ -883,19 +883,18 @@ button.tile2d {
 }
 
 .tile2d-divider {
-  background: linear-gradient(90deg, rgba(242, 218, 170, 0.4), rgba(255, 236, 194, 0.92), rgba(242, 218, 170, 0.4));
-  border-radius: 99px;
-  flex-shrink: 0;
+  background: #8c7a55;
+  flex: none;
 }
 
 .tile2d.orient-vertical .tile2d-divider {
-  width: 78%;
-  height: 2px;
+  width: 100%;
+  height: 1.5px;
 }
 
 .tile2d.orient-horizontal .tile2d-divider {
-  width: 2px;
-  height: 78%;
+  width: 1.5px;
+  height: 100%;
 }
 
 .tile2d-half {
@@ -906,57 +905,83 @@ button.tile2d {
   grid-template-columns: repeat(3, 1fr);
   grid-template-rows: repeat(3, 1fr);
   place-items: center;
-  padding: 12%;
+  padding: 2px;
 }
 
 .tile2d-pip {
-  width: 68%;
+  width: 62%;
   aspect-ratio: 1;
   border-radius: 50%;
   background: transparent;
 }
 
 .tile2d-pip.is-on {
-  background: radial-gradient(circle at 32% 30%, #ffffff 0%, var(--pip-color) 36%, var(--pip-color) 100%);
-  box-shadow: 0 0 6px var(--pip-color), 0 1px 1px rgba(0, 0, 0, 0.5);
+  background: #171916;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
 }
 
 .tile2d.is-last {
-  border-color: var(--gold-glow);
+  border-color: #ffe9a6;
   box-shadow:
-    0 0 0 2px rgba(255, 217, 94, 0.55),
-    0 0 18px rgba(255, 214, 78, 0.52),
-    0 5px 10px rgba(0, 0, 0, 0.5);
+    0 3px 0 #8f6f1f,
+    0 0 0 2px rgba(255, 233, 166, 0.75),
+    0 6px 14px rgba(0, 0, 0, 0.42);
 }
 
+/* Classic Golden Embossed Domino Card Back (from original web) */
 .tile2d-back {
   border-radius: 6px;
-  background: linear-gradient(155deg, #2b2350 0%, #1b1533 100%);
-  border: 1.5px solid rgba(244, 215, 168, 0.55);
+  border: 1.5px solid #f7e39c;
+  background:
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 245, 200, 0.14) 0px,
+      rgba(255, 245, 200, 0.14) 2px,
+      transparent 2px,
+      transparent 5px
+    ),
+    linear-gradient(160deg, #f6dc7a 0%, #dfb03e 52%, #b5801e 100%);
+  box-shadow: 0 2px 0 #7b5410, 0 5px 10px rgba(0, 0, 0, 0.42);
+  padding: 2px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.tile2d-back-line {
-  width: 68%;
-  height: 1.5px;
-  background: rgba(210, 194, 255, 0.42);
+.tile2d-back-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+  border: 1px solid rgba(114, 76, 12, 0.45);
+  background: linear-gradient(180deg, rgba(255, 247, 210, 0.22), rgba(145, 96, 16, 0.18));
+}
+
+.tile2d-back-emblem {
+  width: 44%;
+  height: 28%;
+  border-radius: 999px;
+  border: 1px solid rgba(114, 76, 12, 0.45);
+  background: rgba(255, 244, 198, 0.35);
 }
 
 /* ===================================================
- * Foreground Carved-Teak Player Hand Rack
+ * Foreground Player Hand Cards (lined up ON the near table edge)
+ * Flat hit-testing so every tap/click registers 100% reliably!
  * =================================================== */
 .hand-rack-zone {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 8;
+  z-index: 20;
   display: flex;
   justify-content: center;
   padding: 0 8px max(10px, env(safe-area-inset-bottom));
   pointer-events: none;
+  touch-action: manipulation;
   transition: transform 0.3s ease, opacity 0.3s ease;
 }
 
@@ -987,7 +1012,7 @@ button.tile2d {
   bottom: 0;
   height: 18px;
   border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(16, 8, 2, 0.72) 0%, rgba(16, 8, 2, 0.34) 55%, transparent 82%);
+  background: radial-gradient(ellipse at center, rgba(16, 8, 2, 0.65) 0%, rgba(16, 8, 2, 0.28) 55%, transparent 82%);
   filter: blur(6px);
   pointer-events: none;
   z-index: 0;
@@ -995,56 +1020,52 @@ button.tile2d {
 
 .hand-tiles-row {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: clamp(3px, 0.9vw, 8px);
-  perspective: 720px;
-  transform-style: preserve-3d;
+  gap: clamp(4px, 0.9vw, 8px);
 }
 
 .hand-tile {
+  position: relative;
+  z-index: 2;
   width: clamp(44px, 12vw, 60px);
   height: clamp(84px, 22.8vw, 114px);
-  border-radius: clamp(6px, 1.2vw, 9px);
-  border-top: 4px solid #ebe0c8;
-  transform-origin: center bottom;
-  transform: rotateX(10deg);
-  box-shadow:
-    0 8px 18px rgba(0, 0, 0, 0.56),
-    inset 0 1px 0 rgba(255, 252, 240, 0.72);
-  transition: transform 0.2s cubic-bezier(0.22, 1.2, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease, filter 0.2s ease;
+  padding: 4px;
+  border-radius: 9px;
+  border-top: 3px solid #fffdf5;
+  touch-action: manipulation;
+  box-shadow: 0 4px 0 #a3926b, 0 8px 16px rgba(0, 0, 0, 0.48);
+}
+
+.hand-tile .tile2d-pip {
+  width: 64%;
 }
 
 .hand-tile.is-playable {
-  border-color: #ffe384;
-  border-top-color: #fff2b6;
-  transform: translateY(-6px) rotateX(6deg);
-  box-shadow:
-    0 11px 20px rgba(0, 0, 0, 0.54),
-    0 0 14px rgba(255, 217, 94, 0.38),
-    inset 0 1px 0 rgba(255, 252, 232, 0.78);
+  border-color: #ffe9a6;
+  border-top-color: #fffef6;
+  transform: translateY(-4px);
+  box-shadow: 0 4px 0 #8f6f1f, 0 0 0 2px rgba(255, 233, 166, 0.6), 0 9px 16px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
 }
 
 .hand-tile.is-playable:hover,
 .hand-tile.is-playable:focus-visible {
-  transform: translateY(-14px) rotateX(2deg) scale(1.04);
+  transform: translateY(-8px);
   outline: none;
 }
 
 .hand-tile.is-selected {
-  border-color: #6ce8ff !important;
-  border-top-color: #cbf8ff !important;
-  transform: translateY(-20px) rotateX(0deg) scale(1.06) !important;
-  box-shadow:
-    0 16px 28px rgba(0, 0, 0, 0.58),
-    0 0 22px rgba(93, 226, 238, 0.75) !important;
+  transform: translateY(-13px) !important;
+  border-color: #ffffff !important;
+  box-shadow: 0 4px 0 #8f6f1f, 0 0 0 3px #ffe9a6, 0 12px 22px rgba(0, 0, 0, 0.58) !important;
 }
 
 .hand-tile.is-dimmed {
-  filter: brightness(0.68) saturate(0.72);
-  opacity: 0.88;
+  opacity: 0.48;
+  cursor: default;
 }
 
 /* ===================================================

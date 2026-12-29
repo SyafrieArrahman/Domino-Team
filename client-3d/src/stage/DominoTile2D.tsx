@@ -1,15 +1,5 @@
 import type { CSSProperties } from 'react';
 
-const PIP_COLORS: Record<number, string> = {
-  0: '#ffffff',
-  1: '#ffd94a', // kuning emas
-  2: '#ff8e47', // oranye hangat
-  3: '#5de2ee', // biru cyan
-  4: '#d984ff', // ungu lavender
-  5: '#94f261', // hijau limau
-  6: '#a5f584', // mint cerah
-};
-
 const PIP_PATTERNS_V: Record<number, number[]> = {
   0: [],
   1: [5],
@@ -32,25 +22,12 @@ const PIP_PATTERNS_H: Record<number, number[]> = {
 
 function PipHalf({ value, orient }: { value: number; orient: 'vertical' | 'horizontal' }) {
   const active = orient === 'horizontal' ? PIP_PATTERNS_H[value] || [] : PIP_PATTERNS_V[value] || [];
-  const color = PIP_COLORS[value] || '#fff';
 
   return (
     <div className={`tile2d-half ${orient}`}>
       {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((slot) => {
         const on = active.includes(slot);
-        return (
-          <span
-            key={slot}
-            className={`tile2d-pip ${on ? 'is-on' : ''}`}
-            style={
-              on
-                ? ({
-                    '--pip-color': color,
-                  } as CSSProperties)
-                : undefined
-            }
-          />
-        );
+        return <span key={slot} className={`tile2d-pip ${on ? 'is-on' : ''}`} />;
       })}
     </div>
   );
@@ -120,7 +97,9 @@ export function DominoBack2D({
 }) {
   return (
     <div className={`tile2d-back ${className}`} style={style} aria-hidden="true">
-      <span className="tile2d-back-line" />
+      <span className="tile2d-back-inner">
+        <span className="tile2d-back-emblem" />
+      </span>
     </div>
   );
 }

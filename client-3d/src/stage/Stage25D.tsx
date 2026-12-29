@@ -465,7 +465,10 @@ export function Stage25D({
       {callout && <ComicCallout callout={callout} />}
 
       {/* ===== Layer 3: Foreground Carved-Teak Player Hand Rack ===== */}
-      <div className={`hand-rack-zone ${isTopView ? 'is-compact' : ''}`}>
+      <div
+        className={`hand-rack-zone ${isTopView ? 'is-compact' : ''}`}
+        onPointerDown={(e) => e.stopPropagation()}
+      >
         <div className="hand-rack-tray">
           <div className="hand-tiles-row">
             {myHand.map((tile) => {
