@@ -78,6 +78,12 @@ body,
   transform: none !important;
 }
 
+.stage25d.arena-teras_siang .stage-bg {
+  background-color: #c78b62;
+  background-image: url('/bg/teras_siang_mobile.webp');
+  background-position: center 44%;
+}
+
 .stage25d.arena-teras .stage-bg {
   background-image: url('/bg/teras_rt05_desktop.webp');
 }
@@ -87,6 +93,10 @@ body,
 }
 
 @media (max-aspect-ratio: 1/1) {
+  .stage25d.arena-teras_siang .stage-bg {
+    background-image: url('/bg/teras_siang_mobile.webp');
+    background-position: center 48%;
+  }
   .stage25d.arena-teras .stage-bg {
     background-image: url('/bg/teras_rt05_mobile.webp');
     background-position: center 40%;
@@ -110,6 +120,56 @@ body,
   background:
     radial-gradient(ellipse 80% 62% at 50% 44%, rgba(255, 224, 150, 0.08) 0%, rgba(16, 18, 22, 0.14) 55%, rgba(8, 12, 16, 0.62) 100%),
     linear-gradient(180deg, rgba(16, 20, 24, 0.28) 0%, rgba(0, 0, 0, 0) 26%, rgba(10, 8, 6, 0.48) 100%);
+}
+
+/* Sunlit afternoon porch color-match (warm left garden sun + terracotta bounce) */
+.stage25d.arena-teras_siang .stage-lighting-vignette {
+  background:
+    radial-gradient(ellipse 74% 58% at 14% 34%, rgba(255, 238, 186, 0.22) 0%, rgba(255, 214, 146, 0.05) 45%, transparent 72%),
+    radial-gradient(ellipse 88% 72% at 52% 48%, rgba(255, 232, 192, 0.02) 48%, rgba(62, 28, 10, 0.22) 100%),
+    linear-gradient(180deg, rgba(58, 30, 12, 0.14) 0%, rgba(0, 0, 0, 0) 28%, rgba(56, 24, 8, 0.28) 100%);
+}
+
+.stage25d.arena-teras_siang .char-slot.is-inactive .char-sprite {
+  filter: drop-shadow(5px 10px 14px rgba(54, 24, 8, 0.42)) brightness(0.96) contrast(1.02) sepia(0.07) saturate(1.02);
+}
+
+.stage25d.arena-teras_siang .char-slot.is-active .char-sprite {
+  filter: drop-shadow(0 0 18px rgba(255, 224, 128, 0.52)) drop-shadow(5px 11px 16px rgba(54, 24, 8, 0.46)) brightness(1.04) contrast(1.03) sepia(0.04) saturate(1.05);
+}
+
+.stage25d.arena-teras_siang .table-floor-shadow {
+  background: radial-gradient(ellipse at 54% 50%, rgba(48, 20, 6, 0.62) 0%, rgba(64, 26, 8, 0.34) 50%, transparent 80%);
+  transform: translateX(8px);
+}
+
+.stage25d.arena-teras_siang .side-chair-shadow {
+  background: radial-gradient(ellipse at 55% 50%, rgba(48, 20, 6, 0.64) 0%, rgba(62, 26, 8, 0.36) 44%, rgba(62, 26, 8, 0.12) 72%, transparent 90%);
+  transform: translateX(5px);
+}
+
+.stage25d.arena-teras_siang .table-leg::after {
+  background: radial-gradient(ellipse at 56% 50%, rgba(46, 18, 5, 0.72) 0%, rgba(58, 24, 8, 0.28) 55%, transparent 82%);
+}
+
+.stage25d.arena-teras_siang .table-wood-rim {
+  box-shadow:
+    inset 0 2px 4px rgba(255, 238, 196, 0.52),
+    inset 0 -3px 6px rgba(42, 18, 6, 0.44),
+    4px 16px 28px rgba(52, 22, 6, 0.38);
+}
+
+.stage25d.arena-teras_siang .table-front-lip {
+  box-shadow: 4px 10px 20px rgba(48, 20, 6, 0.42);
+}
+
+.stage25d.arena-teras_siang .table-leg {
+  box-shadow: 4px 8px 14px rgba(48, 20, 6, 0.48);
+}
+
+.stage25d.arena-teras_siang .ambient-mote {
+  background: radial-gradient(circle, rgba(255, 248, 214, 0.96) 0%, rgba(255, 222, 134, 0.42) 55%, transparent 100%);
+  box-shadow: 0 0 10px rgba(255, 224, 140, 0.72);
 }
 
 /* Micro impact shake on tile drop / Banting */
@@ -1303,7 +1363,7 @@ button.tile2d {
   position: absolute;
   top: 48px;
   right: 0;
-  width: 224px;
+  width: 246px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1341,7 +1401,7 @@ button.tile2d {
   text-align: left;
 }
 
-.menu-cam-row button { text-align: center; padding: 6px 4px; }
+.menu-cam-row button { text-align: center; padding: 6px 5px; white-space: nowrap; }
 
 .menu-cam-row button.active,
 .menu-item.active {
@@ -1470,6 +1530,19 @@ button.tile2d {
   }
   .table-slab {
     transform: perspective(600px) rotateX(40deg) rotateY(calc(var(--look-x, 0) * -6deg));
+  }
+  .table-legs {
+    bottom: -36px;
+    height: 50px;
+  }
+  .table-leg {
+    width: 26px;
+    height: 50px;
+  }
+  .table-leg-left { left: 4%; }
+  .table-leg-right { right: 4%; }
+  .table-floor-shadow {
+    bottom: -46px;
   }
   /* Back edge of steep trapezoid sits behind far rail -> tuck Kakek Darmo flush with ZERO gap! */
   .char-seat-2 {

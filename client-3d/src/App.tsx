@@ -18,12 +18,12 @@ const AI_REPLIES = [
 function getInitialArena(): ArenaId {
   try {
     const param = new URLSearchParams(window.location.search).get('arena');
-    if (param === 'warkop' || param === 'teras' || param === 'magenta') return param;
-    const saved = localStorage.getItem('domino_arena_v2');
-    if (saved === 'warkop' || saved === 'teras' || saved === 'magenta') return saved;
-    return 'magenta';
+    if (param === 'teras_siang' || param === 'warkop' || param === 'teras' || param === 'magenta') return param;
+    const saved = localStorage.getItem('domino_arena_v3');
+    if (saved === 'teras_siang' || saved === 'warkop' || saved === 'teras' || saved === 'magenta') return saved;
+    return 'teras_siang';
   } catch {
-    return 'magenta';
+    return 'teras_siang';
   }
 }
 
@@ -266,7 +266,7 @@ export function App() {
     SoundFX.playClick();
     setArena(nextArena);
     try {
-      localStorage.setItem('domino_arena_v2', nextArena);
+      localStorage.setItem('domino_arena_v3', nextArena);
     } catch {
       // ignore storage errors
     }

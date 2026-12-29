@@ -120,15 +120,15 @@ export function GameHud({
           <div className="wood-popover menu-popover">
             <div className="menu-group">
               <small>Pilih Arena</small>
-              <div className="menu-cam-row">
+              <div className="menu-cam-row two-col">
                 <button
-                  className={arena === 'magenta' ? 'active' : ''}
+                  className={arena === 'teras_siang' ? 'active' : ''}
                   onClick={() => {
-                    onSetArena('magenta');
+                    onSetArena('teras_siang');
                     setMenuOpen(false);
                   }}
                 >
-                  🟪 Polos
+                  ☀️ Teras Siang
                 </button>
                 <button
                   className={arena === 'teras' ? 'active' : ''}
@@ -137,7 +137,7 @@ export function GameHud({
                     setMenuOpen(false);
                   }}
                 >
-                  🏡 Teras
+                  🌙 Teras Malam
                 </button>
                 <button
                   className={arena === 'warkop' ? 'active' : ''}
@@ -147,6 +147,15 @@ export function GameHud({
                   }}
                 >
                   ☕ Warkop
+                </button>
+                <button
+                  className={arena === 'magenta' ? 'active' : ''}
+                  onClick={() => {
+                    onSetArena('magenta');
+                    setMenuOpen(false);
+                  }}
+                >
+                  🟪 Polos
                 </button>
               </div>
             </div>
