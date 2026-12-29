@@ -360,48 +360,103 @@ body,
   45% { transform: translateY(-12px) scale(1.04); }
 }
 
-/* Opponent Fanned Domino Card Backs (always ON TOP of the wooden table rims!) */
-.opp-fan {
+/* ===================================================
+ * 3D Standing Opponent Domino Rows (mounted INSIDE .table-slab)
+ * Share exact perspective, vanishing point & head-turn rotateY!
+ * =================================================== */
+.table-3d-cards {
   position: absolute;
-  width: 110px;
-  height: 36px;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  transform-style: preserve-3d;
+  transition: opacity 0.3s ease;
+}
+
+.stage25d.mode-top .table-3d-cards {
+  opacity: 0;
+}
+
+.opp-stand-row {
+  position: absolute;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+.opp-row-tiles {
+  position: relative;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  pointer-events: none;
-  z-index: 6;
-  transition: opacity 0.3s ease, transform 0.3s ease;
+  gap: 5px;
+  transform-style: preserve-3d;
 }
 
-.opp-fan-tile {
+.opp-row-shadow {
   position: absolute;
-  width: 17px !important;
-  height: 30px !important;
-  border-radius: 3px !important;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.58) !important;
+  left: -10px;
+  right: -10px;
+  bottom: -6px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(0, 12, 6, 0.62) 0%, rgba(0, 12, 6, 0.25) 56%, transparent 84%);
+  filter: blur(5px);
+  transform: translateZ(1px);
+  pointer-events: none;
 }
 
-.opp-fan-top {
+.opp-stand-tile {
+  position: relative;
+  width: 34px;
+  height: 76px;
+  transform-origin: center bottom;
+  transform-style: preserve-3d;
+  flex-shrink: 0;
+}
+
+.opp-stand-back {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 5px !important;
+  border-top: 4px solid #e6dbc4 !important;
+  border-left: 1px solid rgba(255, 240, 210, 0.36) !important;
+  border-right: 1px solid rgba(18, 12, 24, 0.55) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 240, 0.72),
+    0 2px 6px rgba(0, 0, 0, 0.45) !important;
+}
+
+/* Across seat (Kakek Darmo): neat horizontal row standing upright behind far edge */
+.opp-stand-row.row-top {
   left: 50%;
-  top: -12px;
-  bottom: auto;
+  top: 26px;
   transform: translateX(-50%);
 }
 
-.opp-fan-left {
-  left: -46px;
-  right: auto;
-  top: 44%;
-  bottom: auto;
-  transform: translateY(-50%) rotate(79deg) scale(0.84);
+.opp-stand-row.row-top .opp-stand-tile {
+  transform: rotateX(-52deg);
 }
 
-.opp-fan-right {
-  right: -46px;
-  left: auto;
-  top: 44%;
-  bottom: auto;
-  transform: translateY(-50%) rotate(-79deg) scale(0.84);
+/* Left seat (Nisa): lined up along EXACT left wooden rail, standing perpendicular in 3D */
+.opp-stand-row.row-left {
+  left: 58px;
+  top: 310px;
+  transform: translate(-50%, -50%) rotateZ(90deg);
+}
+
+.opp-stand-row.row-left .opp-stand-tile {
+  transform: rotateX(-82deg);
+}
+
+/* Right seat (Rudi): mirror along EXACT right wooden rail, standing perpendicular in 3D */
+.opp-stand-row.row-right {
+  right: 58px;
+  top: 310px;
+  transform: translate(50%, -50%) rotateZ(-90deg);
+}
+
+.opp-stand-row.row-right .opp-stand-tile {
+  transform: rotateX(-82deg);
 }
 
 /* ===================================================
@@ -538,6 +593,7 @@ body,
   width: 100%;
   height: 100%;
   z-index: 3;
+  transform-style: preserve-3d;
   transform-origin: center bottom;
   transform: perspective(620px) rotateX(40deg) rotateY(calc(var(--look-x, 0) * -6deg));
   transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
@@ -915,67 +971,80 @@ button.tile2d {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  padding: 10px clamp(8px, 2vw, 18px) 12px;
-  border-radius: 18px 18px 12px 12px;
-  background: linear-gradient(180deg, rgba(132, 78, 34, 0.96) 0%, rgba(84, 46, 18, 0.98) 68%, rgba(56, 28, 10, 0.99) 100%);
-  border: 2px solid var(--wood-border);
-  box-shadow:
-    0 12px 30px rgba(0, 0, 0, 0.58),
-    inset 0 2px 1px rgba(255, 232, 180, 0.36);
-  max-width: calc(100vw - 12px);
+  padding: 6px clamp(6px, 1.8vw, 14px) 10px;
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  max-width: calc(100vw - 8px);
 }
 
+/* Soft grounded contact shadow resting directly on the near table edge under player tiles */
 .hand-rack-front {
   position: absolute;
-  left: 4px;
-  right: 4px;
-  bottom: -6px;
-  height: 7px;
-  border-radius: 0 0 10px 10px;
-  background: #2f1708;
-  opacity: 0.72;
+  left: -6px;
+  right: -6px;
+  bottom: 0;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(16, 8, 2, 0.72) 0%, rgba(16, 8, 2, 0.34) 55%, transparent 82%);
+  filter: blur(6px);
   pointer-events: none;
+  z-index: 0;
 }
 
 .hand-tiles-row {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: clamp(4px, 1vw, 9px);
+  gap: clamp(3px, 0.9vw, 8px);
+  perspective: 720px;
+  transform-style: preserve-3d;
 }
 
 .hand-tile {
   width: clamp(44px, 12vw, 60px);
   height: clamp(84px, 22.8vw, 114px);
-  border-radius: clamp(7px, 1.4vw, 10px);
+  border-radius: clamp(6px, 1.2vw, 9px);
+  border-top: 4px solid #ebe0c8;
+  transform-origin: center bottom;
+  transform: rotateX(10deg);
+  box-shadow:
+    0 8px 18px rgba(0, 0, 0, 0.56),
+    inset 0 1px 0 rgba(255, 252, 240, 0.72);
+  transition: transform 0.2s cubic-bezier(0.22, 1.2, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease, filter 0.2s ease;
 }
 
 .hand-tile.is-playable {
   border-color: #ffe384;
-  transform: translateY(-4px);
+  border-top-color: #fff2b6;
+  transform: translateY(-6px) rotateX(6deg);
   box-shadow:
-    0 9px 18px rgba(0, 0, 0, 0.5),
-    0 0 12px rgba(255, 217, 94, 0.34),
-    inset 0 1px 0 rgba(255, 248, 226, 0.45);
+    0 11px 20px rgba(0, 0, 0, 0.54),
+    0 0 14px rgba(255, 217, 94, 0.38),
+    inset 0 1px 0 rgba(255, 252, 232, 0.78);
 }
 
 .hand-tile.is-playable:hover,
 .hand-tile.is-playable:focus-visible {
-  transform: translateY(-12px) scale(1.04);
+  transform: translateY(-14px) rotateX(2deg) scale(1.04);
   outline: none;
 }
 
 .hand-tile.is-selected {
   border-color: #6ce8ff !important;
-  transform: translateY(-18px) scale(1.07) !important;
+  border-top-color: #cbf8ff !important;
+  transform: translateY(-20px) rotateX(0deg) scale(1.06) !important;
   box-shadow:
-    0 14px 26px rgba(0, 0, 0, 0.58),
+    0 16px 28px rgba(0, 0, 0, 0.58),
     0 0 22px rgba(93, 226, 238, 0.75) !important;
 }
 
 .hand-tile.is-dimmed {
-  filter: brightness(0.6) saturate(0.65);
-  opacity: 0.78;
+  filter: brightness(0.68) saturate(0.72);
+  opacity: 0.88;
 }
 
 /* ===================================================
@@ -1566,7 +1635,7 @@ button.tile2d {
  * ================================ */
 @media (min-width: 900px) {
   .stage-world {
-    padding-bottom: 92px;
+    padding-bottom: 10px;
   }
   .stage25d.mode-top .stage-world {
     padding-bottom: 186px;
@@ -1586,15 +1655,15 @@ button.tile2d {
     bottom: 0;
     left: 0;
     width: 100%;
-    height: 820px;
-    transform: perspective(640px) rotateX(46deg) rotateY(calc(var(--look-x, 0) * -8.5deg));
+    height: 1040px;
+    transform: perspective(760px) rotateX(45deg) rotateY(calc(var(--look-x, 0) * -8.5deg));
   }
   .board-well {
-    inset: 14% 16% 24%;
+    inset: 12% 16% 36%;
   }
-  /* Back edge sits at ~296px above wrap bottom -> tuck Kakek Darmo flush behind far rail */
+  /* Back edge sits at ~373px above wrap bottom -> tuck Kakek Darmo flush behind far rail */
   .char-seat-2 {
-    bottom: 274px;
+    bottom: 356px;
     transform: translateX(calc(-50% + var(--look-x, 0) * 16px));
   }
   .char-seat-2 .char-sprite {
@@ -1603,13 +1672,13 @@ button.tile2d {
   /* Close-up Nisa & Rudi seated right beside our elbows behind the angled wooden side rails */
   .char-seat-1 {
     top: auto;
-    bottom: 34px;
+    bottom: 116px;
     left: auto;
     right: calc(80% - 26px);
   }
   .char-seat-3 {
     top: auto;
-    bottom: 34px;
+    bottom: 116px;
     right: auto;
     left: calc(80% - 26px);
   }
@@ -1617,25 +1686,16 @@ button.tile2d {
   .char-seat-3 .char-sprite {
     height: clamp(410px, 60vh, 476px);
   }
-  .opp-fan-top {
-    left: 50%;
-    top: auto;
-    bottom: 268px;
-    transform: translateX(calc(-50% + var(--look-x, 0) * 12px)) scale(0.95);
+  .opp-stand-row.row-top {
+    top: 30px;
   }
-  .opp-fan-left {
-    left: 16%;
-    right: auto;
-    top: auto;
-    bottom: 222px;
-    transform: translateX(calc(var(--look-x, 0) * 10px)) rotate(48deg) scale(0.95);
+  .opp-stand-row.row-left {
+    left: 68px;
+    top: 380px;
   }
-  .opp-fan-right {
-    right: 16%;
-    left: auto;
-    top: auto;
-    bottom: 222px;
-    transform: translateX(calc(var(--look-x, 0) * 10px)) rotate(-48deg) scale(0.95);
+  .opp-stand-row.row-right {
+    right: 68px;
+    top: 380px;
   }
   .partner-pill {
     top: 56px;
@@ -1656,7 +1716,7 @@ button.tile2d {
     bottom: 132px;
   }
   .hand-rack-tray {
-    padding: 8px 16px 10px;
+    padding: 6px 14px 10px;
   }
   .hand-tile {
     width: 52px;
@@ -1666,7 +1726,7 @@ button.tile2d {
 
 @media (max-aspect-ratio: 1/1) {
   .stage-world {
-    padding-bottom: 112px;
+    padding-bottom: 14px;
   }
   .stage25d.mode-top .stage-world {
     padding-bottom: clamp(210px, 26.5vh, 232px);
@@ -1687,8 +1747,8 @@ button.tile2d {
     bottom: 0;
     left: 0;
     width: 100%;
-    height: 900px;
-    transform: perspective(540px) rotateX(43deg) rotateY(calc(var(--look-x, 0) * -8deg));
+    height: 1120px;
+    transform: perspective(650px) rotateX(40deg) rotateY(calc(var(--look-x, 0) * -8deg));
   }
   .table-wood-rim {
     padding: 10px;
@@ -1699,14 +1759,14 @@ button.tile2d {
   }
   /* Keep active domino chain & drop slots centered inside the visible portrait safe zone */
   .board-well {
-    inset: 12% 24% 28%;
+    inset: 10% 24% 40%;
   }
   .stage25d.mode-top .board-well {
     inset: 14px 12px;
   }
-  /* Back edge sits at ~308px above wrap bottom -> tuck Kakek Darmo flush behind far rail */
+  /* Back edge sits at ~407px above wrap bottom -> tuck Kakek Darmo flush behind far rail */
   .char-seat-2 {
-    bottom: 286px;
+    bottom: 384px;
     transform: translateX(calc(-50% + var(--look-x, 0) * 14px));
   }
   .char-seat-2 .char-sprite {
@@ -1715,13 +1775,13 @@ button.tile2d {
   /* Nisa & Rudi sit close beside the wide side rails (partially cropped at center; revealed via noleh kiri/kanan!) */
   .char-seat-1 {
     top: auto;
-    bottom: 34px;
+    bottom: 132px;
     left: auto;
     right: calc(80% - 14px);
   }
   .char-seat-3 {
     top: auto;
-    bottom: 34px;
+    bottom: 132px;
     right: auto;
     left: calc(80% - 14px);
   }
@@ -1729,29 +1789,23 @@ button.tile2d {
   .char-seat-3 .char-sprite {
     height: clamp(326px, 41vh, 368px);
   }
-  .opp-fan-tile {
-    width: 13px !important;
-    height: 24px !important;
+  .opp-row-tiles {
+    gap: 4px;
   }
-  .opp-fan-top {
-    left: 50%;
-    top: auto;
-    bottom: 282px;
-    transform: translateX(calc(-50% + var(--look-x, 0) * 10px)) scale(0.9);
+  .opp-stand-tile {
+    width: 28px;
+    height: 62px;
   }
-  .opp-fan-left {
-    left: 14%;
-    right: auto;
-    top: auto;
-    bottom: 222px;
-    transform: translateX(calc(var(--look-x, 0) * 14px)) rotate(56deg) scale(0.86);
+  .opp-stand-row.row-top {
+    top: 26px;
   }
-  .opp-fan-right {
-    right: 14%;
-    left: auto;
-    top: auto;
-    bottom: 222px;
-    transform: translateX(calc(var(--look-x, 0) * 14px)) rotate(-56deg) scale(0.86);
+  .opp-stand-row.row-left {
+    left: 62px;
+    top: 470px;
+  }
+  .opp-stand-row.row-right {
+    right: 62px;
+    top: 470px;
   }
   .look-peek-btn {
     top: 46%;

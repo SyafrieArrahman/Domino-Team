@@ -45,20 +45,19 @@ interface Stage25DProps {
 const MAX_BOARD_DISPLAY_W = 540;
 const MAX_BOARD_DISPLAY_H = 260;
 
-function OpponentCardFan({ count, side }: { count: number; side: 'left' | 'top' | 'right' }) {
+function OpponentStandingRow({ count, side }: { count: number; side: 'left' | 'top' | 'right' }) {
   const n = Math.min(7, Math.max(0, count));
   if (n === 0) return null;
-  const spread = side === 'top' ? 5 : 4;
   return (
-    <div className={`opp-fan opp-fan-${side}`} aria-hidden="true">
-      {Array.from({ length: n }).map((_, i) => {
-        const offset = i - (n - 1) / 2;
-        const style: CSSProperties = {
-          transform: `translateX(${offset * (side === 'top' ? 14 : 9)}px) rotate(${offset * spread}deg)`,
-          zIndex: i + 1,
-        };
-        return <DominoBack2D key={i} className="opp-fan-tile" style={style} />;
-      })}
+    <div className={`opp-stand-row row-${side}`} aria-hidden="true">
+      <span className="opp-row-shadow" />
+      <div className="opp-row-tiles">
+        {Array.from({ length: n }).map((_, i) => (
+          <div key={i} className="opp-stand-tile">
+            <DominoBack2D className="opp-stand-back" />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -352,11 +351,6 @@ export function Stage25D({
           </div>
           <div className="table-floor-shadow" aria-hidden="true" />
 
-          {/* Angled domino card fans ALWAYS ON TOP of wooden table rim (z-index: 6) */}
-          <OpponentCardFan count={handCounts[2]} side="top" />
-          <OpponentCardFan count={handCounts[1]} side="left" />
-          <OpponentCardFan count={handCounts[3]} side="right" />
-
           <div className="table-slab">
             <div className="table-wood-rim">
               <div className="table-cloth">
@@ -454,6 +448,12 @@ export function Stage25D({
                   )}
                 </div>
               </div>
+            </div>
+            {/* 3D standing opponent domino rows mounted directly on the tabletop plane! */}
+            <div className="table-3d-cards" aria-hidden="true">
+              <OpponentStandingRow count={handCounts[2]} side="top" />
+              <OpponentStandingRow count={handCounts[1]} side="left" />
+              <OpponentStandingRow count={handCounts[3]} side="right" />
             </div>
             {/* Physical wooden slab front thickness edge */}
             <div className="table-front-lip" aria-hidden="true" />
