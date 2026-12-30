@@ -4,6 +4,8 @@ export interface CharacterDef {
   tag: string;
   avatarUrl: string;
   spriteUrl: string;
+  /** Optional transparent animated WebP preview shown inside CharacterModal */
+  previewAnimUrl?: string;
   /** Future rigged Mixamo GLB drop-in path (e.g. /models/characters/char_bomber.glb) */
   modelUrl: string;
   accent: string;
@@ -35,6 +37,7 @@ export const CHARACTER_ROSTER: CharacterDef[] = [
     tag: 'Topi Hitam',
     avatarUrl: '/sprites/roster/char_topi_avatar.webp',
     spriteUrl: '/sprites/roster/char_topi.webp',
+    previewAnimUrl: '/sprites/roster/char_topi_anim.webp',
     modelUrl: '/models/characters/char_topi.glb',
     accent: '#8fbc6a',
   },

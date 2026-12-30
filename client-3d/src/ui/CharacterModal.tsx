@@ -46,7 +46,7 @@ export function CharacterModal({ open, selectedId, onSelect, onClose }: Characte
         {/* Selected Character Hero Preview */}
         <div className="char-preview-stage" style={{ ['--char-accent' as string]: active.accent }}>
           <div className="char-preview-figure">
-            <img src={active.spriteUrl} alt={active.name} draggable={false} />
+            <img src={active.previewAnimUrl || active.spriteUrl} alt={active.name} draggable={false} />
           </div>
           <div className="char-preview-info">
             <span className="char-preview-tag">{active.tag}</span>
