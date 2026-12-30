@@ -336,6 +336,11 @@ body,
   animation: none !important;
 }
 
+.char-fbx-canvas.char-fbx-side {
+  aspect-ratio: 6 / 7;
+  height: clamp(280px, 42vh, 360px);
+}
+
 .char-seat-1 .char-sprite,
 .char-seat-3 .char-sprite {
   height: clamp(240px, 38vh, 330px);

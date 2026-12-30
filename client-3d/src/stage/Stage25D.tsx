@@ -454,8 +454,8 @@ export function Stage25D({
               e.stopPropagation();
               togglePeek(-1);
             }}
-            aria-label={lockedLook === -1 ? 'Lihat ke tengah' : 'Noleh kiri ke Nisa'}
-            title={lockedLook === -1 ? 'Tengah' : 'Lihat Nisa'}
+            aria-label={lockedLook === -1 ? 'Lihat ke tengah' : 'Noleh kiri ke Dito'}
+            title={lockedLook === -1 ? 'Tengah' : 'Lihat Dito'}
           >
             {lockedLook === -1 ? <IconChevronRight size={20} /> : <IconChevronLeft size={20} />}
           </button>
@@ -466,8 +466,8 @@ export function Stage25D({
               e.stopPropagation();
               togglePeek(1);
             }}
-            aria-label={lockedLook === 1 ? 'Lihat ke tengah' : 'Noleh kanan ke Rudi'}
-            title={lockedLook === 1 ? 'Tengah' : 'Lihat Rudi'}
+            aria-label={lockedLook === 1 ? 'Lihat ke tengah' : 'Noleh kanan ke Bagas'}
+            title={lockedLook === 1 ? 'Tengah' : 'Lihat Bagas'}
           >
             {lockedLook === 1 ? <IconChevronLeft size={20} /> : <IconChevronRight size={20} />}
           </button>
@@ -477,33 +477,60 @@ export function Stage25D({
       {/* ===== Layer 1 & 2: Steep First-Person 2.5D Table with Head-Turn Parallax ===== */}
       <div className="stage-world">
         <div className="table-perspective-wrap">
-          {/* Seat 2: temporary local Bima rigged FBX verification */}
+          {/* Seat 2: Bima (across partner, 3D rigged Mixamo) */}
           <div className={charClass(2)} aria-hidden="true">
             <span className="char-turn-aura" />
             <FbxCharacterTest
               url="/models/characters/char_bima_test.fbx"
-              fallbackSrc="/sprites/kakek_darmo.webp"
-              alt="Bima 3D Test"
+              textureUrl="/models/characters/bima_tex.webp"
+              fallbackSrc="/sprites/roster/char_kacamata.webp"
+              alt="Bima"
               arena={arena}
               lookX={effectiveLookX}
               animState={animStates[2] || 'idle'}
               isActive={activeSeat === 2}
+              seat="top"
+              phaseOffset={1.7}
               className="char-sprite"
             />
           </div>
 
-          {/* Seat 1: Nisa (seated full-body BEHIND left table edge so knees/feet tuck under!) */}
+          {/* Seat 1: Dito (left opponent, 3D rigged Mixamo) */}
           <div className={charClass(1)} aria-hidden="true">
             <span className="char-turn-aura" />
             <span className="side-chair-shadow" />
-            <img src="/sprites/nisa.webp" alt="Nisa" className="char-sprite" draggable={false} />
+            <FbxCharacterTest
+              url="/models/characters/char_dito.fbx"
+              textureUrl="/models/characters/dito_tex.webp"
+              fallbackSrc="/sprites/roster/char_topi.webp"
+              alt="Dito"
+              arena={arena}
+              lookX={effectiveLookX}
+              animState={animStates[1] || 'idle'}
+              isActive={activeSeat === 1}
+              seat="left"
+              phaseOffset={0.0}
+              className="char-sprite"
+            />
           </div>
 
-          {/* Seat 3: Rudi (seated full-body BEHIND right table edge so knees/feet tuck under!) */}
+          {/* Seat 3: Bagas (right opponent, 3D rigged Mixamo) */}
           <div className={charClass(3)} aria-hidden="true">
             <span className="char-turn-aura" />
             <span className="side-chair-shadow" />
-            <img src="/sprites/rudi.webp" alt="Rudi" className="char-sprite" draggable={false} />
+            <FbxCharacterTest
+              url="/models/characters/char_bagas.fbx"
+              textureUrl="/models/characters/bagas_tex.webp"
+              fallbackSrc="/sprites/roster/char_singlet.webp"
+              alt="Bagas"
+              arena={arena}
+              lookX={effectiveLookX}
+              animState={animStates[3] || 'idle'}
+              isActive={activeSeat === 3}
+              seat="right"
+              phaseOffset={3.1}
+              className="char-sprite"
+            />
           </div>
 
           {/* Grounded table legs + soft ambient floor shadow beneath table */}

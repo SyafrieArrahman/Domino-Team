@@ -5,12 +5,15 @@ import type { ArenaId, CharacterAnimState } from '../game/types';
 
 interface FbxCharacterTestProps {
   url: string;
+  textureUrl?: string;
   fallbackSrc: string;
   alt: string;
   arena: ArenaId;
   lookX: number;
   animState: CharacterAnimState;
   isActive?: boolean;
+  seat?: 'left' | 'top' | 'right';
+  phaseOffset?: number;
   className?: string;
 }
 
@@ -207,12 +210,15 @@ function getForcedAnimFromUrl(): CharacterAnimState | null {
 
 export function FbxCharacterTest({
   url,
+  textureUrl = '/models/characters/bima_tex.webp',
   fallbackSrc,
   alt,
   arena,
   lookX,
   animState,
   isActive = false,
+  seat = 'top',
+  phaseOffset = 0,
   className = 'char-sprite',
 }: FbxCharacterTestProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -246,23 +252,29 @@ export function FbxCharacterTest({
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     const preset = getArenaLight(arena);
     renderer.toneMappingExposure = preset.exposure;
-    renderer.setSize(560, 480, false);
+    const isSide = seat === 'left' || seat === 'right';
+    const cw = isSide ? 480 : 560;
+    const ch = isSide ? 560 : 480;
+    renderer.setSize(cw, ch, false);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(29, 560 / 480, 0.1, 25);
+    const camera = new THREE.PerspectiveCamera(isSide ? 32 : 29, cw / ch, 0.1, 25);
 
     scene.add(new THREE.HemisphereLight(preset.hemiSky, preset.hemiGround, preset.hemiInt));
     const key = new THREE.DirectionalLight(preset.keyColor, preset.keyInt);
-    key.position.set(1.8, 2.8, 2.8);
+    key.position.set(seat === 'left' ? -1.4 : 1.8, 2.8, 2.8);
     scene.add(key);
     const fill = new THREE.DirectionalLight(0xfff1dc, 0.9);
-    fill.position.set(-2.2, 1.4, 2.4);
+    fill.position.set(seat === 'left' ? 2.2 : -2.2, 1.4, 2.4);
     scene.add(fill);
     const rim = new THREE.DirectionalLight(preset.rimColor, preset.rimInt);
     rim.position.set(-1.6, 2.0, -2.0);
     scene.add(rim);
 
+    const baseYaw = seat === 'left' ? 0.86 : seat === 'right' ? -0.86 : 0;
+
     const pivot = new THREE.Group();
+    pivot.rotation.y = baseYaw;
     scene.add(pivot);
 
     // Real 3D domino held in right hand during play / banting (tracked in scene space to avoid Mixamo cm bone scale!)
@@ -277,7 +289,7 @@ export function FbxCharacterTest({
     let loaded = false;
 
     const texLoader = new THREE.TextureLoader();
-    const fallbackTex = texLoader.load('/models/characters/bima_tex.webp');
+    const fallbackTex = texLoader.load(textureUrl);
     fallbackTex.colorSpace = THREE.SRGBColorSpace;
     fallbackTex.flipY = true;
 
@@ -361,9 +373,15 @@ export function FbxCharacterTest({
           if (b) baseQ[n] = b.quaternion.clone();
         }
 
-        // Closer framing so Bima's head & shoulders match Kakek Darmo / Nisa / Rudi scale
-        camera.position.set(0, 1.33, 1.94);
-        camera.lookAt(0, 1.25, 0);
+        if (isSide) {
+          // Side seated framing: show head down to upper legs tucked naturally behind side rails
+          camera.position.set(0, 1.15, 2.38);
+          camera.lookAt(0, 1.05, 0);
+        } else {
+          // Across seat framing: close waist-up portrait matching table scale
+          camera.position.set(0, 1.33, 1.94);
+          camera.lookAt(0, 1.25, 0);
+        }
         loaded = true;
       },
       undefined,
@@ -381,7 +399,7 @@ export function FbxCharacterTest({
     const animate = () => {
       if (disposed) return;
       const dt = Math.min(0.05, clock.getDelta());
-      const t = clock.elapsedTime;
+      const t = clock.elapsedTime + phaseOffset;
       const nowSec = performance.now() / 1000;
       const state = animRef.current;
       const rawElapsed = Math.max(0, nowSec - animStartRef.current);
@@ -530,7 +548,7 @@ export function FbxCharacterTest({
           if (b) b.quaternion.copy(baseQ[n]);
         }
         pivot.position.y = curPose.bobY;
-        pivot.rotation.y = curLook * 0.12;
+        pivot.rotation.y = baseYaw + curLook * 0.12;
 
         rotateBoneWorld(bones.Spine, X_AXIS, curPose.spineX);
         rotateBoneWorld(bones.Spine, Y_AXIS, curPose.spineY);
@@ -565,7 +583,7 @@ export function FbxCharacterTest({
         rotateBoneWorld(bones.LeftHand, X_AXIS, curPose.lHandX);
         rotateBoneWorld(bones.RightHand, X_AXIS, curPose.rHandX);
 
-        // Sync held 3D domino cleanly in world space onto Bima's right hand during play/banting
+        // Sync held 3D domino cleanly in world space onto character's right hand during play/banting
         if (showHeldDomino && bones.RightHand) {
           bones.RightHand.updateWorldMatrix(true, false);
           bones.RightHand.getWorldPosition(_handWP);
@@ -590,15 +608,16 @@ export function FbxCharacterTest({
       fallbackTex.dispose();
       renderer.dispose();
     };
-  }, [url, arena, forcedAnim]);
+  }, [url, textureUrl, arena, seat, phaseOffset, forcedAnim]);
 
   if (failed) {
     return <img src={fallbackSrc} alt={alt} className={className} draggable={false} />;
   }
+  const sideCls = seat === 'left' || seat === 'right' ? 'char-fbx-side' : '';
   return (
     <canvas
       ref={canvasRef}
-      className={`${className} char-fbx-canvas`}
+      className={`${className} char-fbx-canvas ${sideCls}`.trim()}
       aria-label={alt}
     />
   );

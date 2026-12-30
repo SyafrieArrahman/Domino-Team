@@ -106,14 +106,14 @@ export function createInitialGameState(): GameState {
     teams: {
       a: {
         name: 'Tim RT 05',
-        players: ['Kamu', 'Kakek Darmo'],
+        players: ['Kamu', 'Bima'],
         avatar: '🧔',
         score: 0,
         matches: 0,
       },
       b: {
         name: 'Tim Tetangga',
-        players: ['Nisa', 'Rudi'],
+        players: ['Dito', 'Bagas'],
         avatar: '🏘️',
         score: 0,
         matches: 0,

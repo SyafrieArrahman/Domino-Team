@@ -97,8 +97,8 @@ export function GameHud({
   const isMyTurn = isPlaying && state.round.currentTurn === mySeat;
 
   const sideSeats = [
-    { seat: 1, name: state.teams.b.players[0], portrait: '/sprites/nisa_avatar.webp', cls: 'side-card-left' },
-    { seat: 3, name: state.teams.b.players[1], portrait: '/sprites/rudi_avatar.webp', cls: 'side-card-right' },
+    { seat: 1, name: state.teams.b.players[0], portrait: '/sprites/roster/char_topi_avatar.webp', cls: 'side-card-left' },
+    { seat: 3, name: state.teams.b.players[1], portrait: '/sprites/roster/char_singlet_avatar.webp', cls: 'side-card-right' },
   ];
 
   const partnerName = state.teams.a.players[1];
@@ -300,10 +300,10 @@ export function GameHud({
         );
       })}
 
-      {/* ===== 3. Partner Pill (Top-Center above Kakek Darmo) ===== */}
+      {/* ===== 3. Partner Pill (Top-Center above Bima) ===== */}
       <div className={`partner-pill ${partnerTurn ? 'is-turn' : ''}`}>
         <span className="partner-portrait-wrap">
-          <img src="/sprites/kakek_darmo.webp" alt={partnerName} className="portrait-img" draggable={false} />
+          <img src="/sprites/roster/char_kacamata_avatar.webp" alt={partnerName} className="portrait-img" draggable={false} />
         </span>
         <div className="partner-meta">
           <strong>{partnerName}</strong>
