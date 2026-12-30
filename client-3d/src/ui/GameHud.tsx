@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Rules } from '../game/core';
 import type { ArenaId, CameraViewMode, GameState } from '../game/types';
+import type { CharacterDef } from '../game/roster';
 import {
   IconChat,
   IconCup,
@@ -16,6 +17,7 @@ import {
   IconSwatch,
   IconTeamRival,
   IconTeamShield,
+  IconUser,
   IconVolumeOff,
   IconVolumeOn,
   IconZoomIn,
@@ -43,6 +45,7 @@ function RatingStars() {
 export function GameHud({
   state,
   mySeat,
+  playerChar,
   canPass,
   canSwitchPartner,
   slamMode,
@@ -60,10 +63,12 @@ export function GameHud({
   onSwitchPartner,
   onSortHand,
   onQuickChat,
+  onOpenCharacters,
   onRestart,
 }: {
   state: GameState;
   mySeat: number;
+  playerChar: CharacterDef;
   canPass: boolean;
   canSwitchPartner: boolean;
   slamMode: boolean;
@@ -81,6 +86,7 @@ export function GameHud({
   onSwitchPartner: () => void;
   onSortHand: () => void;
   onQuickChat: (text: string) => void;
+  onOpenCharacters: () => void;
   onRestart: () => void;
 }) {
   const [chatOpen, setChatOpen] = useState(false);
@@ -148,9 +154,26 @@ export function GameHud({
           </button>
         </div>
 
-        {/* Clean Settings Popover with Arena Switcher */}
+        {/* Clean Settings Popover with Character Picker & Arena Switcher */}
         {menuOpen && (
           <div className="wood-popover menu-popover">
+            <button
+              className="menu-char-row"
+              onClick={() => {
+                setMenuOpen(false);
+                onOpenCharacters();
+              }}
+            >
+              <img src={playerChar.avatarUrl} alt={playerChar.name} className="menu-char-avatar" draggable={false} />
+              <div className="menu-char-meta">
+                <strong>{playerChar.name}</strong>
+                <span>{playerChar.tag}</span>
+              </div>
+              <span className="menu-char-cta">
+                <IconUser size={13} />
+                <span>Ganti</span>
+              </span>
+            </button>
             <div className="menu-group">
               <small>Pilih Arena</small>
               <div className="menu-cam-row two-col">
@@ -309,7 +332,23 @@ export function GameHud({
 
       {/* ===== 4. Clean Bottom-Table Control Cluster (above Hand Row) ===== */}
       <div className="bottom-controls-cluster">
-        <div className={`turn-pill ${isMyTurn ? 'my-turn' : ''}`}>{bannerText}</div>
+        <div className="turn-pill-row">
+          <button
+            type="button"
+            className="player-char-chip"
+            onClick={() => {
+              setMenuOpen(false);
+              setChatOpen(false);
+              onOpenCharacters();
+            }}
+            title={`Karakter: ${playerChar.name} — ketuk untuk ganti`}
+            aria-label={`Ganti karakter (${playerChar.name})`}
+          >
+            <img src={playerChar.avatarUrl} alt={playerChar.name} draggable={false} />
+            <span>{playerChar.name}</span>
+          </button>
+          <div className={`turn-pill ${isMyTurn ? 'my-turn' : ''}`}>{bannerText}</div>
+        </div>
 
         <div className="controls-row">
           <div className="ujung-pill">

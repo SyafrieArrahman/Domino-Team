@@ -240,3 +240,29 @@ export function IconLeaf(props: IconProps) {
     </Svg>
   );
 }
+
+export function IconUser(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="12" cy="8.2" r="3.8" fill="currentColor" fillOpacity="0.18" />
+      <path d="M4.8 19.5c.8-3.6 3.7-5.7 7.2-5.7s6.4 2.1 7.2 5.7" />
+    </Svg>
+  );
+}
+
+export function IconCheck(props: IconProps) {
+  return (
+    <Svg {...props} strokeWidth={2.8}>
+      <polyline points="20 6 9 17 4 12" />
+    </Svg>
+  );
+}
+
+export function IconClose(props: IconProps) {
+  return (
+    <Svg {...props} strokeWidth={2.4}>
+      <line x1="18" y1="6" x2="6" y2="18" />
+      <line x1="6" y1="6" x2="18" y2="18" />
+    </Svg>
+  );
+}

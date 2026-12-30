@@ -6,6 +6,8 @@ import { Stage25D } from './stage/Stage25D';
 import type { ComicCalloutEvent, ImpactBurstEvent } from './stage/ComicVfx';
 import { GameHud } from './ui/GameHud';
 import { ResultModal } from './ui/ResultModal';
+import { CharacterModal } from './ui/CharacterModal';
+import { getCharacterById, getInitialPlayerCharId, savePlayerCharId } from './game/roster';
 
 const AI_REPLIES = [
   'Santai, masih awal!',
@@ -28,8 +30,13 @@ function getInitialArena(): ArenaId {
 }
 
 export function App() {
+  const [playerCharId, setPlayerCharId] = useState<string>(getInitialPlayerCharId);
+  const [charModalOpen, setCharModalOpen] = useState(false);
+  const playerChar = useMemo(() => getCharacterById(playerCharId), [playerCharId]);
+
   const [gameState, setGameState] = useState<GameState>(() => {
     const s = createInitialGameState();
+    s.teams.a.players[0] = getCharacterById(getInitialPlayerCharId()).name;
     Engine.beginSet(s, 1, { teamHasHumanFn: (t: string) => t === 'a' });
     return s;
   });
@@ -300,8 +307,21 @@ export function App() {
     setSelectedTileId(null);
   };
 
+  const handleSelectPlayerChar = useCallback((id: string) => {
+    SoundFX.playClick();
+    savePlayerCharId(id);
+    setPlayerCharId(id);
+    const chosen = getCharacterById(id);
+    setGameState((prev) => {
+      const next = cloneState(prev);
+      next.teams.a.players[0] = chosen.name;
+      return next;
+    });
+  }, []);
+
   const handleRestart = () => {
     const next = createInitialGameState();
+    next.teams.a.players[0] = playerChar.name;
     Engine.beginSet(next, 1, { teamHasHumanFn: (t: string) => t === 'a' });
     setGameState(next);
     setSelectedTileId(null);
@@ -423,6 +443,7 @@ export function App() {
       <GameHud
         state={gameState}
         mySeat={0}
+        playerChar={playerChar}
         canPass={canPass}
         canSwitchPartner={canSwitchPartner}
         slamMode={slamMode}
@@ -444,7 +465,18 @@ export function App() {
         onSwitchPartner={handleSwitchPartner}
         onSortHand={handleSortHand}
         onQuickChat={handleQuickChat}
+        onOpenCharacters={() => {
+          SoundFX.playClick();
+          setCharModalOpen(true);
+        }}
         onRestart={handleRestart}
+      />
+
+      <CharacterModal
+        open={charModalOpen}
+        selectedId={playerCharId}
+        onSelect={handleSelectPlayerChar}
+        onClose={() => setCharModalOpen(false)}
       />
 
       <ResultModal
