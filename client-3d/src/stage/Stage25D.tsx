@@ -21,6 +21,7 @@ import {
   IconDominoMark,
 } from '../ui/Icons';
 import { DominoBack2D, DominoTile2D } from './DominoTile2D';
+import { FbxCharacterTest } from './FbxCharacterTest';
 
 interface Stage25DProps {
   arena: ArenaId;
@@ -470,10 +471,17 @@ export function Stage25D({
       {/* ===== Layer 1 & 2: Steep First-Person 2.5D Table with Head-Turn Parallax ===== */}
       <div className="stage-world">
         <div className="table-perspective-wrap">
-          {/* Seat 2: Kakek Darmo (across, behind far table edge) */}
+          {/* Seat 2: temporary local Bima rigged FBX verification */}
           <div className={charClass(2)} aria-hidden="true">
             <span className="char-turn-aura" />
-            <img src="/sprites/kakek_darmo.webp" alt="Kakek Darmo" className="char-sprite" draggable={false} />
+            <FbxCharacterTest
+              url="/models/characters/char_bima_test.fbx"
+              fallbackSrc="/sprites/kakek_darmo.webp"
+              alt="Bima 3D Test"
+              arena={arena}
+              lookX={effectiveLookX}
+              className="char-sprite"
+            />
           </div>
 
           {/* Seat 1: Nisa (seated full-body BEHIND left table edge so knees/feet tuck under!) */}
