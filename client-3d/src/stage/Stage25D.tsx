@@ -425,7 +425,7 @@ export function Stage25D({
     isTopView || isMagenta
       ? {}
       : {
-          transform: `scale(1.28) translate3d(${(-effectiveLookX * 46).toFixed(1)}px, ${(-parallax.y * 6).toFixed(1)}px, 0)`,
+          transform: `perspective(820px) rotateY(${(-effectiveLookX * 10).toFixed(2)}deg) scale(1.42) translate3d(${(-effectiveLookX * 68).toFixed(1)}px, ${(-parallax.y * 5).toFixed(1)}px, 0)`,
         };
 
   const stageShakeClass = shaking === 'heavy' ? 'shake-heavy' : shaking === 'light' ? 'shake-light' : '';

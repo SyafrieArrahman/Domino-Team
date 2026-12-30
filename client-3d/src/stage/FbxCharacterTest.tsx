@@ -271,7 +271,8 @@ export function FbxCharacterTest({
     rim.position.set(-1.6, 2.0, -2.0);
     scene.add(rim);
 
-    const baseYaw = seat === 'left' ? 0.86 : seat === 'right' ? -0.86 : 0;
+    // Side seats sit facing almost straight INWARD toward the domino table & each other!
+    const baseYaw = seat === 'left' ? 1.48 : seat === 'right' ? -1.48 : 0;
 
     const pivot = new THREE.Group();
     pivot.rotation.y = baseYaw;
@@ -418,9 +419,11 @@ export function FbxCharacterTest({
       tgtPose.spineX = breath * 0.024 + activeLean;
       tgtPose.spineZ = slowSway * 0.02;
       tgtPose.chestX = breath * 0.018;
-      tgtPose.neckY = curLook * 0.14 + tableGlance * 0.45;
-      tgtPose.headY = curLook * 0.24 + tableGlance;
-      tgtPose.headX = Math.sin(t * 1.05) * 0.032 + (activeRef.current ? 0.06 : 0);
+      // Keep side characters looking mostly across the table at each other & the dominoes
+      const gazeScale = isSide ? 0.25 : 1.0;
+      tgtPose.neckY = curLook * 0.08 * gazeScale + tableGlance * 0.45;
+      tgtPose.headY = curLook * 0.14 * gazeScale + tableGlance;
+      tgtPose.headX = Math.sin(t * 1.05) * 0.035 + (isSide ? 0.14 : 0) + (activeRef.current ? 0.06 : 0);
       tgtPose.headZ = slowSway * 0.03;
       tgtPose.lShdZ = -lOut * breath * 0.025;
       tgtPose.rShdZ = -rOut * breath * 0.025;
@@ -548,7 +551,19 @@ export function FbxCharacterTest({
           if (b) b.quaternion.copy(baseQ[n]);
         }
         pivot.position.y = curPose.bobY;
-        pivot.rotation.y = baseYaw + curLook * 0.12;
+        pivot.rotation.y = baseYaw;
+
+        // Real 3D camera orbit yaw around each character as player turns their head left/right
+        const camDist = isSide ? 2.38 : 1.94;
+        const camY = isSide ? 1.15 : 1.33;
+        const targetY = isSide ? 1.05 : 1.25;
+        const orbitAngle = curLook * (isSide ? 0.32 : 0.38);
+        camera.position.set(
+          Math.sin(orbitAngle) * camDist,
+          camY,
+          Math.cos(orbitAngle) * camDist
+        );
+        camera.lookAt(0, targetY, 0);
 
         rotateBoneWorld(bones.Spine, X_AXIS, curPose.spineX);
         rotateBoneWorld(bones.Spine, Y_AXIS, curPose.spineY);

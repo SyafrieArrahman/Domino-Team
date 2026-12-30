@@ -1831,7 +1831,7 @@ button.tile2d {
   .table-perspective-wrap {
     width: min(104vw, 1340px);
     height: 410px;
-    transform: translate3d(calc(var(--look-x, 0) * -145px), 0, 0);
+    transform: translate3d(calc(var(--look-x, 0) * -160px), 0, 0);
   }
   .stage25d.mode-top .table-perspective-wrap {
     width: min(94vw, 940px);
@@ -1845,7 +1845,7 @@ button.tile2d {
     left: 0;
     width: 100%;
     height: 1040px;
-    transform: perspective(760px) rotateX(45deg) rotateY(calc(var(--look-x, 0) * -8.5deg));
+    transform: perspective(760px) rotateY(calc(var(--look-x, 0) * -11deg)) rotateX(45deg);
   }
   .board-well {
     inset: 14% 12% 32%;
@@ -1927,11 +1927,11 @@ button.tile2d {
   .stage25d.mode-top .stage-world {
     padding-bottom: clamp(210px, 26.5vh, 232px);
   }
-  /* Full-width table bleeding past portrait screen edges — true first-person seated POV! */
+  /* Full-width table bleeding past portrait screen edges — upright characters + level 3D table yaw! */
   .table-perspective-wrap {
     width: 720px;
     height: 410px;
-    transform: translate3d(calc(var(--look-x, 0) * -215px), 0, 0);
+    transform: translate3d(calc(var(--look-x, 0) * -235px), 0, 0);
   }
   .stage25d.mode-top .table-perspective-wrap {
     width: 96vw;
@@ -1945,7 +1945,7 @@ button.tile2d {
     left: 0;
     width: 100%;
     height: 1120px;
-    transform: perspective(650px) rotateX(40deg) rotateY(calc(var(--look-x, 0) * -8deg));
+    transform: perspective(650px) rotateY(calc(var(--look-x, 0) * -14deg)) rotateX(40deg);
   }
   .table-wood-rim {
     padding: 10px;
@@ -1961,10 +1961,10 @@ button.tile2d {
   .stage25d.mode-top .board-well {
     inset: 14px 12px;
   }
-  /* Back edge sits at ~407px above wrap bottom -> tuck Kakek Darmo flush behind far rail */
+  /* Back edge sits at ~407px above wrap bottom -> tuck Bima flush behind far rail */
   .char-seat-2 {
     bottom: 384px;
-    transform: translateX(calc(-50% + var(--look-x, 0) * 14px));
+    transform: translateX(calc(-50% + var(--look-x, 0) * 10px));
   }
   .char-seat-2 .char-sprite {
     height: clamp(166px, 22vh, 190px);
@@ -1973,18 +1973,18 @@ button.tile2d {
     height: clamp(232px, 31vh, 270px);
     margin-bottom: -14px;
   }
-  /* Nisa & Rudi sit close beside the wide side rails (partially cropped at center; revealed via noleh kiri/kanan!) */
+  /* Dito & Bagas sit right up against the angled wooden rails facing inward across the table */
   .char-seat-1 {
     top: auto;
     bottom: 132px;
     left: auto;
-    right: calc(80% - 14px);
+    right: calc(80% - 34px);
   }
   .char-seat-3 {
     top: auto;
     bottom: 132px;
     right: auto;
-    left: calc(80% - 14px);
+    left: calc(80% - 34px);
   }
   .char-seat-1 .char-sprite,
   .char-seat-3 .char-sprite {
