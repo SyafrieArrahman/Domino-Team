@@ -48,7 +48,7 @@ interface Stage25DProps {
   onTileClick: (tile: DominoTile) => void;
   onDropClick: (side: 'left' | 'right' | 'center') => void;
   onReorderHand: (fromIndex: number, toIndex: number) => void;
-  onDragPlay: (tile: DominoTile, preferSide: 'left' | 'right') => void;
+  onDragPlay: (tile: DominoTile, preferSide: 'left' | 'right' | 'ask') => void;
 }
 
 const MAX_BOARD_DISPLAY_W = 540;
@@ -234,6 +234,7 @@ export function Stage25D({
     dx: number;
     dy: number;
     readyToPlay: boolean;
+    dragZone: 'left' | 'right' | 'ask';
   } | null>(null);
   const handDragRef = useRef<{
     active: boolean;
@@ -303,6 +304,8 @@ export function Stage25D({
     if (!st.moved) return;
 
     const readyToPlay = st.legal && dy < -64;
+    const nx = e.clientX / Math.max(1, window.innerWidth);
+    const dragZone: 'left' | 'right' | 'ask' = nx < 0.34 ? 'left' : nx > 0.66 ? 'right' : 'ask';
 
     // Live horizontal reorder while keeping drag offset aligned under finger/cursor
     if (!readyToPlay && Math.abs(dy) < 52 && myHand.length > 1) {
@@ -320,6 +323,7 @@ export function Stage25D({
             dx: e.clientX - st.startX,
             dy,
             readyToPlay: false,
+            dragZone: 'ask',
           });
           return;
         }
@@ -332,6 +336,7 @@ export function Stage25D({
       dx,
       dy,
       readyToPlay,
+      dragZone,
     });
   };
 
@@ -343,7 +348,8 @@ export function Stage25D({
     const tile = st.tile;
     const wasMoved = st.moved;
     const shouldPlay = wasMoved && st.legal && dy < -64 && tile !== null;
-    const preferSide: 'left' | 'right' = e.clientX < window.innerWidth / 2 ? 'left' : 'right';
+    const nx = e.clientX / Math.max(1, window.innerWidth);
+    const preferSide: 'left' | 'right' | 'ask' = nx < 0.34 ? 'left' : nx > 0.66 ? 'right' : 'ask';
 
     handDragRef.current.active = false;
     handDragRef.current.pointerId = null;
@@ -620,6 +626,30 @@ export function Stage25D({
 
       {/* ===== Tarkam-Style Bold Comic Callout Banner ===== */}
       {callout && <ComicCallout callout={callout} />}
+
+      {/* ===== Live Left / Right end selector banner when dragging a dual-end domino upward ===== */}
+      {handDrag?.readyToPlay && (() => {
+        const dragged = myHand.find((t) => t.id === handDrag.tileId);
+        if (!dragged || chain.length === 0) return null;
+        const leftEnd = chain[0].leftVal;
+        const rightEnd = chain[chain.length - 1].rightVal;
+        const matchL = dragged.a === leftEnd || dragged.b === leftEnd;
+        const matchR = dragged.a === rightEnd || dragged.b === rightEnd;
+        if (!matchL || !matchR || leftEnd === rightEnd) return null;
+        return (
+          <div className="drag-side-guide" aria-hidden="true">
+            <span className={`drag-zone-chip ${handDrag.dragZone === 'left' ? 'is-active' : ''}`}>
+              ← Kiri ({leftEnd})
+            </span>
+            <span className={`drag-zone-chip is-mid ${handDrag.dragZone === 'ask' ? 'is-active' : ''}`}>
+              Lepas: Pilih Ujung
+            </span>
+            <span className={`drag-zone-chip ${handDrag.dragZone === 'right' ? 'is-active' : ''}`}>
+              Kanan ({rightEnd}) →
+            </span>
+          </div>
+        );
+      })()}
 
       {/* ===== Layer 3: Foreground Player Hand (Tap, Drag-to-Reorder, or Drag-Up-to-Play) ===== */}
       <div

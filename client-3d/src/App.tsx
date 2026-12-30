@@ -357,17 +357,26 @@ export function App() {
   }, []);
 
   const handleDragPlay = useCallback(
-    (tile: DominoTile, preferSide: 'left' | 'right') => {
+    (tile: DominoTile, preferSide: 'left' | 'right' | 'ask') => {
       if (!isHumanTurn) return;
       const moves = legalMoves.filter((m) => m.tile.id === tile.id);
       if (moves.length === 0) return;
+      const hasBothEnds =
+        moves.length >= 2 &&
+        Boolean(ends && ends.left !== ends.right) &&
+        myHand.length > 1;
+      if (hasBothEnds && preferSide === 'ask') {
+        SoundFX.playClick();
+        setSelectedTileId(tile.id);
+        return;
+      }
       const chosen =
-        moves.find((m) => m.side === preferSide) ||
+        (preferSide !== 'ask' && moves.find((m) => m.side === preferSide)) ||
         moves.find((m) => m.side === 'center') ||
         moves[0];
       performPlay(0, tile.id, chosen.side, slamMode);
     },
-    [isHumanTurn, legalMoves, performPlay, slamMode]
+    [isHumanTurn, legalMoves, ends, myHand.length, performPlay, slamMode]
   );
 
   const handleQuickChat = (text: string) => {
