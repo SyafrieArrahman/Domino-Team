@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
-import type { ArenaId } from '../game/types';
+import type { ArenaId, CharacterAnimState } from '../game/types';
 
 interface FbxCharacterTestProps {
   url: string;
@@ -9,8 +9,64 @@ interface FbxCharacterTestProps {
   alt: string;
   arena: ArenaId;
   lookX: number;
+  animState: CharacterAnimState;
+  isActive?: boolean;
   className?: string;
 }
+
+interface PoseTarget {
+  spineX: number;
+  spineY: number;
+  spineZ: number;
+  chestX: number;
+  chestY: number;
+  neckY: number;
+  headX: number;
+  headY: number;
+  headZ: number;
+  lShdZ: number;
+  rShdZ: number;
+  lArmX: number;
+  lArmZ: number;
+  rArmX: number;
+  rArmZ: number;
+  lForeX: number;
+  lForeY: number;
+  lForeZ: number;
+  rForeX: number;
+  rForeY: number;
+  rForeZ: number;
+  lHandX: number;
+  rHandX: number;
+  bobY: number;
+}
+
+const ZERO_POSE: PoseTarget = {
+  spineX: 0,
+  spineY: 0,
+  spineZ: 0,
+  chestX: 0,
+  chestY: 0,
+  neckY: 0,
+  headX: 0,
+  headY: 0,
+  headZ: 0,
+  lShdZ: 0,
+  rShdZ: 0,
+  lArmX: 0,
+  lArmZ: 0,
+  rArmX: 0,
+  rArmZ: 0,
+  lForeX: 0,
+  lForeY: 0,
+  lForeZ: 0,
+  rForeX: 0,
+  rForeY: 0,
+  rForeZ: 0,
+  lHandX: 0,
+  rHandX: 0,
+  bobY: 0,
+};
 
 function getArenaLight(arena: ArenaId) {
   if (arena === 'teras' || arena === 'warkop') {
@@ -32,16 +88,39 @@ function findBone(root: THREE.Object3D, suffix: string): THREE.Bone | null {
   return found;
 }
 
+const X_AXIS = new THREE.Vector3(1, 0, 0);
+const Y_AXIS = new THREE.Vector3(0, 1, 0);
+const Z_AXIS = new THREE.Vector3(0, 0, 1);
+const _parentWQ = new THREE.Quaternion();
+const _worldDelta = new THREE.Quaternion();
+const _localDelta = new THREE.Quaternion();
+
 /** Rotate a bone by a world-space axis/angle regardless of its local FBX bind orientation */
 function rotateBoneWorld(bone: THREE.Bone | null, axis: THREE.Vector3, angleRad: number) {
-  if (!bone || !bone.parent) return;
+  if (!bone || !bone.parent || Math.abs(angleRad) < 1e-4) return;
   bone.parent.updateWorldMatrix(true, false);
-  const parentWorldQ = new THREE.Quaternion();
-  bone.parent.getWorldQuaternion(parentWorldQ);
-  const worldDelta = new THREE.Quaternion().setFromAxisAngle(axis, angleRad);
-  const localDelta = parentWorldQ.clone().invert().multiply(worldDelta).multiply(parentWorldQ);
-  bone.quaternion.premultiply(localDelta);
+  bone.parent.getWorldQuaternion(_parentWQ);
+  _worldDelta.setFromAxisAngle(axis, angleRad);
+  _localDelta.copy(_parentWQ).invert().multiply(_worldDelta).multiply(_parentWQ);
+  bone.quaternion.premultiply(_localDelta);
   bone.updateMatrixWorld(true);
+}
+
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
+function getForcedAnimFromUrl(): CharacterAnimState | null {
+  try {
+    const a = new URLSearchParams(window.location.search).get('anim');
+    if (a === 'idle' || a === 'think' || a === 'play' || a === 'banting' || a === 'pass' || a === 'celebrate' || a === 'laugh') {
+      return a;
+    }
+  } catch {
+    // ignore
+  }
+  return null;
 }
 
 export function FbxCharacterTest({
@@ -50,13 +129,28 @@ export function FbxCharacterTest({
   alt,
   arena,
   lookX,
+  animState,
+  isActive = false,
   className = 'char-sprite',
 }: FbxCharacterTestProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const lookRef = useRef(lookX);
+  const animRef = useRef<CharacterAnimState>(animState);
+  const activeRef = useRef(isActive);
+  const animStartRef = useRef(0);
+  const lastAnimRef = useRef<CharacterAnimState>(animState);
   const [failed, setFailed] = useState(false);
 
+  const forcedAnim = getForcedAnimFromUrl();
+  const effectiveAnim = forcedAnim || animState;
+
   lookRef.current = lookX;
+  activeRef.current = isActive;
+  if (lastAnimRef.current !== effectiveAnim) {
+    lastAnimRef.current = effectiveAnim;
+    animStartRef.current = performance.now() / 1000;
+  }
+  animRef.current = effectiveAnim;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -70,10 +164,11 @@ export function FbxCharacterTest({
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     const preset = getArenaLight(arena);
     renderer.toneMappingExposure = preset.exposure;
-    renderer.setSize(480, 480, false);
+    // Wider 560x480 canvas so raised arm gestures (banting, celebrate, pass) never clip!
+    renderer.setSize(560, 480, false);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(27, 1, 0.1, 25);
+    const camera = new THREE.PerspectiveCamera(29, 560 / 480, 0.1, 25);
 
     scene.add(new THREE.HemisphereLight(preset.hemiSky, preset.hemiGround, preset.hemiInt));
     const key = new THREE.DirectionalLight(preset.keyColor, preset.keyInt);
@@ -89,14 +184,13 @@ export function FbxCharacterTest({
     const pivot = new THREE.Group();
     scene.add(pivot);
 
-    let headBone: THREE.Bone | null = null;
-    let neckBone: THREE.Bone | null = null;
-    let spineBone: THREE.Bone | null = null;
-    let headBaseQ: THREE.Quaternion | null = null;
-    let neckBaseQ: THREE.Quaternion | null = null;
-    let spineBaseQ: THREE.Quaternion | null = null;
+    // Rig bone handles + seated base quaternions
+    const bones: Record<string, THREE.Bone | null> = {};
+    const baseQ: Record<string, THREE.Quaternion> = {};
+    let lOut = -1; // world X sign of left arm (computed dynamically once loaded)
+    let rOut = 1; // world X sign of right arm
+    let loaded = false;
 
-    // Preload cleaned & compressed sRGB WebP texture atlas (FBX v7700 embedded PNG decodes black in FBXLoader)
     const texLoader = new THREE.TextureLoader();
     const fallbackTex = texLoader.load('/models/characters/bima_tex.webp');
     fallbackTex.colorSpace = THREE.SRGBColorSpace;
@@ -108,7 +202,6 @@ export function FbxCharacterTest({
       (fbx) => {
         if (disposed) return;
 
-        // Normalize height to 1.70 units, feet at y=0, centered on X/Z
         const box = new THREE.Box3().setFromObject(fbx);
         const size = new THREE.Vector3();
         const center = new THREE.Vector3();
@@ -120,7 +213,7 @@ export function FbxCharacterTest({
         pivot.add(fbx);
         fbx.updateMatrixWorld(true);
 
-        // Always bind the cleanly extracted sRGB texture (FBX v7700 embedded map decodes black in FBXLoader)
+        // Apply cleaned & compressed sRGB WebP atlas (FBX v7700 embedded PNG decodes black in FBXLoader)
         fbx.traverse((o) => {
           if (o instanceof THREE.Mesh) {
             o.material = new THREE.MeshStandardMaterial({
@@ -132,56 +225,64 @@ export function FbxCharacterTest({
           }
         });
 
-        // World-space relaxed seated pose (check actual X side of each arm!)
-        const lArm = findBone(fbx, 'LeftArm');
-        const rArm = findBone(fbx, 'RightArm');
-        const lFore = findBone(fbx, 'LeftForeArm');
-        const rFore = findBone(fbx, 'RightForeArm');
-        const lUpLeg = findBone(fbx, 'LeftUpLeg');
-        const rUpLeg = findBone(fbx, 'RightUpLeg');
-        const lLeg = findBone(fbx, 'LeftLeg');
-        const rLeg = findBone(fbx, 'RightLeg');
-        headBone = findBone(fbx, 'Head');
-        neckBone = findBone(fbx, 'Neck');
-        spineBone = findBone(fbx, 'Spine');
+        const names = [
+          'Spine',
+          'Spine1',
+          'Spine2',
+          'Neck',
+          'Head',
+          'LeftShoulder',
+          'RightShoulder',
+          'LeftArm',
+          'RightArm',
+          'LeftForeArm',
+          'RightForeArm',
+          'LeftHand',
+          'RightHand',
+          'LeftUpLeg',
+          'RightUpLeg',
+          'LeftLeg',
+          'RightLeg',
+        ];
+        for (const n of names) {
+          bones[n] = findBone(fbx, n);
+        }
 
+        // Compute horizontal X side signs so raising/lowering arms works regardless of rig mirror
         const lp = new THREE.Vector3();
         const rp = new THREE.Vector3();
-        if (lArm && rArm) {
-          lArm.getWorldPosition(lp);
-          rArm.getWorldPosition(rp);
-          const lSign = lp.x >= 0 ? -1 : 1; // drop toward Y-down around world Z
-          const rSign = rp.x >= 0 ? -1 : 1;
-          // Drop upper arms down naturally alongside torso (~36 deg) and slightly forward
-          rotateBoneWorld(lArm, new THREE.Vector3(0, 0, 1), lSign * 0.62);
-          rotateBoneWorld(rArm, new THREE.Vector3(0, 0, 1), rSign * 0.62);
-          rotateBoneWorld(lArm, new THREE.Vector3(1, 0, 0), -0.26);
-          rotateBoneWorld(rArm, new THREE.Vector3(1, 0, 0), -0.26);
+        if (bones.LeftArm && bones.RightArm) {
+          bones.LeftArm.getWorldPosition(lp);
+          bones.RightArm.getWorldPosition(rp);
+          lOut = lp.x >= 0 ? 1 : -1;
+          rOut = rp.x >= 0 ? 1 : -1;
+          // Natural relaxed seated baseline: upper arms hang alongside torso, slightly forward
+          rotateBoneWorld(bones.LeftArm, Z_AXIS, -lOut * 0.6);
+          rotateBoneWorld(bones.RightArm, Z_AXIS, -rOut * 0.6);
+          rotateBoneWorld(bones.LeftArm, X_AXIS, -0.26);
+          rotateBoneWorld(bones.RightArm, X_AXIS, -0.26);
         }
-        // Bend forearms forward/inward slightly as if resting arms near the domino table
-        if (lFore && rFore) {
-          const lfp = new THREE.Vector3();
-          const rfp = new THREE.Vector3();
-          lFore.getWorldPosition(lfp);
-          rFore.getWorldPosition(rfp);
-          rotateBoneWorld(lFore, new THREE.Vector3(0, 1, 0), lfp.x >= 0 ? -0.95 : 0.95);
-          rotateBoneWorld(rFore, new THREE.Vector3(0, 1, 0), rfp.x >= 0 ? -0.95 : 0.95);
-          rotateBoneWorld(lFore, new THREE.Vector3(1, 0, 0), -0.25);
-          rotateBoneWorld(rFore, new THREE.Vector3(1, 0, 0), -0.25);
+        if (bones.LeftForeArm && bones.RightForeArm) {
+          rotateBoneWorld(bones.LeftForeArm, Y_AXIS, -lOut * 0.88);
+          rotateBoneWorld(bones.RightForeArm, Y_AXIS, -rOut * 0.88);
+          rotateBoneWorld(bones.LeftForeArm, X_AXIS, -0.28);
+          rotateBoneWorld(bones.RightForeArm, X_AXIS, -0.28);
         }
-        // Bend legs into seated posture (hidden behind table rail)
-        rotateBoneWorld(lUpLeg, new THREE.Vector3(1, 0, 0), -1.35);
-        rotateBoneWorld(rUpLeg, new THREE.Vector3(1, 0, 0), -1.35);
-        rotateBoneWorld(lLeg, new THREE.Vector3(1, 0, 0), 1.35);
-        rotateBoneWorld(rLeg, new THREE.Vector3(1, 0, 0), 1.35);
+        // Legs bent in seated posture (hidden beneath far table edge)
+        rotateBoneWorld(bones.LeftUpLeg, X_AXIS, -1.35);
+        rotateBoneWorld(bones.RightUpLeg, X_AXIS, -1.35);
+        rotateBoneWorld(bones.LeftLeg, X_AXIS, 1.35);
+        rotateBoneWorld(bones.RightLeg, X_AXIS, 1.35);
 
-        if (headBone) headBaseQ = headBone.quaternion.clone();
-        if (neckBone) neckBaseQ = neckBone.quaternion.clone();
-        if (spineBone) spineBaseQ = spineBone.quaternion.clone();
+        // Snapshot seated baseline quaternions so every animated frame resets cleanly with zero drift
+        for (const n of names) {
+          const b = bones[n];
+          if (b) baseQ[n] = b.quaternion.clone();
+        }
 
-        // Slightly higher/closer framing matching Kakek Darmo's head size!
-        camera.position.set(0, 1.34, 2.02);
-        camera.lookAt(0, 1.27, 0);
+        camera.position.set(0, 1.34, 2.26);
+        camera.lookAt(0, 1.25, 0);
+        loaded = true;
       },
       undefined,
       (err) => {
@@ -190,30 +291,210 @@ export function FbxCharacterTest({
       }
     );
 
+    const curPose: PoseTarget = { ...ZERO_POSE };
+    const tgtPose: PoseTarget = { ...ZERO_POSE };
     const clock = new THREE.Clock();
     let curLook = 0;
-    const qTmp = new THREE.Quaternion();
-    const xAxis = new THREE.Vector3(1, 0, 0);
-    const yAxis = new THREE.Vector3(0, 1, 0);
 
     const animate = () => {
       if (disposed) return;
-      const t = clock.getElapsedTime();
-      curLook += (lookRef.current - curLook) * 0.08;
+      const dt = Math.min(0.05, clock.getDelta());
+      const t = clock.elapsedTime;
+      const nowSec = performance.now() / 1000;
+      const state = animRef.current;
+      // For URL preview testing (?anim=banting), loop action clips cleanly every 1.2s
+      const rawElapsed = Math.max(0, nowSec - animStartRef.current);
+      const elapsed = forcedAnim && (state === 'play' || state === 'banting' || state === 'pass')
+        ? (t % 1.25)
+        : rawElapsed;
 
-      if (spineBaseQ && spineBone) {
-        qTmp.setFromAxisAngle(xAxis, Math.sin(t * 1.8) * 0.016);
-        spineBone.quaternion.copy(spineBaseQ).multiply(qTmp);
+      curLook += (lookRef.current - curLook) * Math.min(1, dt * 6);
+
+      // Start from lively idle breathing + natural glancing around the table
+      const breath = Math.sin(t * 1.9);
+      const slowSway = Math.sin(t * 0.72);
+      const tableGlance = Math.sin(t * 0.48) * 0.12 + Math.sin(t * 1.13) * 0.04;
+      const activeLean = activeRef.current ? 0.075 : 0;
+
+      Object.assign(tgtPose, ZERO_POSE);
+      tgtPose.spineX = breath * 0.024 + activeLean;
+      tgtPose.spineZ = slowSway * 0.02;
+      tgtPose.chestX = breath * 0.018;
+      tgtPose.neckY = curLook * 0.14 + tableGlance * 0.45;
+      tgtPose.headY = curLook * 0.24 + tableGlance;
+      tgtPose.headX = Math.sin(t * 1.05) * 0.032 + (activeRef.current ? 0.06 : 0);
+      tgtPose.headZ = slowSway * 0.03;
+      tgtPose.lShdZ = -lOut * breath * 0.025;
+      tgtPose.rShdZ = -rOut * breath * 0.025;
+      tgtPose.lArmX = Math.sin(t * 1.9 + 0.4) * 0.035;
+      tgtPose.rArmX = Math.sin(t * 1.9 - 0.3) * 0.035;
+      tgtPose.lForeX = Math.sin(t * 0.95) * 0.04;
+      tgtPose.rForeX = Math.cos(t * 0.88) * 0.04;
+      tgtPose.bobY = breath * 0.008;
+
+      let dampSpeed = 6.5;
+
+      if (state === 'think') {
+        // Classic chin-thinking pose: right forearm bent up & tucked INWARD right beneath chin
+        const scan = Math.sin(t * 2.1);
+        tgtPose.spineX = 0.14 + breath * 0.02;
+        tgtPose.spineZ = -rOut * 0.04;
+        tgtPose.chestX = 0.06;
+        tgtPose.headX = 0.14 + Math.sin(t * 1.7) * 0.035;
+        tgtPose.headY = curLook * 0.18 + scan * 0.16;
+        tgtPose.headZ = -rOut * 0.09;
+        // Raise right arm forward & slightly inward so hand rests near chin height (not eye height)
+        tgtPose.rArmX = -1.06;
+        tgtPose.rArmZ = rOut * 0.12;
+        tgtPose.rForeX = -1.08 + Math.sin(t * 2.6) * 0.04;
+        tgtPose.rForeY = -rOut * 0.18;
+        tgtPose.rForeZ = rOut * 0.28;
+        tgtPose.rHandX = 0.22;
+        // Left arm rests attentive near table
+        tgtPose.lArmX = -0.3;
+        tgtPose.lForeX = -0.18;
+        dampSpeed = 7.5;
+      } else if (state === 'play') {
+        // Crisp reach -> drop domino forward onto table -> smooth recover
+        const p = Math.min(1, elapsed / 0.88);
+        const pick = smoothstep(0, 0.24, p) * (1 - smoothstep(0.24, 0.48, p));
+        const push = smoothstep(0.2, 0.48, p) * (1 - smoothstep(0.55, 0.94, p));
+        tgtPose.spineX = -0.05 * pick + 0.27 * push;
+        tgtPose.spineY = -rOut * (0.14 * pick - 0.10 * push);
+        tgtPose.chestX = 0.1 * push;
+        tgtPose.headX = 0.22 * push + 0.12 * pick;
+        tgtPose.headY = curLook * 0.12;
+        tgtPose.rShdZ = rOut * (0.06 * pick + 0.09 * push);
+        tgtPose.rArmX = -0.75 * pick - 1.38 * push;
+        tgtPose.rArmZ = -rOut * 0.18 * pick + rOut * 0.08 * push;
+        tgtPose.rForeX = -0.82 * pick + 0.18 * push;
+        tgtPose.rForeY = rOut * 0.25 * push;
+        tgtPose.rHandX = 0.32 * push;
+        tgtPose.lArmX = -0.18 * push;
+        tgtPose.bobY = -0.025 * push;
+        dampSpeed = 14;
+      } else if (state === 'banting') {
+        // Dramatic wind-up (raise arm HIGH slightly outward!) -> fast slam down onto table -> recoil bounce
+        const p = Math.min(1, elapsed / 0.92);
+        const wind = smoothstep(0.0, 0.28, p) * (1 - smoothstep(0.28, 0.42, p));
+        const slam = smoothstep(0.28, 0.43, p) * (1 - smoothstep(0.62, 0.95, p));
+        const recoil = Math.sin(Math.max(0, p - 0.43) * 26) * Math.exp(-Math.max(0, p - 0.43) * 10) * (p > 0.43 && p < 0.72 ? 1 : 0);
+
+        tgtPose.spineX = -0.22 * wind + 0.36 * slam + recoil * 0.06;
+        tgtPose.spineY = -rOut * (0.24 * wind - 0.18 * slam);
+        tgtPose.chestX = -0.08 * wind + 0.16 * slam;
+        tgtPose.headX = -0.12 * wind + 0.28 * slam;
+        tgtPose.rShdZ = -rOut * 0.12 * wind + rOut * 0.08 * slam;
+        tgtPose.rArmX = -2.28 * wind - 0.95 * slam + recoil * 0.22;
+        tgtPose.rArmZ = -rOut * 0.42 * wind + rOut * 0.08 * slam;
+        tgtPose.rForeX = -0.45 * wind + 0.3 * slam;
+        tgtPose.rForeY = rOut * (0.72 * wind + 0.25 * slam);
+        tgtPose.rHandX = -0.2 * wind + 0.55 * slam;
+        // Left arm braces outward slightly for dynamic weight
+        tgtPose.lArmX = -0.52 * wind - 0.22 * slam;
+        tgtPose.lArmZ = lOut * 0.22 * (wind + slam * 0.6);
+        tgtPose.bobY = 0.032 * wind - 0.048 * slam + recoil * 0.015;
+        dampSpeed = 20;
+      } else if (state === 'pass') {
+        // Clear head shake + casual "lewat dulu" open hands shrug
+        const env = 1 - smoothstep(0.65, 1.15, elapsed);
+        const shake = Math.sin(elapsed * 16) * env;
+        tgtPose.spineX = -0.08 * env;
+        tgtPose.headY = curLook * 0.14 + shake * 0.42;
+        tgtPose.headZ = Math.sin(elapsed * 8) * 0.09 * env;
+        tgtPose.lShdZ = -lOut * 0.08 * env;
+        tgtPose.rShdZ = -rOut * 0.08 * env;
+        tgtPose.lArmX = -0.55 * env;
+        tgtPose.rArmX = -0.55 * env;
+        tgtPose.lArmZ = -lOut * 0.24 * env;
+        tgtPose.rArmZ = -rOut * 0.24 * env;
+        tgtPose.lForeX = -0.45 * env;
+        tgtPose.rForeX = -0.45 * env;
+        tgtPose.lForeY = lOut * 0.55 * env;
+        tgtPose.rForeY = rOut * 0.55 * env;
+        dampSpeed = 13;
+      } else if (state === 'celebrate') {
+        // Wide open V-victory cheer — face & glasses 100% unobstructed!
+        const pump = Math.sin(t * 10.5);
+        tgtPose.spineX = -0.08 + Math.abs(pump) * 0.05;
+        tgtPose.headX = -0.1;
+        tgtPose.headZ = Math.sin(t * 5.2) * 0.07;
+        tgtPose.lArmX = -2.25 + pump * 0.22;
+        tgtPose.rArmX = -2.25 - pump * 0.22;
+        tgtPose.lArmZ = -lOut * 0.62;
+        tgtPose.rArmZ = -rOut * 0.62;
+        tgtPose.lForeX = -0.18;
+        tgtPose.rForeX = -0.18;
+        // Uncross forearms completely relative to seated inward baseline (-out*0.88)
+        tgtPose.lForeY = lOut * 0.92;
+        tgtPose.rForeY = rOut * 0.92;
+        tgtPose.lForeZ = -lOut * 0.28;
+        tgtPose.rForeZ = -rOut * 0.28;
+        tgtPose.bobY = Math.abs(pump) * 0.028;
+        dampSpeed = 12;
+      } else if (state === 'laugh') {
+        // Rapid shoulder bounce + tilted head back laughing!
+        const chuck = Math.sin(t * 18);
+        tgtPose.spineX = -0.12 + chuck * 0.05;
+        tgtPose.headX = -0.18 + chuck * 0.06;
+        tgtPose.headY = Math.sin(t * 6) * 0.1;
+        tgtPose.lShdZ = lOut * (0.06 + chuck * 0.055);
+        tgtPose.rShdZ = rOut * (0.06 + chuck * 0.055);
+        tgtPose.lArmX = -0.35;
+        tgtPose.rArmX = -0.35;
+        tgtPose.bobY = chuck * 0.014;
+        dampSpeed = 14;
       }
-      if (neckBaseQ && neckBone) {
-        qTmp.setFromAxisAngle(yAxis, curLook * 0.14);
-        neckBone.quaternion.copy(neckBaseQ).multiply(qTmp);
+
+      // Smooth frame-rate-independent damping across all pose channels
+      const alpha = 1 - Math.exp(-dampSpeed * dt);
+      (Object.keys(ZERO_POSE) as (keyof PoseTarget)[]).forEach((k) => {
+        curPose[k] += (tgtPose[k] - curPose[k]) * alpha;
+      });
+
+      if (loaded) {
+        // Reset every animated bone to seated baseline first, then apply world-space deltas top-down
+        for (const n of Object.keys(baseQ)) {
+          const b = bones[n];
+          if (b) b.quaternion.copy(baseQ[n]);
+        }
+        pivot.position.y = curPose.bobY;
+        pivot.rotation.y = curLook * 0.12;
+
+        rotateBoneWorld(bones.Spine, X_AXIS, curPose.spineX);
+        rotateBoneWorld(bones.Spine, Y_AXIS, curPose.spineY);
+        rotateBoneWorld(bones.Spine, Z_AXIS, curPose.spineZ);
+
+        rotateBoneWorld(bones.Spine1, X_AXIS, curPose.chestX);
+        rotateBoneWorld(bones.Spine1, Y_AXIS, curPose.chestY);
+
+        rotateBoneWorld(bones.Neck, Y_AXIS, curPose.neckY);
+
+        rotateBoneWorld(bones.Head, X_AXIS, curPose.headX);
+        rotateBoneWorld(bones.Head, Y_AXIS, curPose.headY);
+        rotateBoneWorld(bones.Head, Z_AXIS, curPose.headZ);
+
+        rotateBoneWorld(bones.LeftShoulder, Z_AXIS, curPose.lShdZ);
+        rotateBoneWorld(bones.RightShoulder, Z_AXIS, curPose.rShdZ);
+
+        rotateBoneWorld(bones.LeftArm, X_AXIS, curPose.lArmX);
+        rotateBoneWorld(bones.LeftArm, Z_AXIS, curPose.lArmZ);
+
+        rotateBoneWorld(bones.RightArm, X_AXIS, curPose.rArmX);
+        rotateBoneWorld(bones.RightArm, Z_AXIS, curPose.rArmZ);
+
+        rotateBoneWorld(bones.LeftForeArm, X_AXIS, curPose.lForeX);
+        rotateBoneWorld(bones.LeftForeArm, Y_AXIS, curPose.lForeY);
+        rotateBoneWorld(bones.LeftForeArm, Z_AXIS, curPose.lForeZ);
+
+        rotateBoneWorld(bones.RightForeArm, X_AXIS, curPose.rForeX);
+        rotateBoneWorld(bones.RightForeArm, Y_AXIS, curPose.rForeY);
+        rotateBoneWorld(bones.RightForeArm, Z_AXIS, curPose.rForeZ);
+
+        rotateBoneWorld(bones.LeftHand, X_AXIS, curPose.lHandX);
+        rotateBoneWorld(bones.RightHand, X_AXIS, curPose.rHandX);
       }
-      if (headBaseQ && headBone) {
-        qTmp.setFromAxisAngle(yAxis, curLook * 0.24 + Math.sin(t * 0.85) * 0.04);
-        headBone.quaternion.copy(headBaseQ).multiply(qTmp);
-      }
-      pivot.rotation.y = curLook * 0.12;
+
       renderer.render(scene, camera);
       rafId = window.requestAnimationFrame(animate);
     };
@@ -225,10 +506,16 @@ export function FbxCharacterTest({
       fallbackTex.dispose();
       renderer.dispose();
     };
-  }, [url, arena]);
+  }, [url, arena, forcedAnim]);
 
   if (failed) {
     return <img src={fallbackSrc} alt={alt} className={className} draggable={false} />;
   }
-  return <canvas ref={canvasRef} className={className} style={{ aspectRatio: '1 / 1', pointerEvents: 'none' }} aria-label={alt} />;
+  return (
+    <canvas
+      ref={canvasRef}
+      className={`${className} char-fbx-canvas`}
+      aria-label={alt}
+    />
+  );
 }

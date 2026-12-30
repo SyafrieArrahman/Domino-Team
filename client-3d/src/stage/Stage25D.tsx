@@ -480,6 +480,8 @@ export function Stage25D({
               alt="Bima 3D Test"
               arena={arena}
               lookX={effectiveLookX}
+              animState={animStates[2] || 'idle'}
+              isActive={activeSeat === 2}
               className="char-sprite"
             />
           </div>

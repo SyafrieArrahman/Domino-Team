@@ -328,6 +328,13 @@ body,
   transition: filter 0.3s ease, transform 0.25s ease;
 }
 
+.char-fbx-canvas {
+  aspect-ratio: 7 / 6;
+  width: auto;
+  pointer-events: none;
+  animation: none !important;
+}
+
 .char-seat-1 .char-sprite,
 .char-seat-3 .char-sprite {
   height: clamp(240px, 38vh, 330px);
