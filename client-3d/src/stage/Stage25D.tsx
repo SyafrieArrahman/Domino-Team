@@ -425,7 +425,7 @@ export function Stage25D({
     isTopView || isMagenta
       ? {}
       : {
-          transform: `perspective(820px) rotateY(${(-effectiveLookX * 10).toFixed(2)}deg) scale(1.42) translate3d(${(-effectiveLookX * 68).toFixed(1)}px, ${(-parallax.y * 5).toFixed(1)}px, 0)`,
+          transform: `translate3d(${(-effectiveLookX * 105).toFixed(1)}px, ${(-parallax.y * 5).toFixed(1)}px, 0) scale(1.48)`,
         };
 
   const stageShakeClass = shaking === 'heavy' ? 'shake-heavy' : shaking === 'light' ? 'shake-light' : '';
@@ -450,6 +450,8 @@ export function Stage25D({
           <button
             type="button"
             className={`look-peek-btn look-peek-left ${lockedLook === -1 ? 'is-active' : ''}`}
+            onPointerDown={(e) => e.stopPropagation()}
+            onPointerUp={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
               togglePeek(-1);
@@ -462,6 +464,8 @@ export function Stage25D({
           <button
             type="button"
             className={`look-peek-btn look-peek-right ${lockedLook === 1 ? 'is-active' : ''}`}
+            onPointerDown={(e) => e.stopPropagation()}
+            onPointerUp={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
               togglePeek(1);

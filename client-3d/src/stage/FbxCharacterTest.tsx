@@ -553,11 +553,11 @@ export function FbxCharacterTest({
         pivot.position.y = curPose.bobY;
         pivot.rotation.y = baseYaw;
 
-        // Real 3D camera orbit yaw around each character as player turns their head left/right
+        // Subtle natural eye-shift parallax while keeping characters anchored in their chairs
         const camDist = isSide ? 2.38 : 1.94;
         const camY = isSide ? 1.15 : 1.33;
         const targetY = isSide ? 1.05 : 1.25;
-        const orbitAngle = curLook * (isSide ? 0.32 : 0.38);
+        const orbitAngle = curLook * (isSide ? 0.14 : 0.16);
         camera.position.set(
           Math.sin(orbitAngle) * camDist,
           camY,

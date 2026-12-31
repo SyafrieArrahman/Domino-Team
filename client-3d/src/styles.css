@@ -450,8 +450,8 @@ body,
   z-index: 6;
   transform-style: preserve-3d;
   transform-origin: center bottom;
-  transform: perspective(620px) rotateX(40deg) rotateY(calc(var(--look-x, 0) * -6deg));
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+  transform: rotateX(40deg);
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
 }
 
 .stage25d.mode-top .table-3d-cards-plane {
@@ -551,8 +551,10 @@ body,
   z-index: 4;
   pointer-events: auto;
   isolation: isolate;
+  perspective: 620px;
+  perspective-origin: calc(50% + var(--look-x, 0) * 32%) 100%;
   transform: translate3d(calc(var(--look-x, 0) * -44px), 0, 0);
-  transition: width 0.35s ease, height 0.35s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: width 0.35s ease, height 0.35s ease, perspective-origin 0.42s cubic-bezier(0.22, 1, 0.36, 1), transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 
@@ -566,6 +568,8 @@ body,
 .stage25d.mode-top .table-perspective-wrap {
   width: min(96vw, 940px);
   height: clamp(320px, 56vh, 480px);
+  perspective: 960px;
+  perspective-origin: 50% 50%;
   transform: translateY(-20px);
 }
 
@@ -678,15 +682,15 @@ body,
   z-index: 3;
   transform-style: flat;
   transform-origin: center bottom;
-  transform: perspective(620px) rotateX(40deg) rotateY(calc(var(--look-x, 0) * -6deg));
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: rotateX(40deg);
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .stage25d.mode-top .table-slab {
   position: relative !important;
   width: 100% !important;
   height: 100% !important;
-  transform: perspective(960px) rotateX(3deg) !important;
+  transform: rotateX(3deg) !important;
 }
 
 .table-wood-rim {
@@ -1831,11 +1835,15 @@ button.tile2d {
   .table-perspective-wrap {
     width: min(104vw, 1340px);
     height: 410px;
-    transform: translate3d(calc(var(--look-x, 0) * -160px), 0, 0);
+    perspective: 760px;
+    perspective-origin: calc(50% + var(--look-x, 0) * 28%) 100%;
+    transform: translate3d(calc(var(--look-x, 0) * -155px), 0, 0);
   }
   .stage25d.mode-top .table-perspective-wrap {
     width: min(94vw, 940px);
     height: clamp(320px, 56vh, 450px);
+    perspective: 960px;
+    perspective-origin: 50% 50%;
     transform: translateY(-10px);
   }
   .table-slab,
@@ -1845,7 +1853,7 @@ button.tile2d {
     left: 0;
     width: 100%;
     height: 1040px;
-    transform: perspective(760px) rotateY(calc(var(--look-x, 0) * -11deg)) rotateX(45deg);
+    transform: rotateX(45deg);
   }
   .board-well {
     inset: 14% 12% 32%;
@@ -1853,10 +1861,10 @@ button.tile2d {
   .stage25d.mode-top .board-well {
     inset: 18px 22px;
   }
-  /* Back edge sits at ~373px above wrap bottom -> tuck Kakek Darmo flush behind far rail */
+  /* Back edge sits at ~373px above wrap bottom -> keep partner locked behind far rail */
   .char-seat-2 {
     bottom: 356px;
-    transform: translateX(calc(-50% + var(--look-x, 0) * 16px));
+    transform: translateX(-50%);
   }
   .char-seat-2 .char-sprite {
     height: clamp(192px, 28vh, 224px);
@@ -1927,15 +1935,19 @@ button.tile2d {
   .stage25d.mode-top .stage-world {
     padding-bottom: clamp(210px, 26.5vh, 232px);
   }
-  /* Full-width table bleeding past portrait screen edges — upright characters + level 3D table yaw! */
+  /* Full-width stationary table bleeding past portrait screen edges — head-turn shifts perspective-origin! */
   .table-perspective-wrap {
     width: 720px;
     height: 410px;
+    perspective: 650px;
+    perspective-origin: calc(50% + var(--look-x, 0) * 34%) 100%;
     transform: translate3d(calc(var(--look-x, 0) * -235px), 0, 0);
   }
   .stage25d.mode-top .table-perspective-wrap {
     width: 96vw;
     height: clamp(320px, 49vh, 430px);
+    perspective: 960px;
+    perspective-origin: 50% 50%;
     transform: translateY(-10px);
   }
   .table-slab,
@@ -1945,7 +1957,7 @@ button.tile2d {
     left: 0;
     width: 100%;
     height: 1120px;
-    transform: perspective(650px) rotateY(calc(var(--look-x, 0) * -14deg)) rotateX(40deg);
+    transform: rotateX(40deg);
   }
   .table-wood-rim {
     padding: 10px;
@@ -1961,10 +1973,10 @@ button.tile2d {
   .stage25d.mode-top .board-well {
     inset: 14px 12px;
   }
-  /* Back edge sits at ~407px above wrap bottom -> tuck Bima flush behind far rail */
+  /* Back edge sits at ~407px above wrap bottom -> keep Bima locked behind far rail */
   .char-seat-2 {
     bottom: 384px;
-    transform: translateX(calc(-50% + var(--look-x, 0) * 10px));
+    transform: translateX(-50%);
   }
   .char-seat-2 .char-sprite {
     height: clamp(166px, 22vh, 190px);
