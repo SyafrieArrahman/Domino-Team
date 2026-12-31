@@ -281,7 +281,7 @@ body,
   align-items: center;
   transform-origin: center bottom;
   pointer-events: none;
-  transition: filter 0.3s ease, opacity 0.3s ease, transform 0.35s ease;
+  transition: filter 0.3s ease, opacity 0.3s ease, transform 0.35s ease, left 0.42s cubic-bezier(0.22, 1, 0.36, 1), right 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .stage25d.mode-top .char-slot,
@@ -1861,9 +1861,10 @@ button.tile2d {
   .stage25d.mode-top .board-well {
     inset: 18px 22px;
   }
-  /* Back edge sits at ~373px above wrap bottom -> keep partner locked behind far rail */
+  /* Back edge sits at ~373px above wrap bottom -> track far-edge midpoint under perspective-origin */
   .char-seat-2 {
     bottom: 356px;
+    left: calc(50% + var(--look-x, 0) * 13.77%);
     transform: translateX(-50%);
   }
   .char-seat-2 .char-sprite {
@@ -1873,18 +1874,18 @@ button.tile2d {
     height: clamp(256px, 36vh, 308px);
     margin-bottom: -14px;
   }
-  /* Close-up Nisa & Rudi seated right beside our elbows behind the angled wooden side rails */
+  /* Side seats track perspective-projected angled wooden rails cleanly outside the table edge */
   .char-seat-1 {
     top: auto;
     bottom: 116px;
     left: auto;
-    right: calc(80% - 26px);
+    right: calc(83.55% - var(--look-x, 0) * 9.21% - 100px);
   }
   .char-seat-3 {
     top: auto;
     bottom: 116px;
     right: auto;
-    left: calc(80% - 26px);
+    left: calc(83.55% + var(--look-x, 0) * 9.21% - 100px);
   }
   .char-seat-1 .char-sprite,
   .char-seat-3 .char-sprite {
@@ -1973,9 +1974,10 @@ button.tile2d {
   .stage25d.mode-top .board-well {
     inset: 14px 12px;
   }
-  /* Back edge sits at ~407px above wrap bottom -> keep Bima locked behind far rail */
+  /* Back edge sits at ~407px above wrap bottom -> track far-edge midpoint under perspective-origin */
   .char-seat-2 {
     bottom: 384px;
+    left: calc(50% + var(--look-x, 0) * 17.87%);
     transform: translateX(-50%);
   }
   .char-seat-2 .char-sprite {
@@ -1985,18 +1987,18 @@ button.tile2d {
     height: clamp(232px, 31vh, 270px);
     margin-bottom: -14px;
   }
-  /* Dito & Bagas sit right up against the angled wooden rails facing inward across the table */
+  /* Dito & Bagas track perspective-projected angled wooden rails cleanly outside the table edge */
   .char-seat-1 {
     top: auto;
     bottom: 132px;
     left: auto;
-    right: calc(80% - 34px);
+    right: calc(84.5% - var(--look-x, 0) * 10.5% - 100px);
   }
   .char-seat-3 {
     top: auto;
     bottom: 132px;
     right: auto;
-    left: calc(80% - 34px);
+    left: calc(84.5% + var(--look-x, 0) * 10.5% - 100px);
   }
   .char-seat-1 .char-sprite,
   .char-seat-3 .char-sprite {
